@@ -47,6 +47,9 @@ namespace TemperaMental.Recording
         // what the Tempera shows while recording, for the grid
         [SerializeField] UnityEvent<FrameDetail> onRecordingEmittersChanged = new UnityEvent<FrameDetail>();
 
+        // the beat being recorded, counted from 1 at the start of the recording; 0 when not recording (for the display)
+        [SerializeField] UnityEvent<int> onRecordedBeatChanged = new UnityEvent<int>();
+
         enum Outcome { Recorded, Ignored, NotReady }
 
         // something played on the Tempera waiting to be placed in time: when it arrived, and the event (its tick is
@@ -73,6 +76,7 @@ namespace TemperaMental.Recording
         }
 
         int ticksPerBeat;
+        int shownBeat;
         int emitterCount;
         long pendingTimeoutTicks;
 
@@ -339,6 +343,7 @@ namespace TemperaMental.Recording
 
             FlushFrames();
             RaiseView();
+            RaiseBeat();
 
             if (session.IsEnded) FinishSession();
         }
@@ -435,6 +440,7 @@ namespace TemperaMental.Recording
             recorded.Clear();
 
             SetState(RecordState.Idle);
+            SetShownBeat(0);
 
             LogMan.Log(finishedMode == RecordMode.Replace
                 ? $"Recorded {frameCount} frames, {recordedCount} events"
@@ -741,6 +747,25 @@ namespace TemperaMental.Recording
             if (frameManager.GetCurrentFrameNumber() != viewFrame) return;
 
             onRecordingEmittersChanged?.Invoke(new FrameDetail(viewFrame, frameManager.GetFrames().Count, viewGroups));
+        }
+
+        private void RaiseBeat()
+        {
+            if (!clockEngine.TryGetTickAt(Stopwatch.GetTimestamp(), out long epoch, out long tick) || epoch != session.Epoch) return;
+
+            long beat = tick / ticksPerBeat - session.StartBeat + 1;
+
+            if (session.LengthBeats > 0) beat = System.Math.Min(beat, session.LengthBeats);
+
+            SetShownBeat((int)System.Math.Max(1, beat));
+        }
+
+        private void SetShownBeat(int beat)
+        {
+            if (beat == shownBeat) return;
+
+            shownBeat = beat;
+            onRecordedBeatChanged?.Invoke(beat);
         }
 
         // --- helpers ---

@@ -317,7 +317,7 @@
                     "name": "",
                     "id": "9854282b-6367-48b7-bc96-228bfdec84a7",
                     "path": "<Keyboard>/1",
-                    "interactions": "",
+                    "interactions": "NoModifier",
                     "processors": "",
                     "groups": "",
                     "action": "Blue",
@@ -1091,6 +1091,114 @@
                     "processors": "",
                     "groups": "",
                     "action": "Right",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "Page",
+            "id": "9acc3be5-6973-4500-9219-e5dd7969abde",
+            "actions": [
+                {
+                    "name": "Compose",
+                    "type": "Button",
+                    "id": "79c4087b-05ec-428e-bc99-154ba4ad92eb",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Play",
+                    "type": "Button",
+                    "id": "92fa6377-0bcf-45fc-9f46-fb4673b15265",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Transform",
+                    "type": "Button",
+                    "id": "eb6ef188-a066-4995-9167-c5df214c3703",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Record",
+                    "type": "Button",
+                    "id": "66ac380f-f26d-409a-8c01-09d99724f4af",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Setup",
+                    "type": "Button",
+                    "id": "d5cd3f11-4edb-4034-9252-1d218533f8a7",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "3cad1c98-020e-4113-9cb3-c2af119d4a0b",
+                    "path": "<Keyboard>/f1",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Compose",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "22b39bc8-7541-4f31-8ff0-cb03a5cf1c93",
+                    "path": "<Keyboard>/f2",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Play",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0a8d3427-d4a7-486b-99dd-9e3ecf97f539",
+                    "path": "<Keyboard>/f3",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Transform",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c9066ef6-f0bf-4f27-ba54-81381611789f",
+                    "path": "<Keyboard>/f4",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Record",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7c7acc23-360c-4615-badb-b0ac0d388f04",
+                    "path": "<Keyboard>/f5",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Setup",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

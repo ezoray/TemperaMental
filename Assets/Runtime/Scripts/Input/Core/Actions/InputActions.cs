@@ -405,7 +405,7 @@ namespace TemperaMental.Input
                     ""name"": """",
                     ""id"": ""9854282b-6367-48b7-bc96-228bfdec84a7"",
                     ""path"": ""<Keyboard>/1"",
-                    ""interactions"": """",
+                    ""interactions"": ""NoModifier"",
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Blue"",
@@ -1183,6 +1183,114 @@ namespace TemperaMental.Input
                     ""isPartOfComposite"": false
                 }
             ]
+        },
+        {
+            ""name"": ""Page"",
+            ""id"": ""9acc3be5-6973-4500-9219-e5dd7969abde"",
+            ""actions"": [
+                {
+                    ""name"": ""Compose"",
+                    ""type"": ""Button"",
+                    ""id"": ""79c4087b-05ec-428e-bc99-154ba4ad92eb"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Play"",
+                    ""type"": ""Button"",
+                    ""id"": ""92fa6377-0bcf-45fc-9f46-fb4673b15265"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Transform"",
+                    ""type"": ""Button"",
+                    ""id"": ""eb6ef188-a066-4995-9167-c5df214c3703"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Record"",
+                    ""type"": ""Button"",
+                    ""id"": ""66ac380f-f26d-409a-8c01-09d99724f4af"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Setup"",
+                    ""type"": ""Button"",
+                    ""id"": ""d5cd3f11-4edb-4034-9252-1d218533f8a7"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""3cad1c98-020e-4113-9cb3-c2af119d4a0b"",
+                    ""path"": ""<Keyboard>/f1"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Compose"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""22b39bc8-7541-4f31-8ff0-cb03a5cf1c93"",
+                    ""path"": ""<Keyboard>/f2"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Play"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0a8d3427-d4a7-486b-99dd-9e3ecf97f539"",
+                    ""path"": ""<Keyboard>/f3"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Transform"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c9066ef6-f0bf-4f27-ba54-81381611789f"",
+                    ""path"": ""<Keyboard>/f4"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Record"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7c7acc23-360c-4615-badb-b0ac0d388f04"",
+                    ""path"": ""<Keyboard>/f5"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Setup"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
         }
     ],
     ""controlSchemes"": []
@@ -1254,6 +1362,13 @@ namespace TemperaMental.Input
             m_Direction_Down = m_Direction.FindAction("Down", throwIfNotFound: true);
             m_Direction_Left = m_Direction.FindAction("Left", throwIfNotFound: true);
             m_Direction_Right = m_Direction.FindAction("Right", throwIfNotFound: true);
+            // Page
+            m_Page = asset.FindActionMap("Page", throwIfNotFound: true);
+            m_Page_Compose = m_Page.FindAction("Compose", throwIfNotFound: true);
+            m_Page_Play = m_Page.FindAction("Play", throwIfNotFound: true);
+            m_Page_Transform = m_Page.FindAction("Transform", throwIfNotFound: true);
+            m_Page_Record = m_Page.FindAction("Record", throwIfNotFound: true);
+            m_Page_Setup = m_Page.FindAction("Setup", throwIfNotFound: true);
         }
 
         ~@TemperaMentalInputActions()
@@ -1269,6 +1384,7 @@ namespace TemperaMental.Input
             UnityEngine.Debug.Assert(!m_TransformEmitter.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.TransformEmitter.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Transform.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Transform.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Direction.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Direction.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Page.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Page.Disable() has not been called.");
         }
 
         /// <summary>
@@ -2770,6 +2886,146 @@ namespace TemperaMental.Input
         /// Provides a new <see cref="DirectionActions" /> instance referencing this action map.
         /// </summary>
         public DirectionActions @Direction => new DirectionActions(this);
+
+        // Page
+        private readonly InputActionMap m_Page;
+        private List<IPageActions> m_PageActionsCallbackInterfaces = new List<IPageActions>();
+        private readonly InputAction m_Page_Compose;
+        private readonly InputAction m_Page_Play;
+        private readonly InputAction m_Page_Transform;
+        private readonly InputAction m_Page_Record;
+        private readonly InputAction m_Page_Setup;
+        /// <summary>
+        /// Provides access to input actions defined in input action map "Page".
+        /// </summary>
+        public struct PageActions
+        {
+            private @TemperaMentalInputActions m_Wrapper;
+
+            /// <summary>
+            /// Construct a new instance of the input action map wrapper class.
+            /// </summary>
+            public PageActions(@TemperaMentalInputActions wrapper) { m_Wrapper = wrapper; }
+            /// <summary>
+            /// Provides access to the underlying input action "Page/Compose".
+            /// </summary>
+            public InputAction @Compose => m_Wrapper.m_Page_Compose;
+            /// <summary>
+            /// Provides access to the underlying input action "Page/Play".
+            /// </summary>
+            public InputAction @Play => m_Wrapper.m_Page_Play;
+            /// <summary>
+            /// Provides access to the underlying input action "Page/Transform".
+            /// </summary>
+            public InputAction @Transform => m_Wrapper.m_Page_Transform;
+            /// <summary>
+            /// Provides access to the underlying input action "Page/Record".
+            /// </summary>
+            public InputAction @Record => m_Wrapper.m_Page_Record;
+            /// <summary>
+            /// Provides access to the underlying input action "Page/Setup".
+            /// </summary>
+            public InputAction @Setup => m_Wrapper.m_Page_Setup;
+            /// <summary>
+            /// Provides access to the underlying input action map instance.
+            /// </summary>
+            public InputActionMap Get() { return m_Wrapper.m_Page; }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+            public void Enable() { Get().Enable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+            public void Disable() { Get().Disable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+            public bool enabled => Get().enabled;
+            /// <summary>
+            /// Implicitly converts an <see ref="PageActions" /> to an <see ref="InputActionMap" /> instance.
+            /// </summary>
+            public static implicit operator InputActionMap(PageActions set) { return set.Get(); }
+            /// <summary>
+            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <param name="instance">Callback instance.</param>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+            /// </remarks>
+            /// <seealso cref="PageActions" />
+            public void AddCallbacks(IPageActions instance)
+            {
+                if (instance == null || m_Wrapper.m_PageActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_PageActionsCallbackInterfaces.Add(instance);
+                @Compose.started += instance.OnCompose;
+                @Compose.performed += instance.OnCompose;
+                @Compose.canceled += instance.OnCompose;
+                @Play.started += instance.OnPlay;
+                @Play.performed += instance.OnPlay;
+                @Play.canceled += instance.OnPlay;
+                @Transform.started += instance.OnTransform;
+                @Transform.performed += instance.OnTransform;
+                @Transform.canceled += instance.OnTransform;
+                @Record.started += instance.OnRecord;
+                @Record.performed += instance.OnRecord;
+                @Record.canceled += instance.OnRecord;
+                @Setup.started += instance.OnSetup;
+                @Setup.performed += instance.OnSetup;
+                @Setup.canceled += instance.OnSetup;
+            }
+
+            /// <summary>
+            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <remarks>
+            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+            /// </remarks>
+            /// <seealso cref="PageActions" />
+            private void UnregisterCallbacks(IPageActions instance)
+            {
+                @Compose.started -= instance.OnCompose;
+                @Compose.performed -= instance.OnCompose;
+                @Compose.canceled -= instance.OnCompose;
+                @Play.started -= instance.OnPlay;
+                @Play.performed -= instance.OnPlay;
+                @Play.canceled -= instance.OnPlay;
+                @Transform.started -= instance.OnTransform;
+                @Transform.performed -= instance.OnTransform;
+                @Transform.canceled -= instance.OnTransform;
+                @Record.started -= instance.OnRecord;
+                @Record.performed -= instance.OnRecord;
+                @Record.canceled -= instance.OnRecord;
+                @Setup.started -= instance.OnSetup;
+                @Setup.performed -= instance.OnSetup;
+                @Setup.canceled -= instance.OnSetup;
+            }
+
+            /// <summary>
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="PageActions.UnregisterCallbacks(IPageActions)" />.
+            /// </summary>
+            /// <seealso cref="PageActions.UnregisterCallbacks(IPageActions)" />
+            public void RemoveCallbacks(IPageActions instance)
+            {
+                if (m_Wrapper.m_PageActionsCallbackInterfaces.Remove(instance))
+                    UnregisterCallbacks(instance);
+            }
+
+            /// <summary>
+            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+            /// </summary>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+            /// </remarks>
+            /// <seealso cref="PageActions.AddCallbacks(IPageActions)" />
+            /// <seealso cref="PageActions.RemoveCallbacks(IPageActions)" />
+            /// <seealso cref="PageActions.UnregisterCallbacks(IPageActions)" />
+            public void SetCallbacks(IPageActions instance)
+            {
+                foreach (var item in m_Wrapper.m_PageActionsCallbackInterfaces)
+                    UnregisterCallbacks(item);
+                m_Wrapper.m_PageActionsCallbackInterfaces.Clear();
+                AddCallbacks(instance);
+            }
+        }
+        /// <summary>
+        /// Provides a new <see cref="PageActions" /> instance referencing this action map.
+        /// </summary>
+        public PageActions @Page => new PageActions(this);
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Player" which allows adding and removing callbacks.
         /// </summary>
@@ -3172,6 +3428,49 @@ namespace TemperaMental.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnRight(InputAction.CallbackContext context);
+        }
+        /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Page" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="PageActions.AddCallbacks(IPageActions)" />
+        /// <seealso cref="PageActions.RemoveCallbacks(IPageActions)" />
+        public interface IPageActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "Compose" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCompose(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Play" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnPlay(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Transform" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnTransform(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Record" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnRecord(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Setup" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSetup(InputAction.CallbackContext context);
         }
     }
 }
