@@ -398,8 +398,10 @@ public static class NextRoundHarness
 
         parameters.UnsetAll();
         parameters.SetValue(0, 100);   // Blue volume, CC 40
-        parameters.SetValue(16, 88);   // Filter cutoff, CC 24
-        parameters.SetValue(16, 90);
+        int cutoff = SoundParameterManager.IndexOf(24);
+        parameters.SetPerFrame(false);
+        parameters.SetValue(cutoff, 88);   // Filter cutoff, CC 24
+        parameters.SetValue(cutoff, 90);
         sb.Append(Check(parameters.GetSetParameters().Count == 2, "two set"));
 
         // sent from Update: let a few frames run first (this harness call holds the main thread, so call it)
@@ -441,7 +443,7 @@ public static class NextRoundHarness
         MidiFile file = transform.FromFramesToMidiFile(frames, 120, 3, new Vector2Int(2, 3), parameters);
 
         var range = MidiUtils.GetLoopRangeFromMidiFile(file, "LOOP_RANGE_");
-        var read = MidiUtils.GetParametersFromMidiFile(file, 10, 11, 12);
+        var read = MidiUtils.GetParametersFromMidiFile(file, 10, 11, 12, "START_FRAME_NO_");
         var back = transform.FromMidiFileToFrames(file);
 
         var sb = new StringBuilder();

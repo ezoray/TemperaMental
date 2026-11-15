@@ -110,12 +110,16 @@ echo "===== NextRoundHarness" >> $LOG
 for e in Setup Undo EditTools Mute Loop CountIn Tap Sound Files Cleanup; do run NextRoundHarness $e; done
 
 fresh
+echo "===== ThirdRoundHarness" >> $LOG
+for e in Setup Parameters PerFrame Files Hold Arm Takes Log Keys Sections Cleanup; do run ThirdRoundHarness $e; done
+
+fresh
 echo "===== UiHarness" >> $LOG
 for p in Compose Play Transform Record Sound Setup; do run UiHarness Page $p; run UiHarness State; done
 run UiHarness Press DisplayPanel/ButtonPanel/ClockGroup/ClockTo
 run UiHarness Press DisplayPanel/ButtonPanel/ClockGroup/ClockTo
-run UiHarness Press SetupSheet/ChannelPlus
-run UiHarness Press SetupSheet/ChannelMinus
+run UiHarness Press SetupSheet/SettingsSection/ChannelPlus
+run UiHarness Press SetupSheet/SettingsSection/ChannelMinus
 for k in F1 F2 F3 F4 F5 F6 Digit2 LeftShift+Digit1 LeftCtrl+Z Y; do run UiHarness Key $k; done
 run UiHarness Draw
 run UiHarness Frame

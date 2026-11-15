@@ -16,7 +16,8 @@ public static class UiHarness
     {
         "MidiChannel", "MaxBpm", "ClockMode", "ClockSendStartStop", "TemperaControlChannel", "FollowTempera",
         "RecordSource", "RecordTrigger", "RecordMode", "RecordStartState", "RecordLength", "AppPage", "AppMode", "MainViewSurface",
-        "RecordCountIn", "RecordQuantise", "MetronomeClick", "SoundLoadSends"
+        "RecordCountIn", "RecordQuantise", "MetronomeClick", "SoundLoadSends", "HoldNote", "HoldVelocity", "SoundSection",
+        "SetupSection"
     };
     static readonly string[] StringPrefs = { "ClockFromDevice", "ClockToDevice" };
 
@@ -29,7 +30,7 @@ public static class UiHarness
         return "page " + name + "\n" + State();
     }
 
-    // a button by its path under MainPanel, e.g. DisplayPanel/ButtonPanel/ClockGroup/ClockMode or SetupSheet/ChannelPlus
+    // a button by its path under MainPanel, e.g. DisplayPanel/ButtonPanel/ClockGroup/ClockMode or SetupSheet/SettingsSection/ChannelPlus
     public static string Press(string path)
     {
         var t = MainPanel.Find(path);
