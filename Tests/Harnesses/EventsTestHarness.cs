@@ -249,13 +249,13 @@ public static class EventsTestHarness
 
         SetFrames(PlaybackFrames());
         frames.GoToSelectedFrame(1);
-        sequencer.ToggleReverse();
+        sequencer.SetDirection(PlaybackDirection.Reverse);
         Thread.Sleep(80);
         Drain();
 
         sequencer.TogglePlayPause(2);
         Thread.Sleep(1300);
-        sequencer.ToggleReverse();
+        sequencer.SetDirection(PlaybackDirection.Forward);
 
         var sent = new List<MidiMessageData>();
         while (Captured.TryDequeue(out var m)) sent.Add(m);

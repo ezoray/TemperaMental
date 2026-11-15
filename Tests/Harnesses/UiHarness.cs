@@ -15,11 +15,12 @@ public static class UiHarness
     static readonly string[] IntPrefs =
     {
         "MidiChannel", "MaxBpm", "ClockMode", "ClockSendStartStop", "TemperaControlChannel", "FollowTempera",
-        "RecordSource", "RecordTrigger", "RecordMode", "RecordStartState", "RecordLength", "AppPage", "AppMode", "MainViewSurface"
+        "RecordSource", "RecordTrigger", "RecordMode", "RecordStartState", "RecordLength", "AppPage", "AppMode", "MainViewSurface",
+        "RecordCountIn", "RecordQuantise", "MetronomeClick", "SoundLoadSends"
     };
     static readonly string[] StringPrefs = { "ClockFromDevice", "ClockToDevice" };
 
-    // Compose, Play, Transform, Record or Setup, pressed on its tab
+    // Compose, Play, Transform, Record, Sound or Setup, pressed on its tab
     public static string Page(string name)
     {
         var tab = MainPanel.Find("TitlePanel/PageTabs/Tab" + name);
