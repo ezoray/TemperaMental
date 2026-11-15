@@ -832,6 +832,10 @@ namespace TemperaMental.Midi.Clock
             long origin = NextBeatBoundary(songPosition);
             StartSongEpoch(origin);
 
+            // passed on like Start / Continue / Stop, so gear after the app moves to the same place
+            if (IsForwarding && isTransportSent)
+                outputScheduler.SendSongPosition(sixteenths);
+
             RaiseTransport(ClockTransport.SongPosition, currentEpoch, (int)(origin / pulsesPerBeat));
         }
 

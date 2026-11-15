@@ -104,6 +104,9 @@ namespace TemperaMental.Midi.Output
         readonly ContinueEvent continueEvent = new ContinueEvent();
         readonly StopEvent stopEvent = new StopEvent();
 
+        // only the clock thread forwards Song Position, so one instance is enough
+        readonly SongPositionPointerEvent songPositionEvent = new SongPositionPointerEvent();
+
         // a note or Program Change command is a burst of one message, so one instance of each is enough
         readonly NoteOnEvent noteOnEvent = new NoteOnEvent();
         readonly NoteOffEvent noteOffEvent = new NoteOffEvent();
@@ -321,6 +324,25 @@ namespace TemperaMental.Midi.Output
             }
         }
 
+        // sends a Song Position (in sixteenths) to the clock destination straight away. Clock thread only
+        public void SendSongPosition(int sixteenths)
+        {
+            songPositionEvent.PointerValue = (ushort)Math.Clamp(sixteenths, 0, 16383);
+
+            bool isSent = clockDestination switch
+            {
+                (int)ClockDestination.SameAsOut => Send(songPositionEvent),
+                (int)ClockDestination.Separate => SendToClockOutput(songPositionEvent),
+                _ => false
+            };
+
+            if (isSent)
+            {
+                MessageSent?.Invoke(new MidiMessageData(Stopwatch.GetTimestamp(), MidiMessageKind.SongPosition,
+                    data1: songPositionEvent.PointerValue));
+            }
+        }
+
         private bool Send(MidiEvent midiEvent)
         {
             IOutputDevice device = outputDevice;
@@ -492,15 +514,13 @@ namespace TemperaMental.Midi.Output
             AddToBurst(removeCC, cellIndex);
         }
 
+        // CC 12 = 64 clears every placed emitter whatever colour is selected (Tempera manual), so it's sent once.
+        // Saved files still write it per colour, so the file format doesn't change.
         private void BuildResetDevice()
         {
-            for (byte i = 0; i < emitterCount; i++)
-            {
-                deviceGroups[i] = 0;
+            Array.Clear(deviceGroups, 0, deviceGroups.Length);
 
-                AddToBurst(activateCC, i);
-                AddToBurst(removeCC, clearEmittersValue);
-            }
+            AddToBurst(removeCC, clearEmittersValue);
         }
 
         // emitterId -1 clears the cell
