@@ -18,7 +18,8 @@ python3 -c '
 import sys, json
 s = sys.argv[1]
 try:
-    d = json.loads(s)
+    # newer CLIs print notices after the JSON, so read just the first object
+    d, _ = json.JSONDecoder().raw_decode(s[s.index("{"):])
 except Exception:
     print(s); sys.exit(1)
 if d.get("success"):

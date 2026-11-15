@@ -49,6 +49,10 @@ public static class ClockTestHarness
 
         Object.FindAnyObjectByType<MidiOutputScheduler>().SetOutputDevice(new CapturingDevice(queue));
 
+        // clock sent to the Out device (the fake one), whatever Clock To is saved as
+        Object.FindAnyObjectByType<ClockEventController>()
+            .ActionOnClockRoutingChanged(new ClockRouting(null, ClockDestination.SameAsOut, null, true));
+
         var frames = Object.FindAnyObjectByType<FrameManager>();
         for (int k = 0; k < 8; k++)
         {
@@ -66,6 +70,33 @@ public static class ClockTestHarness
         Object.FindAnyObjectByType<ClockEngine>().TakeTimingStats();
 
         return "mode=" + Object.FindAnyObjectByType<ClockEngine>().Mode + ", timing activity=" + PlatformTimingActivity.IsActive;
+    }
+
+    // sets the clock's tempo directly, past the saved Max BPM (e.g. "1000")
+    public static string Bpm(string bpm)
+    {
+        Object.FindAnyObjectByType<ClockEngine>().SetBpm(int.Parse(bpm));
+        return "bpm " + bpm;
+    }
+
+    // the worst case for sending: all 64 cells filled in every frame, each frame a different colour from the last,
+    // so every beat sends a full frame (a select and 64 places)
+    public static string DenseFrames()
+    {
+        var frames = Object.FindAnyObjectByType<FrameManager>();
+        int count = frames.PublishedSequence.Length;
+
+        for (int f = 1; f <= count; f++)
+        {
+            frames.GoToSelectedFrame(f);
+            frames.SetEmitterType((f - 1) % 4);
+            for (int x = 0; x < 8; x++)
+                for (int y = 0; y < 8; y++)
+                    frames.AddEmitter(new UnityEngine.Vector2Int(x, y));
+        }
+
+        frames.GoToSelectedFrame(1);
+        return $"{count} full frames";
     }
 
     public static string Drain()
@@ -107,7 +138,8 @@ public static class ClockTestHarness
         var intervals = new List<double>();
         var burstLags = new List<double>();
         var burstGaps = new List<double>();
-        long lastClock = -1, lastEvent = 0, lastBurst = -1;
+        long lastClock = -1, firstClock = -1, lastEvent = 0, lastBurst = -1;
+        var longGaps = new List<string>();
         int pulses = 0, ccs = 0, transport = 0;
 
         foreach (var e in events)
@@ -115,7 +147,15 @@ public static class ClockTestHarness
             switch (e.Kind)
             {
                 case MidiMessageKind.TimingClock:
-                    if (lastClock >= 0) intervals.Add(Ms(e.Timestamp - lastClock));
+                    if (firstClock < 0) firstClock = e.Timestamp;
+                    if (lastClock >= 0)
+                    {
+                        double interval = Ms(e.Timestamp - lastClock);
+                        intervals.Add(interval);
+                        // where the pulse gaps more than twice the norm fall, from the first pulse
+                        if (interval > 2 * Ms(e.Timestamp - firstClock) / Math.Max(1, pulses) && pulses > 4)
+                            longGaps.Add($"{interval:F1} ms at {Ms(lastClock - firstClock):F0} ms");
+                    }
                     lastClock = e.Timestamp;
                     pulses++;
                     break;
@@ -147,7 +187,8 @@ public static class ClockTestHarness
                $"pulse interval ms: {Stats(intervals)}\n" +
                $"burst start after latest pulse ms: {Stats(burstLags)}\n" +
                $"gap between bursts ms: {Stats(burstGaps)}\n" +
-               $"clock thread: {timing.LateSteps} of {timing.Steps} steps over 1 ms late, worst {timing.MaxLatenessMs:F3} ms";
+               $"clock thread: {timing.LateSteps} of {timing.Steps} steps over 1 ms late, worst {timing.MaxLatenessMs:F3} ms\n" +
+               $"long pulse gaps: {(longGaps.Count == 0 ? "none" : string.Join(", ", longGaps))}";
     }
 
     // pause, resume, seek, stop and stop again; lists everything sent except pulses, which are counted

@@ -43,16 +43,23 @@ public static class UiHarness
     {
         var keyboard = UnityEngine.InputSystem.Keyboard.current;
         if (keyboard == null) return "no keyboard";
-        var key = (UnityEngine.InputSystem.Key)System.Enum.Parse(typeof(UnityEngine.InputSystem.Key), name);
-        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
-        UnityEngine.InputSystem.InputSystem.Update();
+        // "LeftShift+Digit1" holds the keys down in that order, as typed, then lets go of them all
+        var keys = name.Split('+').Select(k => (UnityEngine.InputSystem.Key)System.Enum.Parse(typeof(UnityEngine.InputSystem.Key), k)).ToArray();
+        for (int i = 1; i <= keys.Length; i++)
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(keys.Take(i).ToArray()));
+            UnityEngine.InputSystem.InputSystem.Update();
+        }
         UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
         UnityEngine.InputSystem.InputSystem.Update();
 
         var seq = Object.FindAnyObjectByType<TemperaMental.Midi.Playbacks.FrameSequenceManager>();
         var looped = typeof(TemperaMental.Midi.Playbacks.FrameSequenceManager)
             .GetField("isLooped", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(seq);
-        return $"key {name}: page {Object.FindAnyObjectByType<PageUIManager>().Page}, looped {looped}, playback {seq.State}";
+        var frames = Object.FindAnyObjectByType<TemperaMental.Frames.FrameManager>();
+        var drawColour = typeof(TemperaMental.Frames.FrameManager)
+            .GetField("currentEmitterId", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(frames);
+        return $"key {name}: page {Object.FindAnyObjectByType<PageUIManager>().Page}, looped {looped}, playback {seq.State}, draw colour {drawColour}";
     }
 
     // places a red emitter at (2, 2) and a blue one at (0, 7), as if drawn on the grid

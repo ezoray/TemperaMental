@@ -174,6 +174,28 @@ public static class EventsTestHarness
         return sb.ToString();
     }
 
+    // a device reset sends one clear-all (CC12 = 64), not one per colour, and empties the device record
+    public static string Reset()
+    {
+        var scheduler = Find<MidiOutputScheduler>();
+
+        scheduler.EnqueueFrame(Groups((0, 1), (1, 2), (2, 3), (3, 4)));
+        Thread.Sleep(60);
+        Drain();
+
+        scheduler.EnqueueClearAll();
+        Thread.Sleep(60);
+
+        var sent = new List<string>();
+        while (Captured.TryDequeue(out var m)) sent.Add(Label(m));
+
+        ulong left = 0;
+        foreach (ulong g in scheduler.GetDeviceGroups()) left |= g;
+
+        bool pass = sent.Count == 1 && sent[0] == "CC12=64" && left == 0;
+        return $"{(pass ? "PASS" : "FAIL")}: sent [{string.Join(", ", sent)}], device record {(left == 0 ? "empty" : "not empty")}";
+    }
+
     static readonly (double, string)[] PlaybackExpected =
     {
         (0, "CC10=1"),                 // frame 1 start: Red@18
