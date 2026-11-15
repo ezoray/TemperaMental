@@ -10,6 +10,10 @@ namespace TemperaMental.Core
 
         // notes played on the Tempera (its voices), on their MIDI channel; they change nothing on the grid
         NoteOn,
-        NoteOff
+        NoteOff,
+
+        // one of the Tempera's own parameters (a Sound page CC) set during the frame, on the app's MIDI channel; changes
+        // nothing on the grid
+        Control
     }
 }

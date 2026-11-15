@@ -14,8 +14,8 @@ namespace TemperaMental.Frames
         public readonly int Tick;
         public readonly FrameEventType Type;
         public readonly int EmitterId;  // Select and Place; the MIDI channel (0–15) for notes; otherwise -1
-        public readonly int Cell;       // Place and Remove (Tempera cell index); the note number for notes; otherwise -1
-        public readonly int Value;      // velocity of a Note On, otherwise 0
+        public readonly int Cell;       // Place and Remove (Tempera cell index); the note number for notes; the CC for Control; otherwise -1
+        public readonly int Value;      // velocity of a Note On, the value (0–127) of a Control, otherwise 0
 
         FrameEvent(int tick, FrameEventType type, int emitterId, int cell, int value = 0)
         {
@@ -27,6 +27,13 @@ namespace TemperaMental.Frames
         }
 
         public bool IsNote => Type == FrameEventType.NoteOn || Type == FrameEventType.NoteOff;
+
+        public bool IsControl => Type == FrameEventType.Control;
+
+        // notes and sound changes: nothing to do with the emitters, so transforms and Random leave them alone
+        public bool IsSound => IsNote || IsControl;
+
+        public int ControlNumber => Cell;
 
         public int Channel => EmitterId;
         public int Note => Cell;
@@ -45,6 +52,10 @@ namespace TemperaMental.Frames
             new FrameEvent(tick, FrameEventType.NoteOn, channel, note, velocity);
 
         public static FrameEvent NoteOff(int tick, int channel, int note) => new FrameEvent(tick, FrameEventType.NoteOff, channel, note);
+
+        // a Sound page parameter: CC 0–119 (not the emitter CCs 10–12), value 0–127
+        public static FrameEvent Control(int tick, int controlNumber, int value) =>
+            new FrameEvent(tick, FrameEventType.Control, -1, controlNumber, value);
 
         public FrameEvent WithTick(int tick) => new FrameEvent(tick, Type, EmitterId, Cell, Value);
 
@@ -109,6 +120,7 @@ namespace TemperaMental.Frames
                 FrameEventType.Remove => $"t{Tick} remove @{Cell}",
                 FrameEventType.NoteOn => $"t{Tick} note on ch{Channel + 1} {NoteName(Note)} v{Velocity}",
                 FrameEventType.NoteOff => $"t{Tick} note off ch{Channel + 1} {NoteName(Note)}",
+                FrameEventType.Control => $"t{Tick} cc{ControlNumber}={Value}",
                 _ => $"t{Tick} clear all"
             };
         }

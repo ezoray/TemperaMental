@@ -1644,6 +1644,54 @@
             ]
         },
         {
+            "name": "Takes",
+            "id": "dcce0c36-b499-4acb-bc8d-8a836c49b42b",
+            "actions": [
+                {
+                    "name": "Earlier",
+                    "type": "Button",
+                    "id": "97406f27-cb58-4f6d-9d39-0a3df81f9c71",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Later",
+                    "type": "Button",
+                    "id": "80ae732b-0867-4a42-a1cc-d9ecbc19720f",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "b4584445-3fe2-4d67-9f50-f5be0a097f4f",
+                    "path": "<Keyboard>/minus",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Earlier",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "774a12b4-6d8d-41d6-8bed-54c108df0193",
+                    "path": "<Keyboard>/equals",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Later",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
             "name": "Page",
             "id": "9acc3be5-6973-4500-9219-e5dd7969abde",
             "actions": [

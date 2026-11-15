@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using TemperaMental.Core;
+using TemperaMental.Frames;
 using TemperaMental.Logs;
 using TemperaMental.Midi.Output;
 using UnityEngine;
@@ -6,88 +8,274 @@ using UnityEngine.Events;
 
 namespace TemperaMental.Midi.Core
 {
-    // The Sound page: some of the Tempera's own parameters, sent as CCs on the MIDI channel (CC numbers from the
-    // Tempera manual's MIDI page). The Tempera can't report its settings, so a parameter is unset (-1) until it's set
-    // here or by a file; only set ones are sent, saved with the sequence and sent when it's loaded, so a file never
-    // overwrites sounds it doesn't mention. A slider being dragged sends at most once a frame.
+    // The Sound page: the Tempera's own parameters, sent as CCs on the MIDI channel (CC numbers from the Tempera
+    // manual's MIDI page). The Tempera can't report its settings, so a parameter is unset (-1) until it's set here or
+    // by a file; only set ones are sent, saved with the sequence and sent when it's loaded, so a file never overwrites
+    // sounds it doesn't mention. A slider being dragged sends at most once a frame.
+    //
+    // Per frame: with it on, a change goes into the current frame (a Control event at its start) and lasts until a later
+    // frame changes it; the frames before a frame decide what's in effect there (SoundState), else the sequence's own
+    // value. Stepping between frames while stopped sends the values in effect there, so a frame sounds as it will play;
+    // the sequencer does the same while playing. Only parameters some frame changes are sent that way. While playing, a
+    // slider move is sent live only and changes no frame.
     public class SoundParameterManager : MonoBehaviour
     {
         public const int Unset = -1;
         const string LoadSendsPrefsKey = "SoundLoadSends";
 
+        public enum Section { Emitters, Effects, Tracks }
+
+        // how a shown value came about, for the sheet
+        public enum ValueKind { Unset, Sequence, EarlierFrame, ThisFrame }
+
         public readonly struct Parameter
         {
             public readonly string Name;
+            public readonly string ShortName;
             public readonly int ControlNumber;
+            public readonly Section Section;
 
-            public Parameter(string name, int controlNumber)
+            // On / Off (0 / 127) rather than a slider: the damper
+            public readonly bool IsSwitch;
+
+            public Parameter(string name, string shortName, int controlNumber, Section section, bool isSwitch = false)
             {
                 Name = name;
+                ShortName = shortName;
                 ControlNumber = controlNumber;
+                Section = section;
+                IsSwitch = isSwitch;
             }
         }
 
-        // in the Sound sheet's order: per colour (Blue, Red, Yellow, Green) volume, density, pan and FX send, then
-        // the effects, then the envelope
-        public static readonly Parameter[] Parameters =
+        public static readonly string[] ColourNames = { "Blue", "Red", "Yellow", "Green" };
+
+        // each colour's 16 parameters, in the manual's order
+        public static readonly string[] EmitterRowNames =
         {
-            new Parameter("Blue volume", 40), new Parameter("Red volume", 56), new Parameter("Yellow volume", 76), new Parameter("Green volume", 92),
-            new Parameter("Blue density", 43), new Parameter("Red density", 59), new Parameter("Yellow density", 79), new Parameter("Green density", 95),
-            new Parameter("Blue pan", 46), new Parameter("Red pan", 62), new Parameter("Yellow pan", 82), new Parameter("Green pan", 98),
-            new Parameter("Blue FX send", 55), new Parameter("Red FX send", 75), new Parameter("Yellow FX send", 91), new Parameter("Green FX send", 109),
-            new Parameter("Filter cutoff", 24), new Parameter("Resonance", 25),
-            new Parameter("Reverb mix", 19), new Parameter("Reverb size", 17),
-            new Parameter("Delay mix", 23), new Parameter("Delay time", 21),
-            new Parameter("Attack", 13), new Parameter("Decay", 14), new Parameter("Sustain", 15), new Parameter("Release", 16)
+            "Volume", "Length cell", "Length note", "Density", "Shape", "Shape attack", "Pan", "Tune spread",
+            "Octave", "Relative X", "Relative Y", "Spray X", "Spray Y", "Tone width", "Tone centre", "FX send"
         };
 
+        static readonly string[] EmitterShortNames =
+        {
+            "vol", "len cell", "len note", "dens", "shape", "attack", "pan", "spread",
+            "oct", "rel X", "rel Y", "spray X", "spray Y", "tone W", "tone C", "send"
+        };
+
+        // CC for each colour's parameters, in EmitterRowNames order (Red and Green skip CCs used for other things)
+        static readonly int[][] EmitterControls =
+        {
+            new[] { 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55 },
+            new[] { 56, 57, 58, 59, 60, 61, 62, 63, 65, 67, 68, 69, 70, 72, 73, 75 },
+            new[] { 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91 },
+            new[] { 92, 93, 94, 95, 96, 97, 98, 99, 102, 103, 104, 105, 106, 107, 108, 109 }
+        };
+
+        public const int EmitterParameterCount = 64;
+        public const int EffectParameterCount = 19;
+        public const int FirstTrackIndex = EmitterParameterCount + EffectParameterCount;
+
+        // the sheet's order: the Emitters section row by row (index = row * 4 + colour), then Effects (its left column,
+        // then its right), then Tracks (track volumes, then modulator sizes)
+        public static readonly Parameter[] Parameters = BuildParameters();
+
+        public static int TrackVolumeIndex(int track) => FirstTrackIndex + track;
+
+        public static int ModulatorIndex(int modulator) => FirstTrackIndex + 8 + modulator;
+
+        private static Parameter[] BuildParameters()
+        {
+            var list = new List<Parameter>();
+
+            for (int row = 0; row < EmitterRowNames.Length; row++)
+            {
+                for (int colour = 0; colour < 4; colour++)
+                {
+                    list.Add(new Parameter($"{ColourNames[colour]} {EmitterRowNames[row].ToLowerInvariant()}",
+                        $"{ColourNames[colour]} {EmitterShortNames[row]}", EmitterControls[colour][row], Section.Emitters));
+                }
+            }
+
+            void Effect(string name, string shortName, int cc, bool isSwitch = false) =>
+                list.Add(new Parameter(name, shortName, cc, Section.Effects, isSwitch));
+
+            Effect("Filter cutoff", "Cutoff", 24);
+            Effect("Filter resonance", "Res", 25);
+            Effect("Reverb size", "Rev size", 17);
+            Effect("Reverb colour", "Rev col", 18);
+            Effect("Reverb mix", "Rev mix", 19);
+            Effect("Delay feedback", "Dly fb", 20);
+            Effect("Delay time", "Dly time", 21);
+            Effect("Delay colour", "Dly col", 22);
+            Effect("Delay mix", "Dly mix", 23);
+            Effect("Chorus depth", "Cho depth", 26);
+            Effect("Chorus speed", "Cho speed", 27);
+            Effect("Chorus flange", "Flange", 28);
+            Effect("Chorus mix", "Cho mix", 29);
+            Effect("Attack", "Attack", 13);
+            Effect("Decay", "Decay", 14);
+            Effect("Sustain", "Sustain", 15);
+            Effect("Release", "Release", 16);
+            Effect("Mod wheel", "Mod wheel", 1);
+            Effect("Damper", "Damper", 64, isSwitch: true);
+
+            Debug.Assert(list.Count == FirstTrackIndex, "Sound parameters: the effects count is out of step");
+
+            int[] trackVolumes = { 30, 31, 33, 34, 35, 36, 37, 39 };
+            for (int track = 0; track < trackVolumes.Length; track++)
+                list.Add(new Parameter($"Track {track + 1} volume", $"Trk {track + 1} vol", trackVolumes[track], Section.Tracks));
+
+            for (int modulator = 0; modulator < 10; modulator++)
+                list.Add(new Parameter($"Modulator {modulator + 1} size", $"Mod {modulator + 1}", 110 + modulator, Section.Tracks));
+
+            return list.ToArray();
+        }
+
         [SerializeField] MidiOutputScheduler outputScheduler;
+        [SerializeField] FrameManager frameManager;
 
-        // (index into Parameters, value 0–127 or Unset)
-        [SerializeField] UnityEvent<int, int> onParameterChanged = new UnityEvent<int, int>();
+        // (index into Parameters, value 0–127 or Unset, ValueKind)
+        [SerializeField] UnityEvent<int, int, int> onParameterShown = new UnityEvent<int, int, int>();
 
-        // the last change ("Cutoff 88"), and how many are set, for the display
+        // the last change ("Cutoff 88"), and how many of the sequence's own values are set, for the display
         [SerializeField] UnityEvent<string, int, int> onSummaryChanged = new UnityEvent<string, int, int>();
 
         [SerializeField] UnityEvent<bool> onLoadSendsChanged = new UnityEvent<bool>();
 
+        // (Per frame on, the current frame number)
+        [SerializeField] UnityEvent<bool, int> onPerFrameChanged = new UnityEvent<bool, int>();
+
+        // the sequence's own values
         readonly int[] values = new int[Parameters.Length];
         readonly bool[] isSendPending = new bool[Parameters.Length];
+
+        // the values a slider was dragged to while playing with Per frame on: sent live, kept in no frame
+        readonly int[] liveValues = new int[Parameters.Length];
+
+        // what the sheet shows now
+        readonly int[] shownValues = new int[Parameters.Length];
+        readonly int[] shownKinds = new int[Parameters.Length];
+
+        readonly SoundState frameState = new SoundState();
+        readonly bool[] isSetInFrame = new bool[SoundState.ControlCount];
+        readonly int[] frameOwnValues = new int[SoundState.ControlCount];
+        readonly bool[] wasAutomated = new bool[SoundState.ControlCount];
+
+        volatile int[] publishedBaseByControl = NewByControl();
+
         bool isLoadSending;
+        bool isPerFrame;
+        bool isPlaying;
+        bool isApplyPending;
+        int currentFrameNumber = 1;
         string lastChange = "";
 
         private void Awake()
         {
-            for (int i = 0; i < values.Length; i++) values[i] = Unset;
+            for (int i = 0; i < values.Length; i++)
+            {
+                values[i] = Unset;
+                liveValues[i] = Unset;
+                shownValues[i] = int.MinValue;
+            }
 
             isLoadSending = PlayerPrefs.GetInt(LoadSendsPrefsKey, 1) == 1;
         }
 
         private void Start()
         {
-            for (int i = 0; i < values.Length; i++) onParameterChanged?.Invoke(i, values[i]);
+            RefreshShown(force: true);
 
             onLoadSendsChanged?.Invoke(isLoadSending);
+            onPerFrameChanged?.Invoke(isPerFrame, currentFrameNumber);
             RaiseSummary();
         }
 
-        // a slider moved
+        public bool IsPerFrame => isPerFrame;
+
+        public int CurrentFrameNumber => currentFrameNumber;
+
+        // the sequence's own values by CC (-1 unset), for the sequencer on the clock thread; never changed in place
+        public int[] PublishedBaseByControl => publishedBaseByControl;
+
+        // a slider moved (or the damper switched)
         public void SetValue(int index, int value)
         {
             if (index < 0 || index >= values.Length) return;
 
             value = Mathf.Clamp(value, 0, 127);
-            if (values[index] == value) return;
+            Parameter parameter = Parameters[index];
+            lastChange = $"{parameter.ShortName} {(parameter.IsSwitch ? (value >= 64 ? "on" : "off") : value.ToString())}";
 
-            values[index] = value;
-            isSendPending[index] = true;
-            lastChange = $"{ShortName(Parameters[index].Name)} {value}";
+            if (isPerFrame && isPlaying)
+            {
+                // playback owns the frames' values: this is heard now and kept nowhere
+                liveValues[index] = value;
+                isSendPending[index] = true;
+                ShowValue(index, value, ValueKind.Sequence);
+            }
+            else if (isPerFrame)
+            {
+                frameManager.SetCurrentFrameControl(parameter.ControlNumber, value);
+                outputScheduler.EnqueueControlChangeIfChanged(parameter.ControlNumber, value);
+            }
+            else
+            {
+                if (values[index] == value) return;
 
-            onParameterChanged?.Invoke(index, value);
+                values[index] = value;
+                isSendPending[index] = true;
+                Publish();
+                ShowValue(index, value, ValueKind.Sequence);
+            }
+
             RaiseSummary();
         }
 
+        // switches an On / Off parameter (the damper)
+        public void ToggleSwitch(int index)
+        {
+            if (index < 0 || index >= values.Length || !Parameters[index].IsSwitch) return;
+
+            SetValue(index, shownValues[index] >= 64 ? 0 : 127);
+        }
+
         public int GetValue(int index) => index >= 0 && index < values.Length ? values[index] : Unset;
+
+        // a slider right-clicked: forgets the sequence's value, or with Per frame on, this frame's change to it
+        public void UnsetValue(int index)
+        {
+            if (index < 0 || index >= values.Length) return;
+
+            Parameter parameter = Parameters[index];
+
+            if (isPerFrame)
+            {
+                if (isPlaying)
+                {
+                    LogMan.LogTemp("Stop playback to change a frame's sound");
+                    return;
+                }
+
+                if (!frameManager.RemoveCurrentFrameControl(parameter.ControlNumber))
+                    LogMan.LogTemp($"Frame {currentFrameNumber} doesn't change {parameter.Name}");
+                else
+                    LogMan.LogTemp($"{parameter.Name} unset in frame {currentFrameNumber}");
+
+                return;
+            }
+
+            if (values[index] == Unset) return;
+
+            values[index] = Unset;
+            isSendPending[index] = false;
+            Publish();
+            RefreshShown(force: false);
+
+            LogMan.LogTemp($"{parameter.Name} unset");
+            RaiseSummary();
+        }
 
         private void Update()
         {
@@ -96,20 +284,84 @@ namespace TemperaMental.Midi.Core
                 if (!isSendPending[i]) continue;
 
                 isSendPending[i] = false;
-                if (values[i] != Unset) outputScheduler.EnqueueControlChange(Parameters[i].ControlNumber, values[i]);
+
+                int value = liveValues[i] != Unset ? liveValues[i] : values[i];
+                liveValues[i] = Unset;
+
+                if (value != Unset) outputScheduler.EnqueueControlChange(Parameters[i].ControlNumber, value);
+            }
+
+            if (isApplyPending)
+            {
+                isApplyPending = false;
+                ApplyFrameSound();
             }
         }
 
-        // sends every set value again, e.g. after the Tempera was switched on or another canvas loaded
+        // --- following the frames ---
+
+        public void ActionOnFrameChanged(FrameDetail detail)
+        {
+            currentFrameNumber = Mathf.Max(1, detail.FrameNumber);
+
+            RefreshShown(force: false);
+            if (isPerFrame) onPerFrameChanged?.Invoke(isPerFrame, currentFrameNumber);
+
+            // the sequencer sends them while playing
+            if (!isPlaying) isApplyPending = true;
+        }
+
+        public void ActionOnPlaybackStateChanged(PlaybackState state)
+        {
+            isPlaying = state == PlaybackState.Playing;
+
+            if (!isPlaying) isApplyPending = true;
+        }
+
+        // sends the values in effect at the current frame for the parameters some frame changes, where the device
+        // doesn't have them already
+        private void ApplyFrameSound()
+        {
+            frameState.MoveTo(frameManager.PublishedSequence, currentFrameNumber - 1, includeFrame: true);
+
+            int[] baseValues = publishedBaseByControl;
+
+            for (int i = 0; i < frameState.AutomatedCount; i++)
+            {
+                int controlNumber = frameState.AutomatedControl(i);
+                int value = frameState.ValueOf(controlNumber, baseValues);
+
+                if (value >= 0) outputScheduler.EnqueueControlChangeIfChanged(controlNumber, value);
+            }
+
+            // a parameter no frame changes any more (an undo, Unset frame) goes back to the sequence's own value
+            for (int controlNumber = 0; controlNumber < wasAutomated.Length; controlNumber++)
+            {
+                bool isAutomated = frameState.IsAutomated(controlNumber);
+
+                if (wasAutomated[controlNumber] && !isAutomated && baseValues[controlNumber] >= 0)
+                    outputScheduler.EnqueueControlChangeIfChanged(controlNumber, baseValues[controlNumber]);
+
+                wasAutomated[controlNumber] = isAutomated;
+            }
+        }
+
+        // --- the row ---
+
+        // sends every set value again (what's in effect at this frame), e.g. after the Tempera was switched on or
+        // another canvas loaded
         public void SendAll()
         {
+            frameState.MoveTo(frameManager.PublishedSequence, currentFrameNumber - 1, includeFrame: true);
+
             int count = 0;
 
             for (int i = 0; i < values.Length; i++)
             {
-                if (values[i] == Unset) continue;
+                int value = frameState.ValueOf(Parameters[i].ControlNumber, publishedBaseByControl);
+                if (value == Unset) continue;
 
-                outputScheduler.EnqueueControlChange(Parameters[i].ControlNumber, values[i]);
+                outputScheduler.EnqueueControlChange(Parameters[i].ControlNumber, value);
                 isSendPending[i] = false;
                 count++;
             }
@@ -117,17 +369,39 @@ namespace TemperaMental.Midi.Core
             LogMan.LogTemp(count > 0 ? $"Sent {count} sound settings" : "Nothing set to send");
         }
 
-        // forgets them all without sending anything: the Tempera keeps what it has
+        // Unset all, or with Per frame on, Unset frame
+        public void UnsetAllOrFrame()
+        {
+            if (!isPerFrame)
+            {
+                UnsetAll();
+                return;
+            }
+
+            if (isPlaying)
+            {
+                LogMan.LogTemp("Stop playback to change a frame's sound");
+                return;
+            }
+
+            LogMan.LogTemp(frameManager.ClearCurrentFrameControls()
+                ? $"Sound changes taken out of frame {currentFrameNumber}"
+                : $"Frame {currentFrameNumber} has no sound changes");
+        }
+
+        // forgets the sequence's own values without sending anything: the Tempera keeps what it has
         public void UnsetAll()
         {
             for (int i = 0; i < values.Length; i++)
             {
                 values[i] = Unset;
                 isSendPending[i] = false;
-                onParameterChanged?.Invoke(i, Unset);
             }
 
             lastChange = "";
+            Publish();
+            RefreshShown(force: false);
+
             LogMan.LogTemp("Sound settings unset");
             RaiseSummary();
         }
@@ -143,7 +417,26 @@ namespace TemperaMental.Midi.Core
             onLoadSendsChanged?.Invoke(isLoadSending);
         }
 
-        // a loaded file's parameters as (CC, value): they replace the set ones; CCs not on the page are ignored
+        public void TogglePerFrame() => SetPerFrame(!isPerFrame);
+
+        public void SetPerFrame(bool isOn)
+        {
+            if (isPerFrame == isOn) return;
+
+            isPerFrame = isOn;
+            RefreshShown(force: false);
+
+            LogMan.LogTemp(isPerFrame
+                ? $"Per frame: changes go into frame {currentFrameNumber}"
+                : "Changes are the whole sequence's own");
+
+            onPerFrameChanged?.Invoke(isPerFrame, currentFrameNumber);
+        }
+
+        // --- files ---
+
+        // a loaded file's own parameters as (CC, value): they replace the set ones; CCs not on the page are ignored.
+        // Comes straight after the file's frames, so with Load sends off nothing from the file is sent
         public void SetFromFile(List<Vector2Int> parameters)
         {
             for (int i = 0; i < values.Length; i++) values[i] = Unset;
@@ -160,9 +453,12 @@ namespace TemperaMental.Midi.Core
             {
                 isSendPending[i] = isLoadSending && values[i] != Unset;
                 if (values[i] != Unset) count++;
-
-                onParameterChanged?.Invoke(i, values[i]);
             }
+
+            if (!isLoadSending) isApplyPending = false;
+
+            Publish();
+            RefreshShown(force: false);
 
             lastChange = "";
             if (count > 0) LogMan.LogTemp(isLoadSending ? $"File's sound settings sent ({count})" : $"File has {count} sound settings");
@@ -183,7 +479,7 @@ namespace TemperaMental.Midi.Core
             return set;
         }
 
-        private static int IndexOf(int controlNumber)
+        public static int IndexOf(int controlNumber)
         {
             for (int i = 0; i < Parameters.Length; i++)
             {
@@ -193,10 +489,84 @@ namespace TemperaMental.Midi.Core
             return -1;
         }
 
-        // "Filter cutoff" -> "Cutoff", "Blue volume" -> "Blue vol": short enough for the display
-        private static string ShortName(string name)
+        // --- showing ---
+
+        // works out what each slider shows: the sequence's own values, or with Per frame on, what's in effect at the
+        // current frame and where it comes from
+        private void RefreshShown(bool force)
         {
-            return name.Replace("Filter ", "").Replace("volume", "vol").Replace("density", "dens").Replace("FX send", "send");
+            if (isPerFrame) PrepareFrameValues();
+
+            for (int i = 0; i < values.Length; i++)
+            {
+                int value = values[i];
+                ValueKind kind = value == Unset ? ValueKind.Unset : ValueKind.Sequence;
+
+                if (isPerFrame)
+                {
+                    int controlNumber = Parameters[i].ControlNumber;
+
+                    if (isSetInFrame[controlNumber])
+                    {
+                        value = frameOwnValues[controlNumber];
+                        kind = ValueKind.ThisFrame;
+                    }
+                    else if (frameState.FrameValue(controlNumber) >= 0)
+                    {
+                        value = frameState.FrameValue(controlNumber);
+                        kind = ValueKind.EarlierFrame;
+                    }
+                }
+
+                if (!force && shownValues[i] == value && shownKinds[i] == (int)kind) continue;
+
+                ShowValue(i, value, kind);
+            }
+        }
+
+        private void PrepareFrameValues()
+        {
+            FrameSnapshot[] sequence = frameManager.PublishedSequence;
+            int index = Mathf.Clamp(currentFrameNumber - 1, 0, sequence.Length - 1);
+
+            frameState.MoveTo(sequence, index, includeFrame: true);
+
+            System.Array.Clear(isSetInFrame, 0, isSetInFrame.Length);
+
+            foreach (FrameEvent frameEvent in sequence[index].Events)
+            {
+                if (!frameEvent.IsControl) continue;
+
+                isSetInFrame[frameEvent.ControlNumber & 127] = true;
+                frameOwnValues[frameEvent.ControlNumber & 127] = frameEvent.Value;
+            }
+        }
+
+        private void ShowValue(int index, int value, ValueKind kind)
+        {
+            shownValues[index] = value;
+            shownKinds[index] = (int)kind;
+
+            onParameterShown?.Invoke(index, value, (int)kind);
+        }
+
+        private void Publish()
+        {
+            int[] byControl = NewByControl();
+
+            for (int i = 0; i < values.Length; i++)
+            {
+                if (values[i] != Unset) byControl[Parameters[i].ControlNumber] = values[i];
+            }
+
+            publishedBaseByControl = byControl;
+        }
+
+        private static int[] NewByControl()
+        {
+            var byControl = new int[SoundState.ControlCount];
+            for (int i = 0; i < byControl.Length; i++) byControl[i] = Unset;
+            return byControl;
         }
 
         private void RaiseSummary()

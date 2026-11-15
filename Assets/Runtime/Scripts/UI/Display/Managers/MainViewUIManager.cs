@@ -39,7 +39,7 @@ namespace TemperaMental.UI.Display.MainView
             new[] { Readout.Bpm, Readout.Frame, Readout.Loop, Readout.Clock },          // Play
             new[] { Readout.Type, Readout.Rate, Readout.Emitters, Readout.Latch },      // Transform
             new[] { Readout.Beat, Readout.Frame, Readout.Events, Readout.Notes },       // Record
-            new[] { Readout.Canvas, Readout.Set, Readout.Last, Readout.Channel },       // Sound
+            new[] { Readout.Set, Readout.Frame, Readout.Last, Readout.Canvas },         // Sound
             new[] { Readout.In, Readout.Out, Readout.Channel, Readout.Control }         // Setup
         };
 
@@ -241,7 +241,7 @@ namespace TemperaMental.UI.Display.MainView
             foreach (FrameEvent frameEvent in sequence[frameNumber - 1].Events)
             {
                 if (frameEvent.Type == FrameEventType.NoteOn) notes++;
-                else if (!frameEvent.IsNote) events++;
+                else if (!frameEvent.IsSound) events++;
             }
 
             SetReadout(Readout.Events, events.ToString());

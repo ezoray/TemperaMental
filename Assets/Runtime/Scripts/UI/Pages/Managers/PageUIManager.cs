@@ -21,6 +21,9 @@ namespace TemperaMental.UI.Pages
         [FormerlySerializedAs("onModeChanged")]
         [SerializeField] UnityEvent<AppPage> onPageChanged = new UnityEvent<AppPage>();
 
+        // the page's own tab (or key) pressed again: Sound and Setup step to their next section
+        [SerializeField] UnityEvent<AppPage> onPageReselected = new UnityEvent<AppPage>();
+
         PageGroup[] groups;
         AppPage page;
         int pageCount;
@@ -48,7 +51,13 @@ namespace TemperaMental.UI.Pages
         // 0–4 from the tabs, in AppPage order
         public void OnClickPage(int value)
         {
-            if (value < 0 || value >= pageCount || (AppPage)value == page) return;
+            if (value < 0 || value >= pageCount) return;
+
+            if ((AppPage)value == page)
+            {
+                onPageReselected?.Invoke(page);
+                return;
+            }
 
             page = (AppPage)value;
 

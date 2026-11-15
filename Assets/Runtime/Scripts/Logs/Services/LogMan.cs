@@ -16,10 +16,52 @@ namespace TemperaMental.Logs
         [SerializeField] UnityEvent<string> onLogMessage;
         [SerializeField] UnityEvent<string> onTempMessage;
 
+        // everything the display has said, newest last, for the Setup page's Log (main thread only)
+        public const int HistoryLimit = 100;
+
+        public enum Level { Info, Warning, Error }
+
+        public readonly struct Entry
+        {
+            public readonly System.DateTime Time;
+            public readonly Level Level;
+            public readonly string Text;
+
+            public Entry(System.DateTime time, Level level, string text)
+            {
+                Time = time;
+                Level = level;
+                Text = text;
+            }
+        }
+
+        static readonly System.Collections.Generic.List<Entry> history = new System.Collections.Generic.List<Entry>();
+
+        public static System.Collections.Generic.IReadOnlyList<Entry> History => history;
+
+        // raised after the history changes
+        public static event System.Action HistoryChanged;
+
+        public static void ClearHistory()
+        {
+            history.Clear();
+            HistoryChanged?.Invoke();
+        }
+
+        private static void AddToHistory(Level level, string text)
+        {
+            history.Add(new Entry(System.DateTime.Now, level, text));
+            if (history.Count > HistoryLimit) history.RemoveAt(0);
+
+            HistoryChanged?.Invoke();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void OnRuntimeMethodLoad()
         {
             Instance = null;
+            history.Clear();
+            HistoryChanged = null;
         }
 
         void Awake()
@@ -39,6 +81,9 @@ namespace TemperaMental.Logs
 
         public static void LogTemp(string message)
         {
+            if (Instance == null) return;
+
+            AddToHistory(Level.Info, message);
             Instance.LogTempToDisplay(message);
         }
 
@@ -62,6 +107,7 @@ namespace TemperaMental.Logs
             if (Instance == null) return;
 
             string formattedMessage = $"<color={colorHex}>{message}</color>";
+            AddToHistory(type == LogType.Error ? Level.Error : type == LogType.Warning ? Level.Warning : Level.Info, message);
             Instance.LogToDisplay(formattedMessage);
 
             switch (type)

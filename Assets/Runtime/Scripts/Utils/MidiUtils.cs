@@ -58,14 +58,19 @@ namespace TemperaMental.Utils
             return UnityEngine.Vector2Int.zero;
         }
 
-        // CCs at the very start that aren't the emitter CCs: the Tempera's parameters, as (CC, value)
-        public static List<UnityEngine.Vector2Int> GetParametersFromMidiFile(MidiFile midiFile, int activateCC, int placeCC, int removeCC)
+        // CCs at the very start, before the first frame's marker, that aren't the emitter CCs: the Tempera's parameters,
+        // as (CC, value). Those after it are the first frame's own sound changes
+        public static List<UnityEngine.Vector2Int> GetParametersFromMidiFile(MidiFile midiFile, int activateCC, int placeCC, int removeCC,
+            string frameStartPrefix = null)
         {
             var parameters = new List<UnityEngine.Vector2Int>();
 
             foreach (TimedEvent timedEvent in midiFile.GetTimedEvents())
             {
                 if (timedEvent.Time > 0) break;
+
+                if (frameStartPrefix != null && timedEvent.Event is MarkerEvent marker &&
+                    marker.Text.StartsWith(frameStartPrefix, System.StringComparison.Ordinal)) break;
 
                 if (timedEvent.Event is not ControlChangeEvent cc) continue;
 

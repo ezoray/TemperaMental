@@ -143,7 +143,8 @@ namespace TemperaMental.Frames
 
             if (frameNumber <= frames.Count)
             {
-                frames[frameNumber - 1].SetContent(content);
+                // the Tempera can't send sound changes, so a recording keeps the ones the frame had
+                frames[frameNumber - 1].SetContent(KeepSoundChanges(frames[frameNumber - 1].Events, content));
             }
             else
             {
@@ -175,6 +176,105 @@ namespace TemperaMental.Frames
 
             NotifyFrameChanged();
         }
+
+        private static FrameSnapshot KeepSoundChanges(IReadOnlyList<FrameEvent> original, FrameSnapshot content)
+        {
+            List<FrameEvent> merged = null;
+
+            foreach (FrameEvent frameEvent in original)
+            {
+                if (!frameEvent.IsControl || System.Array.IndexOf(content.Events, frameEvent) >= 0) continue;
+
+                merged ??= new List<FrameEvent>(content.Events);
+                merged.Add(frameEvent);
+            }
+
+            // SetContent puts them back in tick order
+            return merged == null ? content : new FrameSnapshot(content.StartGroups, merged.ToArray());
+        }
+
+        // --- sound changes in frames (the Sound page with Per frame on) ---
+
+        // sets a Sound parameter (by its CC) in the current frame, at its start, replacing any change to it there
+        public void SetCurrentFrameControl(int controlNumber, int value)
+        {
+            if (IsDrawingBlocked) return;
+
+            FrameEvent control = FrameEvent.Control(0, controlNumber, value);
+            IReadOnlyList<FrameEvent> events = currentFrame.Events;
+
+            int existing = 0;
+            bool isSame = false;
+
+            foreach (FrameEvent frameEvent in events)
+            {
+                if (!frameEvent.IsControl || frameEvent.ControlNumber != controlNumber) continue;
+
+                existing++;
+                isSame = frameEvent.Equals(control);
+            }
+
+            if (existing == 1 && isSame) return;
+
+            BeginEdit("Sound in frame");
+
+            var updated = new List<FrameEvent>(events.Count + 1);
+
+            foreach (FrameEvent frameEvent in events)
+            {
+                if (!frameEvent.IsControl || frameEvent.ControlNumber != controlNumber) updated.Add(frameEvent);
+            }
+
+            updated.Add(control);
+            currentFrame.SetEvents(updated);
+
+            NotifyFrameChanged();
+        }
+
+        // takes a Sound parameter's changes out of the current frame; false if it had none
+        public bool RemoveCurrentFrameControl(int controlNumber)
+        {
+            if (IsDrawingBlocked) return false;
+
+            return RemoveCurrentFrameControls(e => e.ControlNumber == controlNumber, "Sound in frame");
+        }
+
+        // takes every sound change out of the current frame; false if it had none
+        public bool ClearCurrentFrameControls()
+        {
+            if (IsDrawingBlocked) return false;
+
+            return RemoveCurrentFrameControls(e => true, "Unset frame");
+        }
+
+        private bool RemoveCurrentFrameControls(System.Predicate<FrameEvent> isRemoved, string label)
+        {
+            var events = new List<FrameEvent>(currentFrame.Events);
+
+            if (events.RemoveAll(e => e.IsControl && isRemoved(e)) == 0) return false;
+
+            BeginEdit(label);
+
+            currentFrame.SetEvents(events);
+
+            NotifyFrameChanged();
+            return true;
+        }
+
+        // --- takes (TakeManager) ---
+
+        // puts back a whole sequence kept from a recording, as one undo step
+        public bool RestoreTake(FrameSnapshot[] sequence, int frameIndex, string label)
+        {
+            if (temperaRecordState == RecordState.Recording || sequence == null) return false;
+
+            BeginEdit(label, isAlwaysNew: true);
+            Restore(new HistoryState(sequence, frameIndex, label));
+
+            return true;
+        }
+
+        public int CurrentFrameIndex => currentFrameIndex;
 
         // replaces the current frame's timed events
         public void SetCurrentFrameEvents(IEnumerable<FrameEvent> events)

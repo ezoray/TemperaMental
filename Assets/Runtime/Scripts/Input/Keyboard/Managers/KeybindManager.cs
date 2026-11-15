@@ -13,6 +13,13 @@ namespace TemperaMental.Input
 
         public static KeybindManager Instance { get; private set; }
 
+        // after any key is changed or put back (the Setup page's key list follows it)
+        public event Action BindingsChanged;
+
+        public InputActionAsset Asset => inputActionAsset;
+
+        public bool IsRebinding => currentRebindOperation != null;
+
         const int BindingRootIndex = 0;
         const int CompositeModifierIndex = 1;
         const int CompositeBindingIndex = 2; 
@@ -123,6 +130,8 @@ namespace TemperaMental.Input
 
             PlayerPrefs.DeleteKey(PlayerPrefsKey);
             PlayerPrefs.Save();
+
+            BindingsChanged?.Invoke();
         }
 
         public void ResetToDefault(InputAction action)
@@ -280,6 +289,19 @@ namespace TemperaMental.Input
             string json = inputActionAsset.SaveBindingOverridesAsJson();
             PlayerPrefs.SetString(PlayerPrefsKey, json);
             PlayerPrefs.Save();
+
+            BindingsChanged?.Invoke();
+        }
+
+        // whether the key differs from the one the app comes with
+        public static bool IsChanged(InputAction action)
+        {
+            foreach (InputBinding binding in action.bindings)
+            {
+                if (!string.IsNullOrEmpty(binding.overridePath)) return true;
+            }
+
+            return false;
         }
 
         private void LoadBindings()

@@ -205,6 +205,9 @@ namespace TemperaMental.Frames
                 FrameEventType.ClearAll => true,
                 FrameEventType.NoteOn => isNoteValid && frameEvent.Velocity > 0 && frameEvent.Velocity < 128,
                 FrameEventType.NoteOff => isNoteValid,
+                FrameEventType.Control => frameEvent.ControlNumber >= 0 && frameEvent.ControlNumber < 120 &&
+                                          frameEvent.ControlNumber != 10 && frameEvent.ControlNumber != 11 &&
+                                          frameEvent.ControlNumber != 12 && frameEvent.Value >= 0 && frameEvent.Value < 128,
                 _ => false
             };
         }

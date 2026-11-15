@@ -125,6 +125,11 @@ namespace TemperaMental.Midi.Output
         readonly NoteOffEvent noteOffEvent = new NoteOffEvent();
         readonly ProgramChangeEvent programChangeEvent = new ProgramChangeEvent();
 
+        // the last value queued for each of the Tempera's parameters (by CC), -1 while unknown. Written on any thread when
+        // a CC is queued, so the sequencer and the Sound page can skip sending what the device already has; reset when
+        // the output device changes
+        readonly int[] queuedControls = NewUnknownControls();
+
         // notes sent and not yet released (channel * 128 + note), owned by the clock thread; released at quit
         readonly ulong[] soundingNotes = new ulong[NoteSlots / 64];
 
@@ -175,6 +180,7 @@ namespace TemperaMental.Midi.Output
         public void SetOutputDevice(IOutputDevice device)
         {
             outputDevice = device;
+            ForgetControls();
             Enqueue(new OutputCommand(CommandType.ResetDevice));
 
             onPlaybackReadyStateChanged?.Invoke(true);
@@ -259,7 +265,33 @@ namespace TemperaMental.Midi.Output
         // a CC 0–119 with a value 0–127 on the MIDI channel (the Tempera's parameters)
         public void EnqueueControlChange(int controlNumber, int value)
         {
-            Enqueue(new OutputCommand(CommandType.ControlChange, cellIndex: (byte)(controlNumber & 127), value: (byte)Math.Clamp(value, 0, 127)));
+            int number = controlNumber & 127;
+            int clamped = Math.Clamp(value, 0, 127);
+
+            Volatile.Write(ref queuedControls[number], clamped);
+            Enqueue(new OutputCommand(CommandType.ControlChange, cellIndex: (byte)number, value: (byte)clamped));
+        }
+
+        // any thread: sends it only if it isn't the last value queued for that CC; true if sent
+        public bool EnqueueControlChangeIfChanged(int controlNumber, int value)
+        {
+            if (Volatile.Read(ref queuedControls[controlNumber & 127]) == Math.Clamp(value, 0, 127)) return false;
+
+            EnqueueControlChange(controlNumber, value);
+            return true;
+        }
+
+        // the device's parameters are unknown again (another device, or the Tempera may have been switched off)
+        public void ForgetControls()
+        {
+            for (int i = 0; i < queuedControls.Length; i++) Volatile.Write(ref queuedControls[i], -1);
+        }
+
+        private static int[] NewUnknownControls()
+        {
+            var controls = new int[128];
+            for (int i = 0; i < controls.Length; i++) controls[i] = -1;
+            return controls;
         }
 
         // a muted colour is taken off the device and kept off; unmuting sends it back. Frames are untouched

@@ -16,7 +16,8 @@ namespace TemperaMental.Midi.Transforms
     // A format marker at time 0, then for each frame, all at the frame's time: its START_FRAME_NO_n marker, a clear of
     // all emitters and the frame's start groups (CC10 colour, CC11 cells), so every frame is absolute and seekable. If
     // the frame has events, a FRAME_EVENTS marker follows, then each event at its tick: Select = CC10,
-    // Place = CC10 + CC11, Remove = CC12 cell, ClearAll = CC12 64, and notes as Note On / Note Off on their channels.
+    // Place = CC10 + CC11, Remove = CC12 cell, ClearAll = CC12 64, notes as Note On / Note Off on their channels, and
+    // sound changes as their CCs (any CC but 10–12).
     // A Program Change at time 0 recalls the Tempera canvas. A DAW playing the file therefore drives the Tempera as
     // the app would.
     // Reading relies on the order of events on the same tick. If the markers and CCs are in different tracks (a DAW
@@ -218,6 +219,10 @@ namespace TemperaMental.Midi.Transforms
                     events.Add(new TimedEvent(new NoteOffEvent((SevenBitNumber)frameEvent.Note, (SevenBitNumber)0)
                         { Channel = (FourBitNumber)frameEvent.Channel }, tick));
                     break;
+
+                case FrameEventType.Control:
+                    AddControlChange(events, tick, frameEvent.ControlNumber, (byte)frameEvent.Value);
+                    break;
             }
         }
 
@@ -394,6 +399,13 @@ namespace TemperaMental.Midi.Transforms
 
             private void ReadStart(int controlNumber, int value)
             {
+                // a sound change can't be part of the start groups: it's an event at the frame's start
+                if (IsSoundControl(controlNumber))
+                {
+                    events.Add(FrameEvent.Control(0, controlNumber, value));
+                    return;
+                }
+
                 if (controlNumber == activateCC)
                 {
                     if (value < emitterCount) currentEmitter = value;
@@ -414,6 +426,13 @@ namespace TemperaMental.Midi.Transforms
             private void ReadEvent(long time, int controlNumber, int value)
             {
                 int tick = ToTick(time);
+
+                if (IsSoundControl(controlNumber))
+                {
+                    FlushPendingSelect();
+                    events.Add(FrameEvent.Control(tick, controlNumber, value));
+                    return;
+                }
 
                 if (controlNumber == activateCC)
                 {
@@ -444,6 +463,9 @@ namespace TemperaMental.Midi.Transforms
                         events.Add(FrameEvent.Remove(tick, value));
                 }
             }
+
+            private bool IsSoundControl(int controlNumber) =>
+                controlNumber != activateCC && controlNumber != placeCC && controlNumber != removeCC && controlNumber < 120;
 
             private void FlushPendingSelect()
             {

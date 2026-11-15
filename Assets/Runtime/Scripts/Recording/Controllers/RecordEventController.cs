@@ -7,6 +7,10 @@ namespace TemperaMental.Recording
     public class RecordEventController : MonoBehaviour
     {
         [SerializeField] MidiRecorder recorder;
+        [SerializeField] TakeManager takeManager;
+
+        // the Record page's Takes < > (keys - and =): -1 an earlier take, +1 a later one
+        public void OnClickTake(int direction) => takeManager.Step(direction);
 
         // the Record page's Record: arms, disarms or stops a recording from the Tempera
         public void OnClickRecordTempera() => recorder.ToggleRecordTempera();

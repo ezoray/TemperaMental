@@ -16,10 +16,36 @@ namespace TemperaMental.UI.Sound
         [Tooltip("Optional: lit while a note is held")]
         [SerializeField] Image holdImage;
 
+        [Header("Sound page: what Hold plays")]
+        [SerializeField] TextMeshProUGUI holdNoteValue;
+        [SerializeField] TextMeshProUGUI holdVelocityValue;
+
+        [Header("Sound page, Tracks: lit while armed, tracks 1–8")]
+        [SerializeField] Image[] armImages = new Image[0];
+
         // Program Change 0–127, shown 1–128; -1 is no canvas
         public void ActionOnCanvasChanged(int program)
         {
             canvasValue.text = program >= 0 ? (program + 1).ToString() : ConfigRegistry.UI.NoCanvasText;
+        }
+
+        // as the Tempera manual names notes: 60 is C4
+        public void ActionOnHoldNoteChanged(int note)
+        {
+            if (holdNoteValue != null) holdNoteValue.text = global::TemperaMental.Frames.FrameEvent.NoteName(note);
+        }
+
+        public void ActionOnHoldVelocityChanged(int velocity)
+        {
+            if (holdVelocityValue != null) holdVelocityValue.text = velocity.ToString();
+        }
+
+        // track 0–7
+        public void ActionOnArmChanged(int track, bool isArmed)
+        {
+            if (track < 0 || track >= armImages.Length || armImages[track] == null) return;
+
+            armImages[track].color = isArmed ? ConfigRegistry.UI.RedColor : ConfigRegistry.UI.DefaultColor;
         }
 
         public void ActionOnHoldChanged(bool isHolding)

@@ -121,7 +121,7 @@ namespace TemperaMental.Transforms
         }
 
         // random placements can't be matched to a frame's timed emitter events, so they're dropped whenever Random
-        // changes the emitters (notes are kept). A step that changes nothing (Up and Down only adjust the count) keeps them
+        // changes the emitters (notes and sound changes are kept). A step that changes nothing (Up and Down only adjust the count) keeps them
         protected override FrameEvent[] TransformEvents(ulong[] startGroups, ulong[] resultGroups, FrameEvent[] events,
             Func<ulong[], ulong[]> transform)
         {
@@ -130,17 +130,18 @@ namespace TemperaMental.Transforms
             return KeepNotes(events);
         }
 
+        // the notes and sound changes, which have nothing to do with the emitters
         public static FrameEvent[] KeepNotes(FrameEvent[] events)
         {
             int noteCount = 0;
-            foreach (FrameEvent frameEvent in events) if (frameEvent.IsNote) noteCount++;
+            foreach (FrameEvent frameEvent in events) if (frameEvent.IsSound) noteCount++;
 
             if (noteCount == 0) return FrameEvent.None;
             if (noteCount == events.Length) return events;
 
             var notes = new FrameEvent[noteCount];
             int index = 0;
-            foreach (FrameEvent frameEvent in events) if (frameEvent.IsNote) notes[index++] = frameEvent;
+            foreach (FrameEvent frameEvent in events) if (frameEvent.IsSound) notes[index++] = frameEvent;
 
             return notes;
         }

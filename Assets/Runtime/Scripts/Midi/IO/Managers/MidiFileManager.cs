@@ -70,7 +70,7 @@ namespace TemperaMental.Midi.IO
                         onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
                         onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
                         onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
-                            ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC));
+                            ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC, ConfigRegistry.Midi.FrameStartPrefix));
                     }
                 }
             }

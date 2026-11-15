@@ -50,6 +50,9 @@ namespace TemperaMental.Recording
         // the beat being recorded, counted from 1 at the start of the recording; 0 when not recording (for the display)
         [SerializeField] UnityEvent<int> onRecordedBeatChanged = new UnityEvent<int>();
 
+        // a recording from the Tempera ended and its frames are written: what it was ("Replace, 8 frames"), for the takes
+        [SerializeField] UnityEvent<string> onTakeFinished = new UnityEvent<string>();
+
         enum Outcome { Recorded, Ignored, NotReady }
 
         // something played on the Tempera waiting to be placed in time: when it arrived, and the event (its tick is
@@ -465,6 +468,10 @@ namespace TemperaMental.Recording
             LogMan.Log(finishedMode == RecordMode.Replace
                 ? $"Recorded {frameCount} frames, {recordedCount} events"
                 : $"Overdubbed {recordedCount} events");
+
+            onTakeFinished?.Invoke(finishedMode == RecordMode.Replace
+                ? $"Replace, {frameCount} frame{(frameCount == 1 ? "" : "s")}"
+                : $"Overdub, {recordedCount} event{(recordedCount == 1 ? "" : "s")}");
         }
 
         // --- placing notes ---

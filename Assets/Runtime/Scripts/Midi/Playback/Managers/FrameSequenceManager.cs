@@ -22,6 +22,8 @@ namespace TemperaMental.Midi.Playbacks
     // and reverse leave the right notes on; pausing and stopping release them. A note being held live on the Tempera
     // isn't turned on again (e.g. while overdubbing it), and a Note Off is only sent for a note the sequencer turned on,
     // so a note played live is never cut.
+    // Sound changes (Control events, the Sound page with Per frame on) work the same way: at each frame's start the
+    // values the frames before it set (else the Sound page's own) are sent where the device doesn't have them already.
     // HandleBeat and HandleTick run on the clock thread. State shared with the main thread is guarded by
     // playbackStateLock, and UI notifications are raised from Update using volatile flags.
     //
@@ -36,6 +38,9 @@ namespace TemperaMental.Midi.Playbacks
         [SerializeField, FormerlySerializedAs("playbackManager")] MidiOutputScheduler outputScheduler;
         [SerializeField] MidiImmediateManager immediateManager;
         [SerializeField] ClockEngine clockEngine;
+
+        [Tooltip("The Sound page's own values, for frames' sound changes to fall back to")]
+        [SerializeField] SoundParameterManager soundParameters;
 
         volatile bool isNewPlayFrame;
         volatile bool isPlaybackFinished;
@@ -109,6 +114,10 @@ namespace TemperaMental.Midi.Playbacks
         readonly byte[] heldVelocities = new byte[NoteSlots];
         FrameSnapshot[] heldSequence;
         int heldIndex;
+
+        // the Sound page values in effect at the frame being played, from the frames' sound changes (clock thread)
+        readonly SoundState soundState = new SoundState();
+        readonly bool[] isSetAtStart = new bool[SoundState.ControlCount];
 
         // which frame each recent beat played, so the recorder can place what arrives slightly late
         const int BeatHistorySize = 64;
@@ -681,6 +690,7 @@ namespace TemperaMental.Midi.Playbacks
 
             outputScheduler.EnqueueFrame(frame.StartGroups);
             CorrectSoundingNotes(sequence, index);
+            CorrectSound(sequence, index);
 
             playingFrame = frame;
 
@@ -749,6 +759,46 @@ namespace TemperaMental.Midi.Playbacks
                     outputScheduler.EnqueueNoteOff(frameEvent.Channel, frameEvent.Note);
                     SetBit(soundingNotes, NoteSlot(frameEvent), false);
                     break;
+
+                case FrameEventType.Control:
+                    outputScheduler.EnqueueControlChangeIfChanged(frameEvent.ControlNumber, frameEvent.Value);
+                    break;
+            }
+        }
+
+        // sends the sound values that should be in effect at the start of this frame (those some frame changes), where
+        // the device doesn't have them already: the frames before it in order, else the Sound page's own value. One the
+        // frame itself changes on its first tick is left to that event, so it doesn't jump to the old value first
+        private void CorrectSound(FrameSnapshot[] sequence, int index)
+        {
+            soundState.MoveTo(sequence, index, includeFrame: false);
+
+            if (soundState.AutomatedCount == 0) return;
+
+            FrameEvent[] events = sequence[index].Events;
+            MarkSetAtStart(events, true);
+
+            int[] baseValues = soundParameters != null ? soundParameters.PublishedBaseByControl : null;
+
+            for (int i = 0; i < soundState.AutomatedCount; i++)
+            {
+                int controlNumber = soundState.AutomatedControl(i);
+                if (isSetAtStart[controlNumber]) continue;
+
+                int value = soundState.ValueOf(controlNumber, baseValues);
+                if (value >= 0) outputScheduler.EnqueueControlChangeIfChanged(controlNumber, value);
+            }
+
+            MarkSetAtStart(events, false);
+        }
+
+        // the CCs a frame changes on its first tick (events are in tick order)
+        private void MarkSetAtStart(FrameEvent[] events, bool isSet)
+        {
+            foreach (FrameEvent frameEvent in events)
+            {
+                if (frameEvent.Tick > 0) break;
+                if (frameEvent.IsControl) isSetAtStart[frameEvent.ControlNumber & 127] = isSet;
             }
         }
 

@@ -1732,6 +1732,54 @@ namespace TemperaMental.Input
             ]
         },
         {
+            ""name"": ""Takes"",
+            ""id"": ""dcce0c36-b499-4acb-bc8d-8a836c49b42b"",
+            ""actions"": [
+                {
+                    ""name"": ""Earlier"",
+                    ""type"": ""Button"",
+                    ""id"": ""97406f27-cb58-4f6d-9d39-0a3df81f9c71"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Later"",
+                    ""type"": ""Button"",
+                    ""id"": ""80ae732b-0867-4a42-a1cc-d9ecbc19720f"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""b4584445-3fe2-4d67-9f50-f5be0a097f4f"",
+                    ""path"": ""<Keyboard>/minus"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Earlier"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""774a12b4-6d8d-41d6-8bed-54c108df0193"",
+                    ""path"": ""<Keyboard>/equals"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Later"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
+        },
+        {
             ""name"": ""Page"",
             ""id"": ""9acc3be5-6973-4500-9219-e5dd7969abde"",
             ""actions"": [
@@ -1948,6 +1996,10 @@ namespace TemperaMental.Input
             m_Mute_Red = m_Mute.FindAction("Red", throwIfNotFound: true);
             m_Mute_Yellow = m_Mute.FindAction("Yellow", throwIfNotFound: true);
             m_Mute_Green = m_Mute.FindAction("Green", throwIfNotFound: true);
+            // Takes
+            m_Takes = asset.FindActionMap("Takes", throwIfNotFound: true);
+            m_Takes_Earlier = m_Takes.FindAction("Earlier", throwIfNotFound: true);
+            m_Takes_Later = m_Takes.FindAction("Later", throwIfNotFound: true);
             // Page
             m_Page = asset.FindActionMap("Page", throwIfNotFound: true);
             m_Page_Compose = m_Page.FindAction("Compose", throwIfNotFound: true);
@@ -1973,6 +2025,7 @@ namespace TemperaMental.Input
             UnityEngine.Debug.Assert(!m_Direction.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Direction.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Edit.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Edit.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Mute.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Mute.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Takes.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Takes.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Page.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Page.Disable() has not been called.");
         }
 
@@ -3811,6 +3864,113 @@ namespace TemperaMental.Input
         /// </summary>
         public MuteActions @Mute => new MuteActions(this);
 
+        // Takes
+        private readonly InputActionMap m_Takes;
+        private List<ITakesActions> m_TakesActionsCallbackInterfaces = new List<ITakesActions>();
+        private readonly InputAction m_Takes_Earlier;
+        private readonly InputAction m_Takes_Later;
+        /// <summary>
+        /// Provides access to input actions defined in input action map "Takes".
+        /// </summary>
+        public struct TakesActions
+        {
+            private @TemperaMentalInputActions m_Wrapper;
+
+            /// <summary>
+            /// Construct a new instance of the input action map wrapper class.
+            /// </summary>
+            public TakesActions(@TemperaMentalInputActions wrapper) { m_Wrapper = wrapper; }
+            /// <summary>
+            /// Provides access to the underlying input action "Takes/Earlier".
+            /// </summary>
+            public InputAction @Earlier => m_Wrapper.m_Takes_Earlier;
+            /// <summary>
+            /// Provides access to the underlying input action "Takes/Later".
+            /// </summary>
+            public InputAction @Later => m_Wrapper.m_Takes_Later;
+            /// <summary>
+            /// Provides access to the underlying input action map instance.
+            /// </summary>
+            public InputActionMap Get() { return m_Wrapper.m_Takes; }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+            public void Enable() { Get().Enable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+            public void Disable() { Get().Disable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+            public bool enabled => Get().enabled;
+            /// <summary>
+            /// Implicitly converts an <see ref="TakesActions" /> to an <see ref="InputActionMap" /> instance.
+            /// </summary>
+            public static implicit operator InputActionMap(TakesActions set) { return set.Get(); }
+            /// <summary>
+            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <param name="instance">Callback instance.</param>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+            /// </remarks>
+            /// <seealso cref="TakesActions" />
+            public void AddCallbacks(ITakesActions instance)
+            {
+                if (instance == null || m_Wrapper.m_TakesActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_TakesActionsCallbackInterfaces.Add(instance);
+                @Earlier.started += instance.OnEarlier;
+                @Earlier.performed += instance.OnEarlier;
+                @Earlier.canceled += instance.OnEarlier;
+                @Later.started += instance.OnLater;
+                @Later.performed += instance.OnLater;
+                @Later.canceled += instance.OnLater;
+            }
+
+            /// <summary>
+            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <remarks>
+            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+            /// </remarks>
+            /// <seealso cref="TakesActions" />
+            private void UnregisterCallbacks(ITakesActions instance)
+            {
+                @Earlier.started -= instance.OnEarlier;
+                @Earlier.performed -= instance.OnEarlier;
+                @Earlier.canceled -= instance.OnEarlier;
+                @Later.started -= instance.OnLater;
+                @Later.performed -= instance.OnLater;
+                @Later.canceled -= instance.OnLater;
+            }
+
+            /// <summary>
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="TakesActions.UnregisterCallbacks(ITakesActions)" />.
+            /// </summary>
+            /// <seealso cref="TakesActions.UnregisterCallbacks(ITakesActions)" />
+            public void RemoveCallbacks(ITakesActions instance)
+            {
+                if (m_Wrapper.m_TakesActionsCallbackInterfaces.Remove(instance))
+                    UnregisterCallbacks(instance);
+            }
+
+            /// <summary>
+            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+            /// </summary>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+            /// </remarks>
+            /// <seealso cref="TakesActions.AddCallbacks(ITakesActions)" />
+            /// <seealso cref="TakesActions.RemoveCallbacks(ITakesActions)" />
+            /// <seealso cref="TakesActions.UnregisterCallbacks(ITakesActions)" />
+            public void SetCallbacks(ITakesActions instance)
+            {
+                foreach (var item in m_Wrapper.m_TakesActionsCallbackInterfaces)
+                    UnregisterCallbacks(item);
+                m_Wrapper.m_TakesActionsCallbackInterfaces.Clear();
+                AddCallbacks(instance);
+            }
+        }
+        /// <summary>
+        /// Provides a new <see cref="TakesActions" /> instance referencing this action map.
+        /// </summary>
+        public TakesActions @Takes => new TakesActions(this);
+
         // Page
         private readonly InputActionMap m_Page;
         private List<IPageActions> m_PageActionsCallbackInterfaces = new List<IPageActions>();
@@ -4484,6 +4644,28 @@ namespace TemperaMental.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnGreen(InputAction.CallbackContext context);
+        }
+        /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Takes" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="TakesActions.AddCallbacks(ITakesActions)" />
+        /// <seealso cref="TakesActions.RemoveCallbacks(ITakesActions)" />
+        public interface ITakesActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "Earlier" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnEarlier(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Later" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLater(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Page" which allows adding and removing callbacks.
