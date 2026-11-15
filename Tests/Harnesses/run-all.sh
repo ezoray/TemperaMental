@@ -1,0 +1,132 @@
+#!/bin/zsh
+# Runs every play-mode harness, each in a fresh play mode session, and logs what each entry returns.
+#   ./Tests/Harnesses/run-all.sh [log file]      (default Logs/harness-suite.log, git-ignored)
+# Takes several minutes; run it in the background. Saves the settings first and restores them at the end, and stops
+# play mode when done. Most entries print measurements to read, not PASS / FAIL: compare with the last good run.
+cd "$(dirname "$0")/../.."
+P=--project-path=$PWD
+R=./Tests/Harnesses/run.sh
+LOG=${1:-$PWD/Logs/harness-suite.log}
+mkdir -p "$(dirname "$LOG")"
+: > $LOG
+
+fresh() {
+  unity command editor.playmode stop $P --result-only >/dev/null 2>&1; sleep 2
+  unity command editor.playmode start $P --result-only >/dev/null 2>&1; sleep 7
+}
+run() {
+  echo "### $*" >> $LOG
+  $R "$@" >> $LOG 2>&1 || echo "!!! run failed: $*" >> $LOG
+}
+pause() { sleep "$1"; }
+
+fresh
+run UiHarness Prefs
+
+echo "===== ClockTestHarness" >> $LOG
+run ClockTestHarness Setup
+run ClockTestHarness ToggleLoop
+run ClockTestHarness Play; pause 4; run ClockTestHarness Measure
+run ClockTestHarness StopAll
+run ClockTestHarness Transport
+run ClockTestHarness StartOrder
+run ClockTestHarness LatchShiftRight; pause 3; run ClockTestHarness Measure
+run ClockTestHarness Unlatch
+run ClockTestHarness ModeInternal
+run ClockTestHarness Play; pause 3; run ClockTestHarness Measure
+run ClockTestHarness StopAll
+echo "===== JitterHarness" >> $LOG
+run ClockTestHarness Setup
+run ClockTestHarness Play
+run JitterHarness Begin; pause 8; run JitterHarness End
+run JitterHarness Run 3
+run ClockTestHarness StopAll
+run ClockTestHarness Cleanup
+
+fresh
+echo "===== ReceiveTestHarness" >> $LOG
+run ReceiveTestHarness Setup
+run ReceiveTestHarness Master "bpm:120 pulses:48"
+run ReceiveTestHarness Master "start pulses:48 stop"
+run ReceiveTestHarness Master "spp:16 continue pulses:30 stop"
+run ReceiveTestHarness Master "bpm:100 pulses:24 play pulses:48 appstop"
+run ReceiveTestHarness Master "bpm:120 start pulses:12 gap:700 pulses:24 stop"
+run ReceiveTestHarness LatchShiftRight
+run ReceiveTestHarness Master "pulses:96"
+run ReceiveTestHarness ResetAll
+run ReceiveTestHarness Status
+run ReceiveTestHarness Cleanup
+
+fresh
+echo "===== TemperaTestHarness" >> $LOG
+run TemperaTestHarness Setup
+run TemperaTestHarness Run "follow:1 sel:0 on:0 on:63 sel:3 on:30 sel:1 on:12 off:0 state"
+run TemperaTestHarness Run "follow:0 sel:2 on:5 state"
+run TemperaTestHarness Run "follow:1 twolane:0 sel:1 on:1 twolane:0 state"
+run TemperaTestHarness Run "ch:15 on:40 ch:16 state"
+run TemperaTestHarness Run "newframe pick:2 sel:3 on:40 state"
+run TemperaTestHarness Run "play"
+run TemperaTestHarness Run "sel:0 on:50 state"
+run TemperaTestHarness Run "stop"
+run TemperaTestHarness Run "state"
+run TemperaTestHarness Cleanup
+
+fresh
+echo "===== EventsTestHarness" >> $LOG
+run EventsTestHarness Setup
+run EventsTestHarness Reset
+run EventsTestHarness Play internal
+run EventsTestHarness Play send
+run EventsTestHarness Reverse
+run EventsTestHarness Receive warm
+run EventsTestHarness Receive cold
+run EventsTestHarness Transforms
+run EventsTestHarness Edits
+run EventsTestHarness Files
+run EventsTestHarness PauseStart; pause 1; run EventsTestHarness PauseCheck
+run EventsTestHarness DisplayStart; pause 1; run EventsTestHarness DisplayCheck
+run EventsTestHarness LatchStart; pause 2; run EventsTestHarness LatchCheck
+run EventsTestHarness Cleanup
+
+fresh
+echo "===== RecordTestHarness" >> $LOG
+run RecordTestHarness Setup
+for e in ReplaceTouch ReplaceStartLength OverdubNow PunchIn; do run RecordTestHarness $e; done
+run RecordTestHarness Receive start
+run RecordTestHarness Receive touch
+for e in Notes OverdubNotes Transforms UiStates; do run RecordTestHarness $e; done
+run RecordTestHarness Cleanup
+
+fresh
+echo "===== VoiceTestHarness" >> $LOG
+run VoiceTestHarness Setup
+for e in PlayNotes StartInside PauseResume Loop; do run VoiceTestHarness $e; done
+run VoiceTestHarness CanvasStep; pause 2; run VoiceTestHarness CanvasCheck
+for e in CanvasFile Hold Transforms QuitRelease; do run VoiceTestHarness $e; done
+run VoiceTestHarness Cleanup
+
+fresh
+echo "===== NextRoundHarness" >> $LOG
+for e in Setup Undo EditTools Mute Loop CountIn Tap Sound Files Cleanup; do run NextRoundHarness $e; done
+
+fresh
+echo "===== UiHarness" >> $LOG
+for p in Compose Play Transform Record Sound Setup; do run UiHarness Page $p; run UiHarness State; done
+run UiHarness Press DisplayPanel/ButtonPanel/ClockGroup/ClockTo
+run UiHarness Press DisplayPanel/ButtonPanel/ClockGroup/ClockTo
+run UiHarness Press SetupSheet/ChannelPlus
+run UiHarness Press SetupSheet/ChannelMinus
+for k in F1 F2 F3 F4 F5 F6 Digit2 LeftShift+Digit1 LeftCtrl+Z Y; do run UiHarness Key $k; done
+run UiHarness Draw
+run UiHarness Frame
+run UiHarness Record
+run UiHarness Record
+run UiHarness RecordColour
+run UiHarness Play
+run UiHarness Pulses 2
+run UiHarness StopPlayback
+run UiHarness State
+
+run UiHarness RestorePrefs "$(sed -n 2p $LOG)"
+unity command editor.playmode stop $P --result-only >/dev/null 2>&1
+echo "===== done" >> $LOG

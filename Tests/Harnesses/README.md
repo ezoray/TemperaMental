@@ -20,7 +20,7 @@ unity command editor.playmode start --project-path="$PWD"
 unity command editor.playmode stop --project-path="$PWD"
 ```
 
-`run.sh <Harness> <Entry> [argument]` prints what the entry returns. Run a harness's `Setup` first (it installs the
+`run.sh <Harness> <Entry> [argument]` prints what the entry returns (the argument is one word: `run.sh EventsTestHarness Play internal`). `run-all.sh [log]` runs every harness, each in a fresh play mode, into `Logs/harness-suite.log`; it saves and restores the settings and stops play mode at the end. Run a harness's `Setup` first (it installs the
 fake output) and `Cleanup` at the end. `screenshot.sh <out.png>` saves the Game view without importing it into
 `Assets/`.
 
