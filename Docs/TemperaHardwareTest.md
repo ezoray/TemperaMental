@@ -65,6 +65,16 @@ Tempera: Overlay Keyboard on, **Send MIDI notes** on, keyboard channel not the C
 | 15 | Save with a canvas set, load another canvas on the Tempera, then load the file | The file's canvas loads on the Tempera |
 | 16 | Turn **Hold** on (bottom-right, next to Play and Stop) with emitters placed | The Tempera sounds without touching it; Hold off silences it |
 
+## Version 1.2 additions (if those pass)
+
+| # | Do this | Expect |
+|---|---|---|
+| 17 | Play a pattern with Hold on, then on the Play page mute a colour (Alt+1 to Alt+4), then unmute it | That colour's emitters leave the Tempera and come back; the others carry on |
+| 18 | On the Sound page move Blue Volume, Filter cutoff and Reverb mix | The Tempera's sound follows each slider (the monitor shows CC 40, 24 and 19 on the MIDI channel) |
+| 19 | Save with some Sound values set, change them on the Tempera, load the file | The file's values come back on the Tempera |
+| 20 | Record with Trigger Now, Count-in 1 bar, Clock Send to the Tempera | Four clicks, then recording starts; the Tempera's own tempo display stays steady through the count-in |
+| 21 | Click on, play at 120 BPM alongside the Tempera's own metronome or a DAW | The clicks line up with the beats |
+
 ## Report back
 
 - Pass or fail for each step, and what you saw where it differed.

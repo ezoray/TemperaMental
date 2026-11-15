@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TemperaMental User Guide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: #1a1f2e;
+    color: #c8cdd8;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 48px 64px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 24px 16px; }
+    thead th:first-child, tbody td:first-child { width: auto; min-width: 0; }
+  }
+
+  /* Title block */
+  .doc-title {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .doc-title h1 {
+    font-size: 36px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .doc-title h1 em {
+    font-style: italic;
+  }
+
+  .doc-title .subtitle {
+    color: #e05a3a;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .doc-title .version {
+    color: #7a8199;
+    font-size: 13px;
+  }
+
+  /* Intro paragraph */
+  .intro {
+    margin-bottom: 32px;
+  }
+
+  /* Section headings */
+  h2 {
+    color: #e05a3a;
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 40px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #2e3450;
+  }
+
+  /* Sub-headings */
+  h3 {
+    color: #c8cdd8;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 24px;
+    margin-bottom: 6px;
+  }
+
+  /* Body paragraphs */
+  p {
+    margin-bottom: 12px;
+  }
+
+  /* Bullet lists */
+  ul, ol {
+    margin: 8px 0 12px 20px;
+  }
+
+  ul li, ol li {
+    margin-bottom: 6px;
+  }
+
+  /* Italic note */
+  .note {
+    font-style: italic;
+    color: #9aa0b8;
+    margin-bottom: 12px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px 0;
+    font-size: 13px;
+  }
+
+  thead tr {
+    background-color: #252b3d;
+  }
+
+  thead th {
+    text-align: left;
+    padding: 10px 16px;
+    color: #ffffff;
+    font-weight: 600;
+    border-bottom: 1px solid #3a4160;
+  }
+
+  thead th:first-child,
+  tbody td:first-child {
+    width: 180px;
+    min-width: 180px;
+  }
+
+  tbody tr {
+    background-color: #1e2436;
+    border-bottom: 1px solid #2a3048;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #222840;
+  }
+
+  tbody td {
+    padding: 9px 16px;
+    color: #c8cdd8;
+  }
+
+  /* Page footer */
+  .page-footer {
+    text-align: center;
+    color: #4a5070;
+    font-size: 12px;
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid #2e3450;
+  }
+</style>
+</head>
+<body>
+
+<div class="doc-title">
+  <h1>Tempera<em>M</em>ental User Guide</h1>
+  <p class="subtitle">Emitter Pattern Generator and Sequencer for the Beetlecrab Tempera</p>
+  <p class="version">Version 1.2</p>
+</div>
+
+<div class="intro">
+  <p>TemperaMental is a Windows and macOS application for composing and playing back animated emitter patterns on the Beetlecrab Tempera granular synthesiser over MIDI. Draw emitters onto a grid and watch them appear on the hardware in real time. Build sequences of frames and play them through the built-in sequencer, generate evolving patterns with the transform tools, record what you play on the Tempera, sync with other gear over MIDI clock, and shape the Tempera's sound from the app.</p>
+</div>
+
+<h2>What's New in 1.2</h2>
+
+<ul>
+  <li><strong>Pages</strong>: the controls are grouped by job on six pages, Compose, Play, Transform, Record, Sound and Setup, switched with the tabs at the top or F1 to F6.</li>
+  <li><strong>Recording from the Tempera</strong>: what you play on the Tempera, emitters and notes, is recorded into frames with their timing, with a count-in and quantise if you want them.</li>
+  <li><strong>MIDI clock</strong>: send clock to other gear, or follow another device's clock.</li>
+  <li><strong>Undo and Redo</strong> for every change to the frames.</li>
+  <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
+  <li><strong>Playback</strong>: mute per colour, a loop range, and ping-pong.</li>
+  <li><strong>Tap tempo and a metronome click.</strong></li>
+  <li><strong>The Sound page</strong>: the Tempera's emitter volumes, effects and envelope, saved with your sequence.</li>
+  <li><strong>Canvas recall and Hold</strong>: a sequence remembers its canvas, and Hold keeps a note on so the Tempera sounds while you work.</li>
+</ul>
+
+<h2>Core Concepts</h2>
+
+<h3>Emitters</h3>
+<p>The Tempera has four colour emitters: Blue, Red, Yellow and Green (keys 1 to 4). Emitters can be placed and removed on the grid at any time and appear on the Tempera straight away.</p>
+
+<h3>Frames</h3>
+<p>A frame is one beat (a quarter note) of the sequence: the emitters shown when the beat starts, plus anything that changes during the beat. Changes inside a beat, such as emitters placed or removed and notes played, come from recording on the Tempera and play back at their exact timing.</p>
+
+<h3>Sequences</h3>
+<p>A sequence is an ordered list of frames. Build one frame by frame, generate it with the transform tools, record it from the Tempera, or load it from a MIDI file. Sequences are saved as standard MIDI files (.mid), so a DAW can play them to the Tempera too.</p>
+
+<h3>Sound needs a note</h3>
+<p>The Tempera only makes sound while a note is held. Use <strong>Hold</strong> (bottom right) to keep a note on while you draw, play or transform, or play notes on the Tempera's Overlay Keyboard.</p>
+
+<h2>Getting Started</h2>
+
+<ol>
+  <li>Connect the Tempera over USB and switch it on.</li>
+  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, and the app reconnects to the devices you last used.</li>
+  <li>On the <strong>Setup</strong> page, check the Tempera MIDI channel matches the Tempera's MIDI channel (default 1).</li>
+  <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click (or Ctrl+click on a trackpad) to remove.</li>
+  <li>Press <strong>Hold</strong> to hear the result.</li>
+</ol>
+
+<h2>The Screen</h2>
+
+<p>Every page keeps the same frame around it:</p>
+<ul>
+  <li><strong>Header</strong>: the page tabs, <strong>Undo</strong> and <strong>Redo</strong>, and the In and Out devices.</li>
+  <li><strong>Display</strong>: four readouts across the top, chosen by the page. A readout shown on several pages keeps its place (BPM first, Frame second, Emitters third). Below them the status line shows the clock, the canvas and Hold, and recording. The message line says what to do next or what's missing. A small light in the top-left corner flashes on each beat while playing.</li>
+  <li><strong>The row under the display</strong> holds the page's related buttons.</li>
+  <li><strong>Play, Stop and Hold</strong> sit at the bottom right on every page.</li>
+</ul>
+
+<p class="note">Keys work on every page, whichever page shows the button.</p>
+
+<h2>Compose</h2>
+
+<p>For drawing frames by hand. The row holds <strong>Load</strong>, <strong>Append</strong>, <strong>Save</strong> and <strong>Follow</strong>. With Follow on, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera).</p>
+
+<h3>Edit tools</h3>
+<ul>
+  <li><strong>Erase</strong> (O): left-click and drag remove emitters instead of placing them. The button is lit orange while it's on.</li>
+  <li><strong>Clear colour</strong> (Shift+L): removes the current draw colour from this frame. The button names the colour it will clear.</li>
+  <li><strong>Move frame</strong> &lt; &gt; (Shift+X, Shift+C): moves the current frame one place earlier or later.</li>
+</ul>
+
+<h3>Frames</h3>
+<p>The two rows below the grid create and select frames, and the slider scrubs through them.</p>
+
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>K</td><td>New empty frame</td></tr>
+    <tr><td>J</td><td>Duplicate current frame</td></tr>
+    <tr><td>Ctrl+C / Ctrl+V</td><td>Copy / paste frame</td></tr>
+    <tr><td>L</td><td>Clear frame</td></tr>
+    <tr><td>Backspace</td><td>Delete current frame</td></tr>
+    <tr><td>Ctrl+Backspace</td><td>Delete all frames</td></tr>
+    <tr><td>Z / V</td><td>First / last frame</td></tr>
+    <tr><td>X / C</td><td>Previous / next frame</td></tr>
+  </tbody>
+</table>
+
+<h3>Canvas</h3>
+<p>A sequence can remember a Tempera canvas. Step it with Canvas − and + on the left: the Tempera loads that canvas (the nth in the folder of the canvas it has loaded) once you stop for a moment. The canvas is saved with the file and loaded with it.</p>
+
+<h2>Play</h2>
+
+<p>Press Play (Space) to play from the current frame, one frame per beat. Pause and Play resume; Stop (B) returns to where playback started. BPM is on the right, with <strong>Tap</strong> and <strong>Click</strong> below it.</p>
+
+<ul>
+  <li><strong>Loop</strong> (N) repeats playback.</li>
+  <li><strong>Direction</strong> (M) steps through Forward, Reverse and Ping-pong. Ping-pong goes forwards, then back, without playing the end frame twice. With Loop off it goes there and back once.</li>
+  <li><strong>Loop start</strong> (comma) and <strong>Loop end</strong> (full stop) set a loop range at the current frame; <strong>All frames</strong> (slash) clears it. With Loop on, playback wraps inside the range; from outside it, playback runs into the range. The range shows on the frame slider and is saved with the file.</li>
+  <li><strong>Mute</strong> (Alt+1 to Alt+4): a muted colour is taken off the Tempera and dimmed on the grid. The frames keep it, and unmuting puts it back.</li>
+  <li><strong>Tap</strong> (P): tap a few times to set the BPM.</li>
+  <li><strong>Click</strong> (Shift+P): a metronome through your computer's speakers while playing, accented every 4 beats.</li>
+</ul>
+
+<h3>Syncing with other gear</h3>
+<p>The row holds the clock settings:</p>
+<ul>
+  <li><strong>Clock</strong>: <em>Internal</em> (no MIDI clock), <em>Send</em> (the app leads: it sends MIDI clock) or <em>Receive</em> (the app follows another device's clock; BPM then follows it).</li>
+  <li><strong>To</strong>: where the clock is sent in Send mode: the Out device, another device, or None.</li>
+  <li><strong>From</strong>: which device's clock to follow in Receive mode.</li>
+  <li><strong>Start/Stop</strong>: whether Start, Stop and Continue are sent with the clock.</li>
+</ul>
+
+<h2>Transform</h2>
+
+<p>The transform tools change the emitters already on the grid, one step at a time or continuously. Draw something first, pick a transform on the left, then press a direction on the pad (bottom left).</p>
+
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>Q</td><td>Random: Right adds emitters, Left removes them, Up and Down change how many (1 to 64). The Random slider sets the count directly.</td></tr>
+    <tr><td>W</td><td>Flip: Left/Right mirror horizontally, Up/Down vertically.</td></tr>
+    <tr><td>E</td><td>Rotate: Right clockwise, Left anticlockwise.</td></tr>
+    <tr><td>R</td><td>Swap: Left/Right rotate patterns between active colours; Up swaps Blue and Green, Down swaps Red and Yellow.</td></tr>
+    <tr><td>T</td><td>Shift: moves patterns one step; two directions at once move diagonally.</td></tr>
+    <tr><td>A / S / D / F</td><td>Left / Up / Down / Right</td></tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>Latch</strong> (G): directions repeat at the rate set on the Rate slider (every beat up to every 16 beats) instead of firing once.</li>
+  <li><strong>Wrap</strong> (H): Shift wraps patterns round the edges of the grid.</li>
+  <li><strong>Mode</strong>: <em>Simple</em> (all active colours share a direction and rate; the colour buttons, Shift+1 to Shift+4, choose which colours take part) or <em>Individual</em> (each colour has its own; the colour buttons choose which colour you're setting).</li>
+  <li><strong>Reset</strong> (U): clears latches and puts every transform back to its defaults.</li>
+  <li><strong>Rec results</strong>: each transform result is added as a new frame, so a latched run becomes a sequence. Playing turns it off.</li>
+</ul>
+
+<h2>Record</h2>
+
+<p>Records what you play on the Tempera: emitters placed and removed, colour changes, and notes from the Overlay Keyboard, with their timing.</p>
+
+<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard.</p>
+
+<ol>
+  <li>Choose the settings in the row and on the left.</li>
+  <li>Press <strong>Record</strong> (Y). It flashes while armed.</li>
+  <li>Start, as the Trigger says. The button turns solid while recording.</li>
+  <li>Press Record again to stop. Play to hear it, Save to keep it.</li>
+</ol>
+
+<ul>
+  <li><strong>Mode</strong>: <em>Replace</em> records new frames from the current one; <em>Overdub</em> adds what you play to the frames as they play (with Loop on, each pass adds more).</li>
+  <li><strong>Length</strong>: Off, or 1 to 64 beats, after which recording stops by itself.</li>
+  <li><strong>Trigger</strong>: <em>Start</em> (pressing Play, or another device's Start), <em>Touch</em> (your first placement on the Tempera), <em>Either</em>, or <em>Now</em>.</li>
+  <li><strong>Start</strong>: what the Tempera shows when a Replace recording is armed: <em>Clear</em>, <em>Send</em> (the current frame) or <em>Keep</em> (what's on it now).</li>
+  <li><strong>Count-in</strong>: Off, 1 bar or 2 bars before a recording started by Play or Now. The display counts down and Click sounds during it.</li>
+  <li><strong>Quantise</strong>: Off, 1/32, 1/16 or 1/8. Moves what you record to the nearest step as it's recorded. Notes keep their length.</li>
+</ul>
+
+<p class="note">A whole recording is one undo step, so Undo takes back a take.</p>
+
+<h2>Sound</h2>
+
+<p>Some of the Tempera's own parameters, sent on the MIDI channel as you move the sliders: per colour Volume, Density, Pan and FX send; Filter cutoff and Resonance, Reverb mix and size, Delay mix and time; and the envelope (Attack, Decay, Sustain, Release).</p>
+
+<ul>
+  <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> until you set it here or a file sets it. Only set values are sent.</li>
+  <li>Set values are saved with the sequence. Loading it sends them while <strong>Load sends</strong> is On, so a file never changes sounds it doesn't mention.</li>
+  <li><strong>Send all</strong> sends every set value again, for example after switching the Tempera on.</li>
+  <li><strong>Unset all</strong> forgets them without sending anything.</li>
+</ul>
+
+<h2>Setup</h2>
+
+<p>Things you set once: the Tempera MIDI channel, the Tempera Control channel, 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour), and Max BPM (200 to 1000).</p>
+
+<h2>Undo and Redo</h2>
+
+<p><strong>Undo</strong> (Ctrl+Z) and <strong>Redo</strong> (Ctrl+Shift+Z) are at the top of every page. One step is one action: a drawn stroke, a frame command, a load or append, a transform press, a whole latched run, a whole recording, or changes made on the Tempera with Follow on. Up to 100 steps are kept. Undo isn't available while recording.</p>
+
+<h2>Saving and Loading</h2>
+
+<p>Load replaces the sequence with a file's; Append adds a file's frames to the end. Save writes the sequence as a MIDI file with its frames and their timing, notes, BPM, canvas, loop range and Sound settings. Files from versions 1.0 and 1.1 still load.</p>
+
+<h2>Keybindings Reference</h2>
+
+<p>Right-click any button to give it another key (Escape cancels). For combinations such as Ctrl+C, the key can be changed but not the Ctrl.</p>
+
+<h3>Pages and editing</h3>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>F1 to F6</td><td>Compose, Play, Transform, Record, Sound, Setup</td></tr>
+    <tr><td>Ctrl+Z / Ctrl+Shift+Z</td><td>Undo / Redo</td></tr>
+    <tr><td>O</td><td>Erase tool</td></tr>
+    <tr><td>Shift+L</td><td>Clear the draw colour from this frame</td></tr>
+    <tr><td>Shift+X / Shift+C</td><td>Move frame earlier / later</td></tr>
+  </tbody>
+</table>
+
+<h3>Playback</h3>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>Space</td><td>Play / Pause</td></tr>
+    <tr><td>B</td><td>Stop</td></tr>
+    <tr><td>N</td><td>Loop</td></tr>
+    <tr><td>M</td><td>Direction: Forward, Reverse, Ping-pong</td></tr>
+    <tr><td>, / . / /</td><td>Loop start / Loop end / All frames</td></tr>
+    <tr><td>[ / ]</td><td>BPM − / +</td></tr>
+    <tr><td>P</td><td>Tap tempo</td></tr>
+    <tr><td>Shift+P</td><td>Click on / off</td></tr>
+    <tr><td>Alt+1 to Alt+4</td><td>Mute Blue, Red, Yellow, Green</td></tr>
+  </tbody>
+</table>
+
+<h3>Frames</h3>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>Z / X / C / V</td><td>First / previous / next / last frame</td></tr>
+    <tr><td>K / J</td><td>New / duplicate frame</td></tr>
+    <tr><td>Ctrl+C / Ctrl+V</td><td>Copy / paste frame</td></tr>
+    <tr><td>L</td><td>Clear frame</td></tr>
+    <tr><td>Backspace / Ctrl+Backspace</td><td>Delete frame / delete all frames</td></tr>
+  </tbody>
+</table>
+
+<h3>Emitters</h3>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>1 to 4</td><td>Draw with Blue, Red, Yellow, Green</td></tr>
+    <tr><td>Shift+1 to Shift+4</td><td>Transform colours: toggle (Simple) or select (Individual)</td></tr>
+  </tbody>
+</table>
+
+<h3>Transforms and recording</h3>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>Q / W / E / R / T</td><td>Random / Flip / Rotate / Swap / Shift</td></tr>
+    <tr><td>A / S / D / F</td><td>Left / Up / Down / Right</td></tr>
+    <tr><td>G</td><td>Latch</td></tr>
+    <tr><td>H</td><td>Wrap</td></tr>
+    <tr><td>U</td><td>Reset transforms</td></tr>
+    <tr><td>Y</td><td>Record from the Tempera</td></tr>
+  </tbody>
+</table>
+
+<div class="page-footer">TemperaMental User Guide · Version 1.2</div>
+
+</body>
+</html>
