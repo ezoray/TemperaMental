@@ -15,6 +15,8 @@ namespace TemperaMental.Midi.IO
         [SerializeField] FrameManager frameManager;
         [SerializeField] MidiFileManager fileManager;
         [SerializeField] CanvasManager canvasManager;
+        [SerializeField] TemperaMental.Midi.Playbacks.FrameSequenceManager sequenceManager;
+        [SerializeField] SoundParameterManager parameterManager;
 
         private bool IsKeyHeld => Keyboard.current.anyKey.isPressed;
 
@@ -40,7 +42,9 @@ namespace TemperaMental.Midi.IO
             int bpm = midiTempoManager.GetBpm();
             IReadOnlyList<Frame> frames = frameManager.GetFrames();
 
-            fileManager.SaveAsMidiFile(frames, bpm, canvasManager.Program);
+            fileManager.SaveAsMidiFile(frames, bpm, canvasManager.Program,
+                sequenceManager != null ? sequenceManager.LoopRange : Vector2Int.zero,
+                parameterManager != null ? parameterManager.GetSetParameters() : null);
         }
     }
 }

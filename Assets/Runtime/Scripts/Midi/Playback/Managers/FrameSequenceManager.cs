@@ -41,7 +41,21 @@ namespace TemperaMental.Midi.Playbacks
         volatile bool isPlaybackFinished;
         volatile bool isPlaybackStateChanged;
         volatile bool isLooped;
+
+        // the way playback is moving now; set by the direction, and turned round at the ends in ping-pong
         volatile bool isReversed;
+        volatile PlaybackDirection direction;
+
+        // the loop range (1-based frames, 0 when there's none): with Loop on, playback wraps inside it. Saved in files
+        volatile int loopStart;
+        volatile int loopEnd;
+
+        // count-in before a recording started by Play or Now: beats of the clock that play nothing (under the lock)
+        volatile int countInBeats;
+        bool isCountingIn;
+        bool isCountInFinishing;
+        volatile int countInLeft;
+        int raisedCountInLeft = -1;
 
         int anchorFrame;
         volatile int playFrame;
@@ -111,6 +125,13 @@ namespace TemperaMental.Midi.Playbacks
         [SerializeField] UnityEvent<PlaybackState> onPlaybackStateChanged;
         [SerializeField] UnityEvent<bool> onLoopStateChanged;
         [SerializeField] UnityEvent<bool> onReverseStateChanged;
+        [SerializeField] UnityEvent<PlaybackDirection> onDirectionChanged = new UnityEvent<PlaybackDirection>();
+
+        // (start, end) of the loop range, (0, 0) for none
+        [SerializeField] UnityEvent<Vector2Int> onLoopRangeChanged = new UnityEvent<Vector2Int>();
+
+        // beats left before a recording starts; 0 when not counting in
+        [SerializeField] UnityEvent<int> onCountInChanged = new UnityEvent<int>();
 
         // the emitters shown as a frame's events play (the frame's start is shown through onPlaybackFrameChanged)
         [SerializeField] UnityEvent<FrameDetail> onPlaybackEmittersChanged = new UnityEvent<FrameDetail>();
@@ -133,12 +154,21 @@ namespace TemperaMental.Midi.Playbacks
         private void Start()
         {
             onLoopStateChanged?.Invoke(isLooped);
-            onReverseStateChanged?.Invoke(isReversed);
+            onReverseStateChanged?.Invoke(direction != PlaybackDirection.Forward);
+            onDirectionChanged?.Invoke(direction);
+            onLoopRangeChanged?.Invoke(LoopRange);
             onPlaybackStateChanged?.Invoke(playbackState);
         }
 
         private void Update()
         {
+            int left = countInLeft;
+            if (left != raisedCountInLeft)
+            {
+                raisedCountInLeft = left;
+                onCountInChanged?.Invoke(left);
+            }
+
             if (isNewPlayFrame)
             {
                 isNewPlayFrame = false;
@@ -193,6 +223,19 @@ namespace TemperaMental.Midi.Playbacks
                     case PlaybackState.Stopped:
                         SetAnchorFrame(initialFrame);
                         SetPlayFrame(initialFrame);
+
+                        SetOffForwards();
+
+                        // a recording waits for the count-in; following clock it starts with the source instead
+                        if (isArmedForStart && countInBeats > 0 && clockEngine.Mode != ClockMode.Receive)
+                        {
+                            isCountingIn = true;
+                            countInLeft = countInBeats;
+                            SetPlaybackState(PlaybackState.Playing);
+                            playEpoch = clockEngine.Restart(ClockTransport.None);
+                            break;
+                        }
+
                         StartPlayback(ClockTransport.Start);
 
                         if (isArmedForStart)
@@ -238,7 +281,10 @@ namespace TemperaMental.Midi.Playbacks
                 {
                     case PlaybackState.Playing:
                         // restart the clock so the new frame plays immediately for a full beat;
-                        // Start realigns the receiving device's beat with the restart
+                        // Start realigns the receiving device's beat with the restart. A count-in is abandoned
+                        isCountingIn = false;
+                        isCountInFinishing = false;
+                        countInLeft = 0;
                         EndRecording(TickNow());
                         SetPlayFrame(newSeekFrame);
                         playEpoch = clockEngine.Restart(ClockTransport.Start);
@@ -254,17 +300,96 @@ namespace TemperaMental.Midi.Playbacks
             }
         }
 
-        public void ToggleReverse()
+        // the Direction button: Forward, Reverse, Ping-pong
+        public void StepDirection()
+        {
+            SetDirection((PlaybackDirection)(((int)direction + 1) % 3));
+        }
+
+        // kept for the old Reverse binding: steps the direction
+        public void ToggleReverse() => StepDirection();
+
+        public void SetDirection(PlaybackDirection newDirection)
         {
             lock (playbackStateLock)
             {
-                isReversed = !isReversed;
+                direction = newDirection;
+
+                // ping-pong carries on the way it's going
+                if (newDirection != PlaybackDirection.PingPong)
+                    isReversed = newDirection == PlaybackDirection.Reverse;
 
                 SetAnchorFrame(playFrame);
             }
 
-            onReverseStateChanged?.Invoke(isReversed);
+            LogMan.LogTemp(newDirection switch
+            {
+                PlaybackDirection.Reverse => "Playing backwards",
+                PlaybackDirection.PingPong => "Ping-pong: forwards, then back",
+                _ => "Playing forwards"
+            });
+
+            onReverseStateChanged?.Invoke(newDirection != PlaybackDirection.Forward);
+            onDirectionChanged?.Invoke(newDirection);
         }
+
+        public PlaybackDirection Direction => direction;
+
+        // --- loop range ---
+
+        public Vector2Int LoopRange => new Vector2Int(loopStart, loopEnd);
+
+        public bool HasLoopRange => loopStart > 0 && loopEnd >= loopStart;
+
+        // the range starts at this frame; it ends at the last frame unless an end after it is already set
+        public void SetLoopStart(int frame)
+        {
+            int start = Mathf.Clamp(frame, 1, Math.Max(1, FrameCount));
+            int end = loopEnd >= start ? loopEnd : FrameCount;
+
+            SetLoopRange(start, end);
+        }
+
+        // the range ends at this frame; it starts at frame 1 unless a start before it is already set
+        public void SetLoopEnd(int frame)
+        {
+            int end = Mathf.Clamp(frame, 1, Math.Max(1, FrameCount));
+            int start = loopStart > 0 && loopStart <= end ? loopStart : 1;
+
+            SetLoopRange(start, end);
+        }
+
+        public void ClearLoopRange() => SetLoopRange(0, 0);
+
+        // also used when a file is loaded; (0, 0) clears it
+        public void SetLoopRange(int start, int end)
+        {
+            if (start <= 0 || end < start)
+            {
+                start = 0;
+                end = 0;
+            }
+
+            loopStart = start;
+            loopEnd = end;
+
+            if (start > 0) LogMan.LogTemp($"Loop range {start} to {end}");
+            else LogMan.LogTemp("Loop range: all frames");
+
+            onLoopRangeChanged?.Invoke(LoopRange);
+        }
+
+        // the count-in before a recording started by Play or Now, in beats (0 for none)
+        public void SetCountInBeats(int beats)
+        {
+            countInBeats = Math.Max(0, beats);
+        }
+
+        public int CountInBeats => countInBeats;
+
+        public bool IsCountingIn => countInLeft > 0;
+
+        public long PlayEpoch => playEpoch;
 
         public void ToggleLooping()
         {
@@ -280,9 +405,34 @@ namespace TemperaMental.Midi.Playbacks
             {
                 if (playbackState != PlaybackState.Playing || beat.Epoch != playEpoch) return;
 
+                // counting in: these beats play nothing. On the last one the clock restarts at this beat's moment,
+                // so Start goes out with the recording's first beat and the beats carry on evenly
+                if (isCountingIn)
+                {
+                    if (beat.Beat < countInBeats)
+                    {
+                        countInLeft = (int)(countInBeats - beat.Beat);
+                        return;
+                    }
+
+                    isCountingIn = false;
+                    isCountInFinishing = true;
+                    countInLeft = 0;
+                    playEpoch = clockEngine.Restart(ClockTransport.Start, beat.Timestamp);
+                    return;
+                }
+
                 // beat 0 is the restart that started (or resumed) playback: play the current frame
                 if (beat.Beat == 0)
                 {
+                    if (isCountInFinishing)
+                    {
+                        isCountInFinishing = false;
+
+                        if (isArmedForStart)
+                            BeginRecording(armedMode, armedLength, 0, anchorFrame, 0, beat.Timestamp, false);
+                    }
+
                     PlayCurrentFrame(0);
                 }
                 else
@@ -324,6 +474,7 @@ namespace TemperaMental.Midi.Playbacks
                         EndRecording(TickNow());
 
                         int startFrame = playbackState == PlaybackState.Playing ? anchorFrame : frameManager.GetCurrentFrameNumber();
+                        SetOffForwards();
                         SetAnchorFrame(startFrame);
                         SetPlayFrame(startFrame);
                         SetPlaybackState(PlaybackState.Playing);
@@ -417,6 +568,7 @@ namespace TemperaMental.Midi.Playbacks
                 }
                 else
                 {
+                    SetOffForwards();
                     SetAnchorFrame(currentFrame);
                     SetPlayFrame(currentFrame);
                     SetPlaybackState(PlaybackState.Playing);
@@ -705,9 +857,13 @@ namespace TemperaMental.Midi.Playbacks
                 playbackState = state;
                 immediateManager.SetPlaybackState(state);
 
-                // a frame's remaining events don't carry over a pause or stop, nor do notes or a recording
+                // a frame's remaining events don't carry over a pause or stop, nor do notes, a recording or a
+                // count-in (the recording stays armed)
                 if (state != PlaybackState.Playing)
                 {
+                    isCountingIn = false;
+                    isCountInFinishing = false;
+                    countInLeft = 0;
                     playingFrame = null;
                     ReleaseNotes();
                     EndRecording(TickNow());
@@ -727,7 +883,43 @@ namespace TemperaMental.Midi.Playbacks
             }
 
             int frameCount = FrameCount;
+
+            // with Loop on, the loop range: inside it playback wraps (or turns, in ping-pong) at its ends, and from
+            // outside it playback runs into it, or wraps into it at the end of the frames
+            int rangeStart = Mathf.Clamp(loopStart, 1, frameCount);
+            int rangeEnd = Mathf.Clamp(loopEnd, 1, frameCount);
+            bool hasRange = isLooped && loopStart > 0 && loopEnd >= loopStart;
+            bool isInRange = hasRange && playFrame >= rangeStart && playFrame <= rangeEnd;
+
+            if (direction == PlaybackDirection.PingPong)
+            {
+                AdvancePingPong(frameTick, isInRange ? rangeStart : anchorFrame, isInRange ? rangeEnd : frameCount);
+                return;
+            }
+
             int nextFrame = playFrame + (isReversed ? -1 : 1);
+
+            if (hasRange)
+            {
+                int low = isInRange ? rangeStart : 1;
+                int high = isInRange ? rangeEnd : frameCount;
+
+                if (nextFrame > high || nextFrame < low)
+                {
+                    // looping over a single frame stops playback, as without a range
+                    if (rangeStart == rangeEnd)
+                    {
+                        FinishPlayback();
+                        return;
+                    }
+
+                    nextFrame = isReversed ? rangeEnd : rangeStart;
+                }
+
+                SetPlayFrame(nextFrame);
+                PlayCurrentFrame(frameTick);
+                return;
+            }
 
             bool reachedEnd = isReversed ? nextFrame < 1 : nextFrame > frameCount;
 
@@ -755,6 +947,44 @@ namespace TemperaMental.Midi.Playbacks
                 SetPlayFrame(nextFrame);
             }
 
+            PlayCurrentFrame(frameTick);
+        }
+
+        // ping-pong always sets off forwards when playback starts, however it's started
+        private void SetOffForwards()
+        {
+            if (direction == PlaybackDirection.PingPong) isReversed = false;
+        }
+
+        // goes forwards to high, then back to low without playing either end twice; with Loop off it stops back at low
+        private void AdvancePingPong(long frameTick, int low, int high)
+        {
+            if (high <= low)
+            {
+                FinishPlayback();
+                return;
+            }
+
+            int nextFrame = playFrame + (isReversed ? -1 : 1);
+
+            if (!isReversed && nextFrame > high)
+            {
+                isReversed = true;
+                nextFrame = playFrame - 1;
+            }
+            else if (isReversed && nextFrame < low)
+            {
+                if (!isLooped)
+                {
+                    FinishPlayback();
+                    return;
+                }
+
+                isReversed = false;
+                nextFrame = playFrame + 1;
+            }
+
+            SetPlayFrame(Mathf.Clamp(nextFrame, 1, FrameCount));
             PlayCurrentFrame(frameTick);
         }
 

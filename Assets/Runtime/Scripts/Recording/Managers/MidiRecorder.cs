@@ -77,6 +77,10 @@ namespace TemperaMental.Recording
 
         int ticksPerBeat;
         int shownBeat;
+
+        // recording quantise in ticks (0 for off), and where each note's quantised Note On landed this session
+        int quantiseTicks;
+        readonly long[] noteOnTicks = new long[NoteSlots];
         int emitterCount;
         long pendingTimeoutTicks;
 
@@ -137,6 +141,11 @@ namespace TemperaMental.Recording
         public void SetTrigger(RecordTrigger newTrigger) => trigger = newTrigger;
 
         public void SetMode(RecordMode newMode) => mode = newMode;
+
+        public void SetQuantise(int ticks) => quantiseTicks = Mathf.Max(0, ticks);
+
+        // the sequencer counts in; it applies to recordings started by Play or Now from stopped
+        public void SetCountIn(int beats) => sequencer.SetCountInBeats(beats);
 
         public void SetStartState(RecordStartState newStartState) => startState = newStartState;
 
@@ -233,6 +242,16 @@ namespace TemperaMental.Recording
 
             if (trigger == RecordTrigger.Now)
             {
+                // from stopped with a count-in: armed for the start, and playback starts now with the count-in
+                if (!isPlaying && sequencer.CountInBeats > 0 && clockEngine.Mode != ClockMode.Receive)
+                {
+                    sequencer.ArmRecording(mode, lengthBeats);
+                    SetState(RecordState.Armed);
+                    sequencer.TogglePlayPause(frameManager.GetCurrentFrameNumber());
+                    LogMan.Log($"Recording after the count-in ({mode})");
+                    return;
+                }
+
                 StartAt(Stopwatch.GetTimestamp());
                 return;
             }
@@ -264,7 +283,7 @@ namespace TemperaMental.Recording
             if (state == RecordState.Armed)
             {
                 // a placement that changes what the Tempera shows is a touch; selecting a colour isn't
-                bool isTouch = (trigger == RecordTrigger.Touch || trigger == RecordTrigger.Either) &&
+                bool isTouch = (trigger == RecordTrigger.Touch || trigger == RecordTrigger.Either) && !sequencer.IsCountingIn &&
                                controlEvent.Kind == TemperaControlKind.PlaceEmitter &&
                                IsChange(Replay(armedStart, armedEvents), input.Event);
 
@@ -352,6 +371,7 @@ namespace TemperaMental.Recording
         {
             session = started;
             lastSessionId = started.Id;
+            for (int i = 0; i < noteOnTicks.Length; i++) noteOnTicks[i] = -1;
             lastSelected = -1;
             recordedCount = 0;
             recorded.Clear();
@@ -483,6 +503,8 @@ namespace TemperaMental.Recording
 
             if (tick >= session.EndTick) return Outcome.Ignored;
 
+            tick = Quantise(input.Event, tick, start);
+
             long beat = tick / ticksPerBeat;
             int tickInFrame = (int)(tick - beat * ticksPerBeat);
             FrameEvent frameEvent = input.Event.WithTick(tickInFrame);
@@ -497,6 +519,28 @@ namespace TemperaMental.Recording
             return session.Mode == RecordMode.Replace
                 ? RecordReplace((int)(beat - session.StartBeat), frameEvent)
                 : RecordOverdub(epoch, beat, frameEvent);
+        }
+
+        // moves placements, removals, selects and Note Ons to the nearest step (monotonic, so their order is kept). A
+        // Note Off keeps its time, but never comes before its own quantised Note On
+        private long Quantise(FrameEvent frameEvent, long tick, long start)
+        {
+            if (quantiseTicks <= 0) return tick;
+
+            if (frameEvent.Type == FrameEventType.NoteOff)
+            {
+                long on = noteOnTicks[NoteSlot(frameEvent)];
+                return on >= 0 && tick <= on ? on + 1 : tick;
+            }
+
+            long snapped = (tick + quantiseTicks / 2) / quantiseTicks * quantiseTicks;
+
+            if (snapped < start) snapped = start;
+            if (snapped >= session.EndTick) snapped = tick;
+
+            if (frameEvent.Type == FrameEventType.NoteOn) noteOnTicks[NoteSlot(frameEvent)] = snapped;
+
+            return snapped;
         }
 
         // notes are recorded as played: they change nothing on the grid, so nothing after them moves

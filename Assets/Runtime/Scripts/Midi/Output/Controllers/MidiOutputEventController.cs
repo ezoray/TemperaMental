@@ -9,6 +9,11 @@ namespace TemperaMental.Midi.Output
         [SerializeField, FormerlySerializedAs("playbackManager")] MidiOutputScheduler outputScheduler;
 
 
+        [SerializeField] MuteManager muteManager;
+
+        // the Play page's mute buttons, 0–3
+        public void OnClickMute(int emitterId) => muteManager.ToggleMute(emitterId);
+
         public void ActionOnMidiChannelChanged(int channel) => outputScheduler.SetMidiChannel(channel);
 
         public void ActionOnCurrentDeviceRemoved() => outputScheduler.ClearOutputDevice();

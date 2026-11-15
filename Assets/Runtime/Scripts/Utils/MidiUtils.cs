@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -35,6 +36,46 @@ namespace TemperaMental.Utils
             }
 
             return -1;
+        }
+
+        // the loop range from a LOOP_RANGE_<start>_<end> marker at the start of the file, or (0, 0)
+        public static UnityEngine.Vector2Int GetLoopRangeFromMidiFile(MidiFile midiFile, string markerPrefix)
+        {
+            foreach (TimedEvent timedEvent in midiFile.GetTimedEvents())
+            {
+                if (timedEvent.Time > 0) break;
+
+                if (timedEvent.Event is not MarkerEvent marker || !marker.Text.StartsWith(markerPrefix, System.StringComparison.Ordinal))
+                    continue;
+
+                string[] parts = marker.Text.Substring(markerPrefix.Length).Split('_');
+
+                if (parts.Length == 2 && int.TryParse(parts[0], out int start) && int.TryParse(parts[1], out int end) &&
+                    start > 0 && end >= start)
+                    return new UnityEngine.Vector2Int(start, end);
+            }
+
+            return UnityEngine.Vector2Int.zero;
+        }
+
+        // CCs at the very start that aren't the emitter CCs: the Tempera's parameters, as (CC, value)
+        public static List<UnityEngine.Vector2Int> GetParametersFromMidiFile(MidiFile midiFile, int activateCC, int placeCC, int removeCC)
+        {
+            var parameters = new List<UnityEngine.Vector2Int>();
+
+            foreach (TimedEvent timedEvent in midiFile.GetTimedEvents())
+            {
+                if (timedEvent.Time > 0) break;
+
+                if (timedEvent.Event is not ControlChangeEvent cc) continue;
+
+                int number = cc.ControlNumber;
+                if (number == activateCC || number == placeCC || number == removeCC) continue;
+
+                parameters.Add(new UnityEngine.Vector2Int(number, cc.ControlValue));
+            }
+
+            return parameters;
         }
 
         public static int GetTotalFrames(MidiFile midiFile)

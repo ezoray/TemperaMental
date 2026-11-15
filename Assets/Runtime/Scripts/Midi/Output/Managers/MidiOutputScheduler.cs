@@ -36,10 +36,16 @@ namespace TemperaMental.Midi.Output
             DeviceRemoved,
             DeviceSelected,
 
+            // the mute settings changed: send what the app wants shown again, without the muted colours
+            Refresh,
+
             // notes (on the given channel) and Program Change (on the MIDI channel), sent as they are
             NoteOn,
             NoteOff,
-            ProgramChange
+            ProgramChange,
+
+            // a Tempera parameter (CellIndex is the CC number, Value its value), on the MIDI channel
+            ControlChange
         }
 
         // for notes, EmitterId is the channel, CellIndex the note and Value the velocity; for Program Change, Value is
@@ -88,8 +94,15 @@ namespace TemperaMental.Midi.Output
         // what the device shows, copied for other threads whenever it changes
         volatile ulong[] publishedDeviceGroups;
 
+        // colours muted on the Playback page (bit n = colour n): they're kept off the device
+        volatile int muteMask;
+
         // owned by the clock thread
         ulong[] deviceGroups;
+
+        // what the app wants the device to show, muted colours included; the device gets this minus the muted ones
+        ulong[] desiredGroups;
+        ulong[] targetGroups;
         bool isDeviceChanged;
         int deviceActiveEmitter = -1;   // the emitter the device has selected, -1 when unknown
         MidiEvent[] burst;
@@ -135,6 +148,8 @@ namespace TemperaMental.Midi.Output
                 midiChannel = (byte)(ConfigRegistry.Midi.DefaultMidiChannel - 1);
 
             deviceGroups = new ulong[emitterCount];
+            desiredGroups = new ulong[emitterCount];
+            targetGroups = new ulong[emitterCount];
             publishedDeviceGroups = new ulong[emitterCount];
 
             burst = new MidiEvent[MaxBurstEvents];
@@ -240,6 +255,32 @@ namespace TemperaMental.Midi.Output
         {
             Enqueue(new OutputCommand(CommandType.ProgramChange, value: (byte)program));
         }
+
+        // a CC 0–119 with a value 0–127 on the MIDI channel (the Tempera's parameters)
+        public void EnqueueControlChange(int controlNumber, int value)
+        {
+            Enqueue(new OutputCommand(CommandType.ControlChange, cellIndex: (byte)(controlNumber & 127), value: (byte)Math.Clamp(value, 0, 127)));
+        }
+
+        // a muted colour is taken off the device and kept off; unmuting sends it back. Frames are untouched
+        public void SetMuted(int emitterId, bool isMuted)
+        {
+            if (emitterId < 0 || emitterId >= 32) return;
+
+            int bit = 1 << emitterId;
+            int current, updated;
+
+            do
+            {
+                current = muteMask;
+                updated = isMuted ? current | bit : current & ~bit;
+            }
+            while (Interlocked.CompareExchange(ref muteMask, updated, current) != current);
+
+            if (updated != current) Enqueue(new OutputCommand(CommandType.Refresh));
+        }
+
+        public bool IsMuted(int emitterId) => (muteMask & (1 << emitterId)) != 0;
 
         // main thread, only once the clock thread has stopped (ClockEngine.OnDisable): sends a Note Off for every note
         // still on, so nothing keeps sounding on the device after the app quits
@@ -427,10 +468,16 @@ namespace TemperaMental.Midi.Output
 
                     case CommandType.DevicePlaced:
                         SetDeviceCell(command.EmitterId, command.CellIndex);
+                        SetCell(desiredGroups, command.EmitterId, command.CellIndex);
                         break;
 
                     case CommandType.DeviceRemoved:
                         SetDeviceCell(-1, command.CellIndex);
+                        SetCell(desiredGroups, -1, command.CellIndex);
+                        break;
+
+                    case CommandType.Refresh:
+                        BuildFrameDiff((ulong[])desiredGroups.Clone());
                         break;
 
                     case CommandType.DeviceSelected:
@@ -451,6 +498,10 @@ namespace TemperaMental.Midi.Output
                         programChangeEvent.ProgramNumber = (SevenBitNumber)Math.Min(command.Value, (byte)127);
                         burst[burstCount++] = programChangeEvent;
                         break;
+
+                    case CommandType.ControlChange:
+                        AddToBurst(command.CellIndex, command.Value);
+                        break;
                 }
             }
 
@@ -460,8 +511,17 @@ namespace TemperaMental.Midi.Output
             return burstCount > 0;
         }
 
-        private void BuildFrameDiff(ulong[] emitterGroups)
+        private void BuildFrameDiff(ulong[] wantedGroups)
         {
+            Array.Copy(wantedGroups, desiredGroups, emitterCount);
+
+            // muted colours are left off
+            int muted = muteMask;
+            for (int emitterId = 0; emitterId < emitterCount; emitterId++)
+                targetGroups[emitterId] = (muted & (1 << emitterId)) != 0 ? 0UL : wantedGroups[emitterId];
+
+            ulong[] emitterGroups = targetGroups;
+
             // a cell taken over by another emitter is simply placed; removing it first is unnecessary
             ulong allAdds = 0;
             for (int emitterId = 0; emitterId < emitterCount; emitterId++)
@@ -495,6 +555,15 @@ namespace TemperaMental.Midi.Output
         {
             ulong bit = 1UL << cellIndex;
 
+            SetCell(desiredGroups, emitterId, cellIndex);
+
+            // a muted colour isn't placed, but it still takes the cell from whatever the device showed there
+            if ((muteMask & (1 << emitterId)) != 0)
+            {
+                if (IsCellShown(cellIndex)) RemoveFromDevice(cellIndex);
+                return;
+            }
+
             for (int i = 0; i < emitterCount; i++)
                 deviceGroups[i] &= ~bit;
 
@@ -506,6 +575,12 @@ namespace TemperaMental.Midi.Output
 
         private void BuildRemoveEmitter(byte cellIndex)
         {
+            SetCell(desiredGroups, -1, cellIndex);
+            RemoveFromDevice(cellIndex);
+        }
+
+        private void RemoveFromDevice(byte cellIndex)
+        {
             ulong bit = 1UL << cellIndex;
 
             for (int i = 0; i < emitterCount; i++)
@@ -514,11 +589,34 @@ namespace TemperaMental.Midi.Output
             AddToBurst(removeCC, cellIndex);
         }
 
+        private bool IsCellShown(byte cellIndex)
+        {
+            ulong bit = 1UL << cellIndex;
+
+            for (int i = 0; i < emitterCount; i++)
+                if ((deviceGroups[i] & bit) != 0) return true;
+
+            return false;
+        }
+
+        // emitterId -1 clears the cell
+        private void SetCell(ulong[] groups, int emitterId, byte cellIndex)
+        {
+            ulong bit = 1UL << cellIndex;
+
+            for (int i = 0; i < emitterCount; i++)
+                groups[i] &= ~bit;
+
+            if (emitterId >= 0 && emitterId < emitterCount)
+                groups[emitterId] |= bit;
+        }
+
         // CC 12 = 64 clears every placed emitter whatever colour is selected (Tempera manual), so it's sent once.
         // Saved files still write it per colour, so the file format doesn't change.
         private void BuildResetDevice()
         {
             Array.Clear(deviceGroups, 0, deviceGroups.Length);
+            Array.Clear(desiredGroups, 0, desiredGroups.Length);
 
             AddToBurst(removeCC, clearEmittersValue);
         }

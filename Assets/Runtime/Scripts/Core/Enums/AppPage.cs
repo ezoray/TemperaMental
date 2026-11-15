@@ -10,6 +10,7 @@ namespace TemperaMental.Core
         Play,
         Transform,
         Record,
+        Sound,
         Setup
     }
 
@@ -22,8 +23,9 @@ namespace TemperaMental.Core
         Play = 1 << AppPage.Play,
         Transform = 1 << AppPage.Transform,
         Record = 1 << AppPage.Record,
+        Sound = 1 << AppPage.Sound,
         Setup = 1 << AppPage.Setup,
 
-        All = Compose | Play | Transform | Record | Setup
+        All = Compose | Play | Transform | Record | Sound | Setup
     }
 }

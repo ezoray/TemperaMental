@@ -14,6 +14,11 @@ namespace TemperaMental.Grid
         Color[] emitterColors;
         int gridSize;
 
+        // the colour drawn in each cell (-1 for none), so muting can redraw a colour's tiles dimmed
+        int[] cellColours;
+        readonly bool[] isMuted = new bool[4];
+        const float MutedAlpha = 0.3f;
+
         private void Awake()
         {
             emitterColors = new Color[]
@@ -25,16 +30,44 @@ namespace TemperaMental.Grid
             };
 
             gridSize = ConfigRegistry.Grid.GridWidth * ConfigRegistry.Grid.GridHeight;
+
+            cellColours = new int[gridSize];
+            for (int i = 0; i < gridSize; i++) cellColours[i] = -1;
         }
 
         public void ClearTiles()
         {
             emitterTilemap.ClearAllTiles();
+            for (int i = 0; i < cellColours.Length; i++) cellColours[i] = -1;
         }
 
         public void RemoveTile(Vector2Int position)
         {
             emitterTilemap.SetTile(new Vector3Int(position.x, position.y), null);
+            cellColours[EmitterUtils.PositionToIndex(position)] = -1;
+        }
+
+        // a muted colour is drawn dimmed: it's kept in the frames but not sent to the Tempera
+        public void SetMuted(int emitterId, bool muted)
+        {
+            if (emitterId < 0 || emitterId >= isMuted.Length) return;
+
+            isMuted[emitterId] = muted;
+
+            for (int index = 0; index < cellColours.Length; index++)
+            {
+                if (cellColours[index] != emitterId) continue;
+
+                Vector2Int position = EmitterUtils.IndexToPosition((byte)index);
+                emitterTilemap.SetColor(new Vector3Int(position.x, position.y), ColourFor(emitterId));
+            }
+        }
+
+        private Color ColourFor(int emitterId)
+        {
+            Color colour = emitterColors[emitterId];
+            if (isMuted[emitterId]) colour.a *= MutedAlpha;
+            return colour;
         }
 
         public void AddTile(EmitterDetail emitterDetail)
@@ -64,7 +97,8 @@ namespace TemperaMental.Grid
             Vector3Int tilePosition = new Vector3Int(position.x, position.y);
             emitterTilemap.SetTile(tilePosition, tile);
             emitterTilemap.SetTileFlags(tilePosition, TileFlags.None);
-            emitterTilemap.SetColor(tilePosition, emitterColors[emitterId]);
+            emitterTilemap.SetColor(tilePosition, ColourFor(emitterId));
+            cellColours[EmitterUtils.PositionToIndex(position)] = emitterId;
         }
     }
 }

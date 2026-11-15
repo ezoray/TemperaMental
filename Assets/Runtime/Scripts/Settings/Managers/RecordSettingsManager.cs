@@ -18,6 +18,15 @@ namespace TemperaMental.Settings
         string modeKey;
         string startStateKey;
         string lengthKey;
+        string countInKey;
+        string quantiseKey;
+
+        int[] countIns;
+        string[] countInLabels;
+        int[] quantises;
+        string[] quantiseLabels;
+        int countInIndex;
+        int quantiseIndex;
 
         RecordTrigger trigger;
         RecordMode mode;
@@ -30,6 +39,14 @@ namespace TemperaMental.Settings
 
         // in frames (beats), 0 for no limit
         [SerializeField] UnityEvent<int> onLengthChanged = new UnityEvent<int>();
+
+        // count-in in beats (0 for off) and its label
+        [SerializeField] UnityEvent<int> onCountInChanged = new UnityEvent<int>();
+        [SerializeField] UnityEvent<string> onCountInLabelChanged = new UnityEvent<string>();
+
+        // quantise in ticks (0 for off) and its label
+        [SerializeField] UnityEvent<int> onQuantiseChanged = new UnityEvent<int>();
+        [SerializeField] UnityEvent<string> onQuantiseLabelChanged = new UnityEvent<string>();
 
         private void Awake()
         {
@@ -45,6 +62,15 @@ namespace TemperaMental.Settings
             mode = Load(modeKey, (RecordMode)config.DefaultRecordMode);
             startState = Load(startStateKey, (RecordStartState)config.DefaultRecordStartState);
             lengthIndex = Mathf.Clamp(PlayerPrefs.GetInt(lengthKey, config.DefaultRecordLengthIndex), 0, lengths.Length - 1);
+
+            countIns = config.RecordCountIns != null && config.RecordCountIns.Length > 0 ? config.RecordCountIns : new[] { 0 };
+            countInLabels = config.RecordCountInLabels;
+            quantises = config.RecordQuantises != null && config.RecordQuantises.Length > 0 ? config.RecordQuantises : new[] { 0 };
+            quantiseLabels = config.RecordQuantiseLabels;
+            countInKey = config.RecordCountInPrefsKey;
+            quantiseKey = config.RecordQuantisePrefsKey;
+            countInIndex = Mathf.Clamp(PlayerPrefs.GetInt(countInKey, 0), 0, countIns.Length - 1);
+            quantiseIndex = Mathf.Clamp(PlayerPrefs.GetInt(quantiseKey, 0), 0, quantises.Length - 1);
         }
 
         // raised in Start rather than Awake so every listener has finished its own Awake
@@ -54,7 +80,42 @@ namespace TemperaMental.Settings
             onModeChanged?.Invoke(mode);
             onStartStateChanged?.Invoke(startState);
             onLengthChanged?.Invoke(lengths[lengthIndex]);
+            RaiseCountIn();
+            RaiseQuantise();
         }
+
+        public void StepCountIn()
+        {
+            countInIndex = (countInIndex + 1) % countIns.Length;
+            RaiseCountIn();
+        }
+
+        public void StepQuantise()
+        {
+            quantiseIndex = (quantiseIndex + 1) % quantises.Length;
+            RaiseQuantise();
+        }
+
+        private void RaiseCountIn()
+        {
+            onCountInChanged?.Invoke(countIns[countInIndex]);
+            onCountInLabelChanged?.Invoke(Label(countInLabels, countInIndex, countIns[countInIndex] + " beats"));
+        }
+
+        private void RaiseQuantise()
+        {
+            onQuantiseChanged?.Invoke(quantises[quantiseIndex]);
+            onQuantiseLabelChanged?.Invoke(Label(quantiseLabels, quantiseIndex, quantises[quantiseIndex] + " ticks"));
+        }
+
+        private static string Label(string[] labels, int index, string fallback)
+        {
+            return labels != null && index < labels.Length ? labels[index] : fallback;
+        }
+
+        public string CountInLabel => Label(countInLabels, countInIndex, "");
+
+        public string QuantiseLabel => Label(quantiseLabels, quantiseIndex, "");
 
         public void StepTrigger()
         {
@@ -86,6 +147,8 @@ namespace TemperaMental.Settings
             PlayerPrefs.SetInt(modeKey, (int)mode);
             PlayerPrefs.SetInt(startStateKey, (int)startState);
             PlayerPrefs.SetInt(lengthKey, lengthIndex);
+            PlayerPrefs.SetInt(countInKey, countInIndex);
+            PlayerPrefs.SetInt(quantiseKey, quantiseIndex);
             PlayerPrefs.Save();
 
             LogMan.LogTemp($"Record {trigger}, {mode}, {startState}");

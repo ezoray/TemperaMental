@@ -1,3 +1,4 @@
+using TemperaMental.Applications.Config;
 using System;
 using System.Collections.Generic;
 using Melanchall.DryWetMidi.Core;
@@ -23,14 +24,19 @@ namespace TemperaMental.Midi.IO
 
         // a loaded file's canvas (Program Change), or -1; not raised when appending
         [SerializeField] UnityEvent<int> onCanvasLoaded = new UnityEvent<int>();
+
+        // a loaded file's loop range ((0, 0) for none) and Tempera parameters as (CC, value); not raised when appending
+        [SerializeField] UnityEvent<Vector2Int> onLoopRangeLoaded = new UnityEvent<Vector2Int>();
+        [SerializeField] UnityEvent<List<Vector2Int>> onParametersLoaded = new UnityEvent<List<Vector2Int>>();
         [SerializeField] UnityEvent onFramesSaved;
 
         // canvas: Program Change 0–127 saved with the frames, or -1 for none
-        public void SaveAsMidiFile(IReadOnlyList<Frame> frames, int bpm, int canvas)
+        public void SaveAsMidiFile(IReadOnlyList<Frame> frames, int bpm, int canvas, Vector2Int loopRange = default,
+            IReadOnlyList<Vector2Int> parameters = null)
         {
             try
             {
-                MidiFile midiFile = transformService.FromFramesToMidiFile(frames, bpm, canvas);
+                MidiFile midiFile = transformService.FromFramesToMidiFile(frames, bpm, canvas, loopRange, parameters);
 
                 if (fileService.TrySaveMidiFile(midiFile))
                 {
@@ -59,7 +65,13 @@ namespace TemperaMental.Midi.IO
                     onBpmLoaded?.Invoke(bpm);
                     onFramesLoaded?.Invoke(frames, isAppend);
 
-                    if (!isAppend) onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
+                    if (!isAppend)
+                    {
+                        onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
+                        onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
+                        onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
+                            ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC));
+                    }
                 }
             }
             catch (Exception ex)

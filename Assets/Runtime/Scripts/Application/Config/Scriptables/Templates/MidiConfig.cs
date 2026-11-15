@@ -84,6 +84,15 @@ namespace TemperaMental.Applications.Config
         public string RecordStartStatePrefsKey = "RecordStartState";
         public string RecordLengthPrefsKey = "RecordLength";
 
+        // count-in before a recording started by Play or Now (beats, with their labels), and recording quantise (ticks
+        // of TicksPerBeat, 0 for off)
+        public int[] RecordCountIns = { 0, 4, 8 };
+        public string[] RecordCountInLabels = { "Off", "1 bar", "2 bars" };
+        public int[] RecordQuantises = { 0, 12, 24, 48 };
+        public string[] RecordQuantiseLabels = { "Off", "1/32", "1/16", "1/8" };
+        public string RecordCountInPrefsKey = "RecordCountIn";
+        public string RecordQuantisePrefsKey = "RecordQuantise";
+
         // canvas recall: a stepped canvas is sent once it stops changing for this long (seconds)
         public float CanvasSendDelay = 0.75f;
 
@@ -106,5 +115,8 @@ namespace TemperaMental.Applications.Config
         // each frame between its start state and its events
         public string FileFormatMarker = "TEMPERAMENTAL_FORMAT_2";
         public string FrameEventsMarker = "FRAME_EVENTS";
+
+        // the loop range, a marker at the start of the file: LOOP_RANGE_<start>_<end> (1-based frames)
+        public string LoopRangeMarkerPrefix = "LOOP_RANGE_";
     }
 }

@@ -30,6 +30,23 @@ namespace TemperaMental.Frames
 
         public void OnClickNewFrame() => frameManager.InsertFrame();
 
+        // Ctrl+Z also fires inside Ctrl+Shift+Z, so a held Shift leaves the key to Redo
+        public void OnClickUndo()
+        {
+            if (UnityEngine.InputSystem.Keyboard.current?.shiftKey.isPressed == true) return;
+
+            frameManager.Undo();
+        }
+
+        public void OnClickRedo() => frameManager.Redo();
+
+        public void OnClickEraseTool() => frameManager.ToggleEraseTool();
+
+        public void OnClickClearDrawColour() => frameManager.ClearDrawColour();
+
+        // -1 moves the current frame earlier, +1 later
+        public void OnClickMoveFrame(int direction) => frameManager.MoveFrame(direction);
+
         public void ActionOnFramesLoaded(List<Frame> frames, bool isAppend)
         {
             if (isAppend)
@@ -78,7 +95,13 @@ namespace TemperaMental.Frames
 
             if(gridManager.TryGetCellPositionInGrid(worldPoint, out var cellPosition))
             {
-                frameManager.AddEmitter(new Vector2Int(cellPosition.x, cellPosition.y));
+                var position = new Vector2Int(cellPosition.x, cellPosition.y);
+
+                // the Erase tool turns the left button into the right one
+                if (frameManager.IsErasing)
+                    frameManager.RemoveEmitter(position);
+                else
+                    frameManager.AddEmitter(position);
             }
         }
 

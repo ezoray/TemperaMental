@@ -132,6 +132,16 @@ namespace TemperaMental.Frames
             return false;
         }
 
+        public bool HasEmitterAt(Vector2Int position)
+        {
+            ulong bit = 1UL << EmitterUtils.PositionToIndex(position);
+
+            for (int i = 0; i < EmitterCount; i++)
+                if ((emitterGroups[i] & bit) != 0) return true;
+
+            return false;
+        }
+
         public bool CheckSameEmitterAtPosition(Vector2Int position, int currentEmitterId)
         {
             int pos = EmitterUtils.PositionToIndex(position);

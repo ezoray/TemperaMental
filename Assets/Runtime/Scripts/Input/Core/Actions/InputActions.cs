@@ -255,6 +255,51 @@ namespace TemperaMental.Input
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""LoopStart"",
+                    ""type"": ""Button"",
+                    ""id"": ""77be3f4d-0948-42ff-95f9-50a0998ad2fd"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""LoopEnd"",
+                    ""type"": ""Button"",
+                    ""id"": ""1e6bc5c1-46e1-4af2-8a2b-f31417c34ba2"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""LoopClear"",
+                    ""type"": ""Button"",
+                    ""id"": ""5b637c92-f39a-4167-afdf-c7b6940ec750"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Tap"",
+                    ""type"": ""Button"",
+                    ""id"": ""88da2085-ad91-4ea8-b31b-62ff9fee8492"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Click"",
+                    ""type"": ""Button"",
+                    ""id"": ""002b48c5-2cc5-467f-add2-b94de597b20d"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -323,6 +368,83 @@ namespace TemperaMental.Input
                     ""action"": ""Reverse"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""37c4f08f-9051-4c22-bff4-f6924b3578fe"",
+                    ""path"": ""<Keyboard>/comma"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LoopStart"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e671b392-0359-49b1-b158-3cd20bd723dc"",
+                    ""path"": ""<Keyboard>/period"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LoopEnd"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""fbac52fd-2bef-480b-8624-ac4d19dd4c61"",
+                    ""path"": ""<Keyboard>/slash"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LoopClear"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""a66d4df2-9e08-47a0-a0a0-1a71fa22331d"",
+                    ""path"": ""<Keyboard>/p"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Tap"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""7523cc61-47b0-4ca8-bdc2-78afc6cda300"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Click"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""a06b2dcd-73b7-489b-8afa-aecc4380ed9f"",
+                    ""path"": ""<Keyboard>/shift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Click"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""fd4ebbb0-c3c8-47d3-904c-39232703ec87"",
+                    ""path"": ""<Keyboard>/p"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Click"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
                 }
             ]
         },
@@ -1185,6 +1307,431 @@ namespace TemperaMental.Input
             ]
         },
         {
+            ""name"": ""Edit"",
+            ""id"": ""4927acb6-06fe-4a34-a09b-5571d7a1577c"",
+            ""actions"": [
+                {
+                    ""name"": ""Undo"",
+                    ""type"": ""Button"",
+                    ""id"": ""d4ffd7de-cdbe-4334-9ff2-4be91c8da43b"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Redo"",
+                    ""type"": ""Button"",
+                    ""id"": ""9f2725d7-6413-4720-8727-2728e6020c23"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Erase"",
+                    ""type"": ""Button"",
+                    ""id"": ""68d8ac02-f5c8-4905-a51b-5c86b84ea06f"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""ClearColour"",
+                    ""type"": ""Button"",
+                    ""id"": ""c2652aea-69b7-4879-9133-5aecb0fd235d"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""MoveEarlier"",
+                    ""type"": ""Button"",
+                    ""id"": ""34fe8540-698b-4b96-a891-fd681ef51896"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""MoveLater"",
+                    ""type"": ""Button"",
+                    ""id"": ""f4ea1799-88ec-46cb-9d6e-209819dc033a"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""73c09175-b0ef-4bb7-adc3-ddbd2af13d16"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Undo"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""b2a51de4-1edc-41b7-9bab-06533fd035a7"",
+                    ""path"": ""<Keyboard>/ctrl"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Undo"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""1723b72d-f9b3-41f5-a803-bfc8aaaf8411"",
+                    ""path"": ""<Keyboard>/z"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Undo"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""Two Modifiers"",
+                    ""id"": ""d9e181a3-1560-4d78-a065-1418c41e1506"",
+                    ""path"": ""TwoModifiers"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Redo"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier1"",
+                    ""id"": ""7c11f5de-9906-4ccc-833c-992e053a43ba"",
+                    ""path"": ""<Keyboard>/ctrl"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Redo"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""modifier2"",
+                    ""id"": ""17e6d077-8b5b-4310-ac31-ca5d9adc8d6d"",
+                    ""path"": ""<Keyboard>/shift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Redo"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""a55bb97a-606c-45fd-a307-b0fba32f3c8e"",
+                    ""path"": ""<Keyboard>/z"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Redo"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""4a14b296-024a-46b4-ae8b-2759bcee89e6"",
+                    ""path"": ""<Keyboard>/o"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Erase"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""407727f5-9b3c-49cb-9a76-d0546b554505"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""ClearColour"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""401b8e37-b2e7-40d1-943c-985eb8705484"",
+                    ""path"": ""<Keyboard>/shift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""ClearColour"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""2b45c606-639f-4910-ae8b-2da9bde92997"",
+                    ""path"": ""<Keyboard>/l"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""ClearColour"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""116b533d-2857-438b-9373-dc633ec2772c"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MoveEarlier"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""a6f6eb08-7454-495b-a614-b95333cda351"",
+                    ""path"": ""<Keyboard>/shift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MoveEarlier"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""4cff3b61-5d16-4abd-a532-293d7e04dd5a"",
+                    ""path"": ""<Keyboard>/x"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MoveEarlier"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""6d6063f8-8d46-454b-a751-241624f64394"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MoveLater"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""5f36ef65-943f-440d-8b0e-d097f2268660"",
+                    ""path"": ""<Keyboard>/shift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MoveLater"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""de852bb9-759c-4db7-aebd-eae0c86d67db"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""MoveLater"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                }
+            ]
+        },
+        {
+            ""name"": ""Mute"",
+            ""id"": ""e1fb566e-6017-44d7-b72d-2ab57a582d59"",
+            ""actions"": [
+                {
+                    ""name"": ""Blue"",
+                    ""type"": ""Button"",
+                    ""id"": ""f1dbccbd-fdd0-4304-ad17-a8989fc6d840"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Red"",
+                    ""type"": ""Button"",
+                    ""id"": ""e3c8a98d-6bd4-42f7-bffe-3cdcd9c8bb5a"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Yellow"",
+                    ""type"": ""Button"",
+                    ""id"": ""633b3431-7760-49b8-ac94-c2f03c14ef75"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Green"",
+                    ""type"": ""Button"",
+                    ""id"": ""bb8ffba4-a04d-442c-bad8-355e6fd2c046"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""2280852b-9bcc-46d6-86eb-dfe75d7425e0"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Blue"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""4f5a0ad3-640f-4b63-949d-811d8a9a481d"",
+                    ""path"": ""<Keyboard>/alt"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Blue"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""eaa7ae28-ba87-444d-b738-ece2233cbee9"",
+                    ""path"": ""<Keyboard>/1"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Blue"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""b507d91d-fecb-471f-9f08-a555e2f4af51"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Red"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""840f64da-2562-4d8d-bb2c-8da84bfd8d9e"",
+                    ""path"": ""<Keyboard>/alt"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Red"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""3a04e2ea-2239-4a79-a347-865e36e106ba"",
+                    ""path"": ""<Keyboard>/2"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Red"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""8fae912c-acc2-40ec-94ce-6ea38e6ed9cc"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Yellow"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""f386be34-8669-409f-bcac-8396b5a97aec"",
+                    ""path"": ""<Keyboard>/alt"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Yellow"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""ef2f299e-5b38-4301-8a8a-14360f6b9f44"",
+                    ""path"": ""<Keyboard>/3"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Yellow"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""One Modifier"",
+                    ""id"": ""b3a6705f-2a62-4006-9cca-58d904ae8dbd"",
+                    ""path"": ""OneModifier"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Green"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""modifier"",
+                    ""id"": ""43025251-775a-4f9e-8160-efbda84385df"",
+                    ""path"": ""<Keyboard>/alt"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Green"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""binding"",
+                    ""id"": ""be2548cc-6791-455c-a885-82a5e9ad8855"",
+                    ""path"": ""<Keyboard>/4"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Green"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                }
+            ]
+        },
+        {
             ""name"": ""Page"",
             ""id"": ""9acc3be5-6973-4500-9219-e5dd7969abde"",
             ""actions"": [
@@ -1219,6 +1766,15 @@ namespace TemperaMental.Input
                     ""name"": ""Record"",
                     ""type"": ""Button"",
                     ""id"": ""66ac380f-f26d-409a-8c01-09d99724f4af"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Sound"",
+                    ""type"": ""Button"",
+                    ""id"": ""1a645005-78c3-44d2-a9d4-6d13476f247f"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -1282,11 +1838,22 @@ namespace TemperaMental.Input
                 {
                     ""name"": """",
                     ""id"": ""7c7acc23-360c-4615-badb-b0ac0d388f04"",
-                    ""path"": ""<Keyboard>/f5"",
+                    ""path"": ""<Keyboard>/f6"",
                     ""interactions"": ""NoModifier"",
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Setup"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""2e69e4ea-bb3f-4b51-aa10-60fd5f096f36"",
+                    ""path"": ""<Keyboard>/f5"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Sound"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1315,6 +1882,11 @@ namespace TemperaMental.Input
             m_Playback_Reverse = m_Playback.FindAction("Reverse", throwIfNotFound: true);
             m_Playback_PlusBpm = m_Playback.FindAction("PlusBpm", throwIfNotFound: true);
             m_Playback_MinusBpm = m_Playback.FindAction("MinusBpm", throwIfNotFound: true);
+            m_Playback_LoopStart = m_Playback.FindAction("LoopStart", throwIfNotFound: true);
+            m_Playback_LoopEnd = m_Playback.FindAction("LoopEnd", throwIfNotFound: true);
+            m_Playback_LoopClear = m_Playback.FindAction("LoopClear", throwIfNotFound: true);
+            m_Playback_Tap = m_Playback.FindAction("Tap", throwIfNotFound: true);
+            m_Playback_Click = m_Playback.FindAction("Click", throwIfNotFound: true);
             // Emitter
             m_Emitter = asset.FindActionMap("Emitter", throwIfNotFound: true);
             m_Emitter_Blue = m_Emitter.FindAction("Blue", throwIfNotFound: true);
@@ -1362,12 +1934,27 @@ namespace TemperaMental.Input
             m_Direction_Down = m_Direction.FindAction("Down", throwIfNotFound: true);
             m_Direction_Left = m_Direction.FindAction("Left", throwIfNotFound: true);
             m_Direction_Right = m_Direction.FindAction("Right", throwIfNotFound: true);
+            // Edit
+            m_Edit = asset.FindActionMap("Edit", throwIfNotFound: true);
+            m_Edit_Undo = m_Edit.FindAction("Undo", throwIfNotFound: true);
+            m_Edit_Redo = m_Edit.FindAction("Redo", throwIfNotFound: true);
+            m_Edit_Erase = m_Edit.FindAction("Erase", throwIfNotFound: true);
+            m_Edit_ClearColour = m_Edit.FindAction("ClearColour", throwIfNotFound: true);
+            m_Edit_MoveEarlier = m_Edit.FindAction("MoveEarlier", throwIfNotFound: true);
+            m_Edit_MoveLater = m_Edit.FindAction("MoveLater", throwIfNotFound: true);
+            // Mute
+            m_Mute = asset.FindActionMap("Mute", throwIfNotFound: true);
+            m_Mute_Blue = m_Mute.FindAction("Blue", throwIfNotFound: true);
+            m_Mute_Red = m_Mute.FindAction("Red", throwIfNotFound: true);
+            m_Mute_Yellow = m_Mute.FindAction("Yellow", throwIfNotFound: true);
+            m_Mute_Green = m_Mute.FindAction("Green", throwIfNotFound: true);
             // Page
             m_Page = asset.FindActionMap("Page", throwIfNotFound: true);
             m_Page_Compose = m_Page.FindAction("Compose", throwIfNotFound: true);
             m_Page_Play = m_Page.FindAction("Play", throwIfNotFound: true);
             m_Page_Transform = m_Page.FindAction("Transform", throwIfNotFound: true);
             m_Page_Record = m_Page.FindAction("Record", throwIfNotFound: true);
+            m_Page_Sound = m_Page.FindAction("Sound", throwIfNotFound: true);
             m_Page_Setup = m_Page.FindAction("Setup", throwIfNotFound: true);
         }
 
@@ -1384,6 +1971,8 @@ namespace TemperaMental.Input
             UnityEngine.Debug.Assert(!m_TransformEmitter.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.TransformEmitter.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Transform.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Transform.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Direction.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Direction.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Edit.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Edit.Disable() has not been called.");
+            UnityEngine.Debug.Assert(!m_Mute.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Mute.Disable() has not been called.");
             UnityEngine.Debug.Assert(!m_Page.enabled, "This will cause a leak and performance issues, TemperaMentalInputActions.Page.Disable() has not been called.");
         }
 
@@ -1787,6 +2376,11 @@ namespace TemperaMental.Input
         private readonly InputAction m_Playback_Reverse;
         private readonly InputAction m_Playback_PlusBpm;
         private readonly InputAction m_Playback_MinusBpm;
+        private readonly InputAction m_Playback_LoopStart;
+        private readonly InputAction m_Playback_LoopEnd;
+        private readonly InputAction m_Playback_LoopClear;
+        private readonly InputAction m_Playback_Tap;
+        private readonly InputAction m_Playback_Click;
         /// <summary>
         /// Provides access to input actions defined in input action map "Playback".
         /// </summary>
@@ -1822,6 +2416,26 @@ namespace TemperaMental.Input
             /// Provides access to the underlying input action "Playback/MinusBpm".
             /// </summary>
             public InputAction @MinusBpm => m_Wrapper.m_Playback_MinusBpm;
+            /// <summary>
+            /// Provides access to the underlying input action "Playback/LoopStart".
+            /// </summary>
+            public InputAction @LoopStart => m_Wrapper.m_Playback_LoopStart;
+            /// <summary>
+            /// Provides access to the underlying input action "Playback/LoopEnd".
+            /// </summary>
+            public InputAction @LoopEnd => m_Wrapper.m_Playback_LoopEnd;
+            /// <summary>
+            /// Provides access to the underlying input action "Playback/LoopClear".
+            /// </summary>
+            public InputAction @LoopClear => m_Wrapper.m_Playback_LoopClear;
+            /// <summary>
+            /// Provides access to the underlying input action "Playback/Tap".
+            /// </summary>
+            public InputAction @Tap => m_Wrapper.m_Playback_Tap;
+            /// <summary>
+            /// Provides access to the underlying input action "Playback/Click".
+            /// </summary>
+            public InputAction @Click => m_Wrapper.m_Playback_Click;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -1866,6 +2480,21 @@ namespace TemperaMental.Input
                 @MinusBpm.started += instance.OnMinusBpm;
                 @MinusBpm.performed += instance.OnMinusBpm;
                 @MinusBpm.canceled += instance.OnMinusBpm;
+                @LoopStart.started += instance.OnLoopStart;
+                @LoopStart.performed += instance.OnLoopStart;
+                @LoopStart.canceled += instance.OnLoopStart;
+                @LoopEnd.started += instance.OnLoopEnd;
+                @LoopEnd.performed += instance.OnLoopEnd;
+                @LoopEnd.canceled += instance.OnLoopEnd;
+                @LoopClear.started += instance.OnLoopClear;
+                @LoopClear.performed += instance.OnLoopClear;
+                @LoopClear.canceled += instance.OnLoopClear;
+                @Tap.started += instance.OnTap;
+                @Tap.performed += instance.OnTap;
+                @Tap.canceled += instance.OnTap;
+                @Click.started += instance.OnClick;
+                @Click.performed += instance.OnClick;
+                @Click.canceled += instance.OnClick;
             }
 
             /// <summary>
@@ -1895,6 +2524,21 @@ namespace TemperaMental.Input
                 @MinusBpm.started -= instance.OnMinusBpm;
                 @MinusBpm.performed -= instance.OnMinusBpm;
                 @MinusBpm.canceled -= instance.OnMinusBpm;
+                @LoopStart.started -= instance.OnLoopStart;
+                @LoopStart.performed -= instance.OnLoopStart;
+                @LoopStart.canceled -= instance.OnLoopStart;
+                @LoopEnd.started -= instance.OnLoopEnd;
+                @LoopEnd.performed -= instance.OnLoopEnd;
+                @LoopEnd.canceled -= instance.OnLoopEnd;
+                @LoopClear.started -= instance.OnLoopClear;
+                @LoopClear.performed -= instance.OnLoopClear;
+                @LoopClear.canceled -= instance.OnLoopClear;
+                @Tap.started -= instance.OnTap;
+                @Tap.performed -= instance.OnTap;
+                @Tap.canceled -= instance.OnTap;
+                @Click.started -= instance.OnClick;
+                @Click.performed -= instance.OnClick;
+                @Click.canceled -= instance.OnClick;
             }
 
             /// <summary>
@@ -2887,6 +3531,286 @@ namespace TemperaMental.Input
         /// </summary>
         public DirectionActions @Direction => new DirectionActions(this);
 
+        // Edit
+        private readonly InputActionMap m_Edit;
+        private List<IEditActions> m_EditActionsCallbackInterfaces = new List<IEditActions>();
+        private readonly InputAction m_Edit_Undo;
+        private readonly InputAction m_Edit_Redo;
+        private readonly InputAction m_Edit_Erase;
+        private readonly InputAction m_Edit_ClearColour;
+        private readonly InputAction m_Edit_MoveEarlier;
+        private readonly InputAction m_Edit_MoveLater;
+        /// <summary>
+        /// Provides access to input actions defined in input action map "Edit".
+        /// </summary>
+        public struct EditActions
+        {
+            private @TemperaMentalInputActions m_Wrapper;
+
+            /// <summary>
+            /// Construct a new instance of the input action map wrapper class.
+            /// </summary>
+            public EditActions(@TemperaMentalInputActions wrapper) { m_Wrapper = wrapper; }
+            /// <summary>
+            /// Provides access to the underlying input action "Edit/Undo".
+            /// </summary>
+            public InputAction @Undo => m_Wrapper.m_Edit_Undo;
+            /// <summary>
+            /// Provides access to the underlying input action "Edit/Redo".
+            /// </summary>
+            public InputAction @Redo => m_Wrapper.m_Edit_Redo;
+            /// <summary>
+            /// Provides access to the underlying input action "Edit/Erase".
+            /// </summary>
+            public InputAction @Erase => m_Wrapper.m_Edit_Erase;
+            /// <summary>
+            /// Provides access to the underlying input action "Edit/ClearColour".
+            /// </summary>
+            public InputAction @ClearColour => m_Wrapper.m_Edit_ClearColour;
+            /// <summary>
+            /// Provides access to the underlying input action "Edit/MoveEarlier".
+            /// </summary>
+            public InputAction @MoveEarlier => m_Wrapper.m_Edit_MoveEarlier;
+            /// <summary>
+            /// Provides access to the underlying input action "Edit/MoveLater".
+            /// </summary>
+            public InputAction @MoveLater => m_Wrapper.m_Edit_MoveLater;
+            /// <summary>
+            /// Provides access to the underlying input action map instance.
+            /// </summary>
+            public InputActionMap Get() { return m_Wrapper.m_Edit; }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+            public void Enable() { Get().Enable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+            public void Disable() { Get().Disable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+            public bool enabled => Get().enabled;
+            /// <summary>
+            /// Implicitly converts an <see ref="EditActions" /> to an <see ref="InputActionMap" /> instance.
+            /// </summary>
+            public static implicit operator InputActionMap(EditActions set) { return set.Get(); }
+            /// <summary>
+            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <param name="instance">Callback instance.</param>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+            /// </remarks>
+            /// <seealso cref="EditActions" />
+            public void AddCallbacks(IEditActions instance)
+            {
+                if (instance == null || m_Wrapper.m_EditActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_EditActionsCallbackInterfaces.Add(instance);
+                @Undo.started += instance.OnUndo;
+                @Undo.performed += instance.OnUndo;
+                @Undo.canceled += instance.OnUndo;
+                @Redo.started += instance.OnRedo;
+                @Redo.performed += instance.OnRedo;
+                @Redo.canceled += instance.OnRedo;
+                @Erase.started += instance.OnErase;
+                @Erase.performed += instance.OnErase;
+                @Erase.canceled += instance.OnErase;
+                @ClearColour.started += instance.OnClearColour;
+                @ClearColour.performed += instance.OnClearColour;
+                @ClearColour.canceled += instance.OnClearColour;
+                @MoveEarlier.started += instance.OnMoveEarlier;
+                @MoveEarlier.performed += instance.OnMoveEarlier;
+                @MoveEarlier.canceled += instance.OnMoveEarlier;
+                @MoveLater.started += instance.OnMoveLater;
+                @MoveLater.performed += instance.OnMoveLater;
+                @MoveLater.canceled += instance.OnMoveLater;
+            }
+
+            /// <summary>
+            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <remarks>
+            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+            /// </remarks>
+            /// <seealso cref="EditActions" />
+            private void UnregisterCallbacks(IEditActions instance)
+            {
+                @Undo.started -= instance.OnUndo;
+                @Undo.performed -= instance.OnUndo;
+                @Undo.canceled -= instance.OnUndo;
+                @Redo.started -= instance.OnRedo;
+                @Redo.performed -= instance.OnRedo;
+                @Redo.canceled -= instance.OnRedo;
+                @Erase.started -= instance.OnErase;
+                @Erase.performed -= instance.OnErase;
+                @Erase.canceled -= instance.OnErase;
+                @ClearColour.started -= instance.OnClearColour;
+                @ClearColour.performed -= instance.OnClearColour;
+                @ClearColour.canceled -= instance.OnClearColour;
+                @MoveEarlier.started -= instance.OnMoveEarlier;
+                @MoveEarlier.performed -= instance.OnMoveEarlier;
+                @MoveEarlier.canceled -= instance.OnMoveEarlier;
+                @MoveLater.started -= instance.OnMoveLater;
+                @MoveLater.performed -= instance.OnMoveLater;
+                @MoveLater.canceled -= instance.OnMoveLater;
+            }
+
+            /// <summary>
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="EditActions.UnregisterCallbacks(IEditActions)" />.
+            /// </summary>
+            /// <seealso cref="EditActions.UnregisterCallbacks(IEditActions)" />
+            public void RemoveCallbacks(IEditActions instance)
+            {
+                if (m_Wrapper.m_EditActionsCallbackInterfaces.Remove(instance))
+                    UnregisterCallbacks(instance);
+            }
+
+            /// <summary>
+            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+            /// </summary>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+            /// </remarks>
+            /// <seealso cref="EditActions.AddCallbacks(IEditActions)" />
+            /// <seealso cref="EditActions.RemoveCallbacks(IEditActions)" />
+            /// <seealso cref="EditActions.UnregisterCallbacks(IEditActions)" />
+            public void SetCallbacks(IEditActions instance)
+            {
+                foreach (var item in m_Wrapper.m_EditActionsCallbackInterfaces)
+                    UnregisterCallbacks(item);
+                m_Wrapper.m_EditActionsCallbackInterfaces.Clear();
+                AddCallbacks(instance);
+            }
+        }
+        /// <summary>
+        /// Provides a new <see cref="EditActions" /> instance referencing this action map.
+        /// </summary>
+        public EditActions @Edit => new EditActions(this);
+
+        // Mute
+        private readonly InputActionMap m_Mute;
+        private List<IMuteActions> m_MuteActionsCallbackInterfaces = new List<IMuteActions>();
+        private readonly InputAction m_Mute_Blue;
+        private readonly InputAction m_Mute_Red;
+        private readonly InputAction m_Mute_Yellow;
+        private readonly InputAction m_Mute_Green;
+        /// <summary>
+        /// Provides access to input actions defined in input action map "Mute".
+        /// </summary>
+        public struct MuteActions
+        {
+            private @TemperaMentalInputActions m_Wrapper;
+
+            /// <summary>
+            /// Construct a new instance of the input action map wrapper class.
+            /// </summary>
+            public MuteActions(@TemperaMentalInputActions wrapper) { m_Wrapper = wrapper; }
+            /// <summary>
+            /// Provides access to the underlying input action "Mute/Blue".
+            /// </summary>
+            public InputAction @Blue => m_Wrapper.m_Mute_Blue;
+            /// <summary>
+            /// Provides access to the underlying input action "Mute/Red".
+            /// </summary>
+            public InputAction @Red => m_Wrapper.m_Mute_Red;
+            /// <summary>
+            /// Provides access to the underlying input action "Mute/Yellow".
+            /// </summary>
+            public InputAction @Yellow => m_Wrapper.m_Mute_Yellow;
+            /// <summary>
+            /// Provides access to the underlying input action "Mute/Green".
+            /// </summary>
+            public InputAction @Green => m_Wrapper.m_Mute_Green;
+            /// <summary>
+            /// Provides access to the underlying input action map instance.
+            /// </summary>
+            public InputActionMap Get() { return m_Wrapper.m_Mute; }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Enable()" />
+            public void Enable() { Get().Enable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.Disable()" />
+            public void Disable() { Get().Disable(); }
+            /// <inheritdoc cref="UnityEngine.InputSystem.InputActionMap.enabled" />
+            public bool enabled => Get().enabled;
+            /// <summary>
+            /// Implicitly converts an <see ref="MuteActions" /> to an <see ref="InputActionMap" /> instance.
+            /// </summary>
+            public static implicit operator InputActionMap(MuteActions set) { return set.Get(); }
+            /// <summary>
+            /// Adds <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <param name="instance">Callback instance.</param>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c> or <paramref name="instance"/> have already been added this method does nothing.
+            /// </remarks>
+            /// <seealso cref="MuteActions" />
+            public void AddCallbacks(IMuteActions instance)
+            {
+                if (instance == null || m_Wrapper.m_MuteActionsCallbackInterfaces.Contains(instance)) return;
+                m_Wrapper.m_MuteActionsCallbackInterfaces.Add(instance);
+                @Blue.started += instance.OnBlue;
+                @Blue.performed += instance.OnBlue;
+                @Blue.canceled += instance.OnBlue;
+                @Red.started += instance.OnRed;
+                @Red.performed += instance.OnRed;
+                @Red.canceled += instance.OnRed;
+                @Yellow.started += instance.OnYellow;
+                @Yellow.performed += instance.OnYellow;
+                @Yellow.canceled += instance.OnYellow;
+                @Green.started += instance.OnGreen;
+                @Green.performed += instance.OnGreen;
+                @Green.canceled += instance.OnGreen;
+            }
+
+            /// <summary>
+            /// Removes <see cref="InputAction.started"/>, <see cref="InputAction.performed"/> and <see cref="InputAction.canceled"/> callbacks provided via <param cref="instance" /> on all input actions contained in this map.
+            /// </summary>
+            /// <remarks>
+            /// Calling this method when <paramref name="instance" /> have not previously been registered has no side-effects.
+            /// </remarks>
+            /// <seealso cref="MuteActions" />
+            private void UnregisterCallbacks(IMuteActions instance)
+            {
+                @Blue.started -= instance.OnBlue;
+                @Blue.performed -= instance.OnBlue;
+                @Blue.canceled -= instance.OnBlue;
+                @Red.started -= instance.OnRed;
+                @Red.performed -= instance.OnRed;
+                @Red.canceled -= instance.OnRed;
+                @Yellow.started -= instance.OnYellow;
+                @Yellow.performed -= instance.OnYellow;
+                @Yellow.canceled -= instance.OnYellow;
+                @Green.started -= instance.OnGreen;
+                @Green.performed -= instance.OnGreen;
+                @Green.canceled -= instance.OnGreen;
+            }
+
+            /// <summary>
+            /// Unregisters <param cref="instance" /> and unregisters all input action callbacks via <see cref="MuteActions.UnregisterCallbacks(IMuteActions)" />.
+            /// </summary>
+            /// <seealso cref="MuteActions.UnregisterCallbacks(IMuteActions)" />
+            public void RemoveCallbacks(IMuteActions instance)
+            {
+                if (m_Wrapper.m_MuteActionsCallbackInterfaces.Remove(instance))
+                    UnregisterCallbacks(instance);
+            }
+
+            /// <summary>
+            /// Replaces all existing callback instances and previously registered input action callbacks associated with them with callbacks provided via <param cref="instance" />.
+            /// </summary>
+            /// <remarks>
+            /// If <paramref name="instance" /> is <c>null</c>, calling this method will only unregister all existing callbacks but not register any new callbacks.
+            /// </remarks>
+            /// <seealso cref="MuteActions.AddCallbacks(IMuteActions)" />
+            /// <seealso cref="MuteActions.RemoveCallbacks(IMuteActions)" />
+            /// <seealso cref="MuteActions.UnregisterCallbacks(IMuteActions)" />
+            public void SetCallbacks(IMuteActions instance)
+            {
+                foreach (var item in m_Wrapper.m_MuteActionsCallbackInterfaces)
+                    UnregisterCallbacks(item);
+                m_Wrapper.m_MuteActionsCallbackInterfaces.Clear();
+                AddCallbacks(instance);
+            }
+        }
+        /// <summary>
+        /// Provides a new <see cref="MuteActions" /> instance referencing this action map.
+        /// </summary>
+        public MuteActions @Mute => new MuteActions(this);
+
         // Page
         private readonly InputActionMap m_Page;
         private List<IPageActions> m_PageActionsCallbackInterfaces = new List<IPageActions>();
@@ -2894,6 +3818,7 @@ namespace TemperaMental.Input
         private readonly InputAction m_Page_Play;
         private readonly InputAction m_Page_Transform;
         private readonly InputAction m_Page_Record;
+        private readonly InputAction m_Page_Sound;
         private readonly InputAction m_Page_Setup;
         /// <summary>
         /// Provides access to input actions defined in input action map "Page".
@@ -2922,6 +3847,10 @@ namespace TemperaMental.Input
             /// Provides access to the underlying input action "Page/Record".
             /// </summary>
             public InputAction @Record => m_Wrapper.m_Page_Record;
+            /// <summary>
+            /// Provides access to the underlying input action "Page/Sound".
+            /// </summary>
+            public InputAction @Sound => m_Wrapper.m_Page_Sound;
             /// <summary>
             /// Provides access to the underlying input action "Page/Setup".
             /// </summary>
@@ -2964,6 +3893,9 @@ namespace TemperaMental.Input
                 @Record.started += instance.OnRecord;
                 @Record.performed += instance.OnRecord;
                 @Record.canceled += instance.OnRecord;
+                @Sound.started += instance.OnSound;
+                @Sound.performed += instance.OnSound;
+                @Sound.canceled += instance.OnSound;
                 @Setup.started += instance.OnSetup;
                 @Setup.performed += instance.OnSetup;
                 @Setup.canceled += instance.OnSetup;
@@ -2990,6 +3922,9 @@ namespace TemperaMental.Input
                 @Record.started -= instance.OnRecord;
                 @Record.performed -= instance.OnRecord;
                 @Record.canceled -= instance.OnRecord;
+                @Sound.started -= instance.OnSound;
+                @Sound.performed -= instance.OnSound;
+                @Sound.canceled -= instance.OnSound;
                 @Setup.started -= instance.OnSetup;
                 @Setup.performed -= instance.OnSetup;
                 @Setup.canceled -= instance.OnSetup;
@@ -3141,6 +4076,41 @@ namespace TemperaMental.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnMinusBpm(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "LoopStart" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLoopStart(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "LoopEnd" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLoopEnd(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "LoopClear" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnLoopClear(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Tap" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnTap(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Click" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnClick(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Emitter" which allows adding and removing callbacks.
@@ -3430,6 +4400,92 @@ namespace TemperaMental.Input
             void OnRight(InputAction.CallbackContext context);
         }
         /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Edit" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="EditActions.AddCallbacks(IEditActions)" />
+        /// <seealso cref="EditActions.RemoveCallbacks(IEditActions)" />
+        public interface IEditActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "Undo" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnUndo(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Redo" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnRedo(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Erase" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnErase(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "ClearColour" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnClearColour(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "MoveEarlier" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnMoveEarlier(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "MoveLater" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnMoveLater(InputAction.CallbackContext context);
+        }
+        /// <summary>
+        /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Mute" which allows adding and removing callbacks.
+        /// </summary>
+        /// <seealso cref="MuteActions.AddCallbacks(IMuteActions)" />
+        /// <seealso cref="MuteActions.RemoveCallbacks(IMuteActions)" />
+        public interface IMuteActions
+        {
+            /// <summary>
+            /// Method invoked when associated input action "Blue" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnBlue(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Red" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnRed(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Yellow" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnYellow(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Green" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnGreen(InputAction.CallbackContext context);
+        }
+        /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "Page" which allows adding and removing callbacks.
         /// </summary>
         /// <seealso cref="PageActions.AddCallbacks(IPageActions)" />
@@ -3464,6 +4520,13 @@ namespace TemperaMental.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnRecord(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Sound" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnSound(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Setup" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

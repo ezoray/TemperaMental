@@ -40,6 +40,9 @@ namespace TemperaMental.UI.Pages
                     if (inputRouter != null && !inputRouter.IsListening) return "Choose the Tempera as In to record";
                     return "Press Record, then touch the Tempera";
 
+                case AppPage.Sound:
+                    return "Values are sent as you move them";
+
                 default:
                     return "Set these once to match your Tempera";
             }

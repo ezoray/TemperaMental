@@ -26,10 +26,10 @@ namespace TemperaMental.UI.Display.MainView
         [SerializeField] TextMeshProUGUI soundStatusText;
         [SerializeField] TextMeshProUGUI recordStatusText;
 
-        enum Readout { Bpm, Frame, Emitters, Canvas, Loop, Clock, Type, Rate, Latch, Beat, Events, Notes, In, Out, Channel, Control }
+        enum Readout { Bpm, Frame, Emitters, Canvas, Loop, Clock, Type, Rate, Latch, Beat, Events, Notes, In, Out, Channel, Control, Set, Last }
 
         static readonly string[] ReadoutNames =
-            { "BPM", "Frame", "Emitters", "Canvas", "Loop", "Clock", "Type", "Rate", "Latch", "Beat", "Events", "Notes", "In", "Out", "Channel", "Control" };
+            { "BPM", "Frame", "Emitters", "Canvas", "Loop", "Clock", "Type", "Rate", "Latch", "Beat", "Events", "Notes", "In", "Out", "Channel", "Control", "Set", "Last" };
 
         // what each page shows, in AppPage order. A readout shown on several pages keeps its column (BPM first, Frame
         // second, Emitters third), so it's always in the same place
@@ -39,6 +39,7 @@ namespace TemperaMental.UI.Display.MainView
             new[] { Readout.Bpm, Readout.Frame, Readout.Loop, Readout.Clock },          // Play
             new[] { Readout.Type, Readout.Rate, Readout.Emitters, Readout.Latch },      // Transform
             new[] { Readout.Beat, Readout.Frame, Readout.Events, Readout.Notes },       // Record
+            new[] { Readout.Canvas, Readout.Set, Readout.Last, Readout.Channel },       // Sound
             new[] { Readout.In, Readout.Out, Readout.Channel, Readout.Control }         // Setup
         };
 
@@ -89,6 +90,8 @@ namespace TemperaMental.UI.Display.MainView
             SetDefault(Readout.Notes, "0");
             SetDefault(Readout.In, noneText);
             SetDefault(Readout.Out, noneText);
+            SetDefault(Readout.Set, "0");
+            SetDefault(Readout.Last, noneText);
         }
 
         private void SetDefault(Readout readout, string text)
@@ -128,9 +131,46 @@ namespace TemperaMental.UI.Display.MainView
             SetReadout(Readout.Latch, "Off");
         }
 
-        public void ActionOnLoopStateChanged(bool isLooped)
+        bool isLooped;
+        Vector2Int loopRange;
+
+        public void ActionOnLoopStateChanged(bool looped)
         {
-            SetReadout(Readout.Loop, isLooped ? "On" : "Off");
+            isLooped = looped;
+            RefreshLoop();
+        }
+
+        // the Loop readout shows the range while one is set, e.g. "On 3-6"
+        public void ActionOnLoopRangeChanged(Vector2Int range)
+        {
+            loopRange = range;
+            RefreshLoop();
+        }
+
+        private void RefreshLoop()
+        {
+            string state = isLooped ? "On" : "Off";
+            SetReadout(Readout.Loop, loopRange.x > 0 ? $"{state} {loopRange.x}-{loopRange.y}" : state);
+        }
+
+        // the Sound page: the last change and how many are set
+        public void ActionOnSoundSummaryChanged(string last, int setCount, int total)
+        {
+            SetReadout(Readout.Last, string.IsNullOrEmpty(last) ? noneText : last);
+            SetReadout(Readout.Set, $"{setCount} / {total}");
+        }
+
+        // counting in before a recording: the Beat readout counts down and the status line says so
+        int countInLeft;
+
+        public void ActionOnCountInChanged(int beatsLeft)
+        {
+            countInLeft = beatsLeft;
+
+            if (beatsLeft > 0) SetReadout(Readout.Beat, $"In {beatsLeft}");
+            else if (readoutTexts[(int)Readout.Beat] != null && readoutTexts[(int)Readout.Beat].StartsWith("In ")) SetReadout(Readout.Beat, noneText);
+
+            RefreshRecordStatus();
         }
 
         // 1–16, as shown on the Setup page
@@ -364,6 +404,12 @@ namespace TemperaMental.UI.Display.MainView
         private void RefreshRecordStatus()
         {
             if (recordStatusText == null) return;
+
+            if (countInLeft > 0)
+            {
+                recordStatusText.text = "Count-in";
+                return;
+            }
 
             recordStatusText.text = recordState switch
             {

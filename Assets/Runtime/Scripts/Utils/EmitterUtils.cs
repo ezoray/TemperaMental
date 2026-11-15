@@ -106,6 +106,13 @@ namespace TemperaMental.Utils
             }
             return false;
         }
+        static readonly string[] ColourNames = { "Blue", "Red", "Yellow", "Green" };
+
+        public static string GetColourName(int emitterId)
+        {
+            return emitterId >= 0 && emitterId < ColourNames.Length ? ColourNames[emitterId] : emitterId.ToString();
+        }
+
         public static int GetEmitterCount(ulong[] emitterGroups)
         {
             int placedEmitterCount = 0;

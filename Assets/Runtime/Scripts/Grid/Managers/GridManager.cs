@@ -40,6 +40,8 @@ namespace TemperaMental.Grid
             emitterTilemapManager.AddTile(emitterDetail);
         }
 
+        public void SetMuted(int emitterId, bool isMuted) => emitterTilemapManager.SetMuted(emitterId, isMuted);
+
         public void DrawFrame(FrameDetail frameDetail)
         {
             emitterTilemapManager.ClearTiles();

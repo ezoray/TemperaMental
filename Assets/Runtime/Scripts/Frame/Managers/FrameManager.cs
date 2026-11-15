@@ -5,6 +5,7 @@ using TemperaMental.Logs;
 using TemperaMental.Utils;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 
 namespace TemperaMental.Frames
 {
@@ -41,6 +42,43 @@ namespace TemperaMental.Frames
         [SerializeField] UnityEvent<FrameDetail> onFrameChanged;
         [SerializeField] UnityEvent<bool> onRecordingStateChanged;
 
+        // (can undo, can redo), for the Undo and Redo buttons
+        [SerializeField] UnityEvent<bool, bool> onUndoAvailabilityChanged = new UnityEvent<bool, bool>();
+
+        // the Erase tool: a left click removes instead of drawing
+        [SerializeField] UnityEvent<bool> onEraseToolChanged = new UnityEvent<bool>();
+
+        // --- undo ---
+        // A step is everything that changes between two of the user's key or mouse presses: a drawn stroke, a frame
+        // command, a load, a transform press or a whole latched run, a whole recording. Changes made on the Tempera
+        // (Follow) are steps of their own, split after a pause. Each step keeps the frames as they were before it, as
+        // the immutable snapshots that are published anyway, so a step costs one array.
+        const int UndoLimit = 100;
+        const float TemperaEditPause = 2f;
+
+        readonly struct HistoryState
+        {
+            public readonly FrameSnapshot[] Frames;
+            public readonly int FrameIndex;
+            public readonly string Label;
+
+            public HistoryState(FrameSnapshot[] frames, int frameIndex, string label)
+            {
+                Frames = frames;
+                FrameIndex = frameIndex;
+                Label = label;
+            }
+        }
+
+        readonly List<HistoryState> undoSteps = new List<HistoryState>();
+        readonly List<HistoryState> redoSteps = new List<HistoryState>();
+        string lastEditLabel;
+        float lastEditTime;
+        bool isNewStepPending = true;
+        int gestureFrameSeen = -1;
+
+        bool isErasing;
+
 
         private void Awake()
         {
@@ -55,6 +93,8 @@ namespace TemperaMental.Frames
         // the result of a transform: the start groups and the events carried along with them
         public void ReceiveTransformResult(FrameSnapshot result)
         {
+            BeginEdit("transform");
+
             if (isRecording)
             {
                 RecordFrame(result);
@@ -80,7 +120,11 @@ namespace TemperaMental.Frames
 
         public void SetTemperaRecordState(RecordState state)
         {
+            // each take is one undo step of its own, however it was started
+            if (state == RecordState.Recording && temperaRecordState != RecordState.Recording) isNewStepPending = true;
+
             temperaRecordState = state;
+            RaiseUndoAvailability();
         }
 
         public FrameSnapshot GetFrameSnapshot(int frameNumber)
@@ -94,6 +138,8 @@ namespace TemperaMental.Frames
         public void SetRecordedFrame(int frameNumber, FrameSnapshot content)
         {
             if (frameNumber < 1) return;
+
+            BeginEdit("recording");
 
             if (frameNumber <= frames.Count)
             {
@@ -114,6 +160,8 @@ namespace TemperaMental.Frames
         {
             if (frameNumber < 1 || frameNumber > frames.Count) return;
 
+            BeginEdit("recording");
+
             Frame frame = frames[frameNumber - 1];
             var events = new List<FrameEvent>(frame.Events) { frameEvent };
             frame.SetEvents(events);
@@ -131,6 +179,8 @@ namespace TemperaMental.Frames
         // replaces the current frame's timed events
         public void SetCurrentFrameEvents(IEnumerable<FrameEvent> events)
         {
+            BeginEdit("frame events");
+
             currentFrame.SetEvents(events);
 
             NotifyFrameChanged();
@@ -141,6 +191,7 @@ namespace TemperaMental.Frames
             if (isRecording == recordingValue) return;
 
             isRecording = recordingValue;
+            isNewStepPending = true;
 
             LogMan.Log("Recording " + (isRecording ? onText : offText));
 
@@ -179,6 +230,8 @@ namespace TemperaMental.Frames
         {
             if (frames.Count == 0) return;
 
+            BeginEdit("Delete frame");
+
             LogMan.Log("Frame deleted");
 
             if (frames.Count == 1)
@@ -194,6 +247,8 @@ namespace TemperaMental.Frames
 
         public void DeleteAllFrames()
         {
+            BeginEdit("Delete all");
+
             frames.Clear();
             AddFrame();
 
@@ -202,6 +257,8 @@ namespace TemperaMental.Frames
 
         public void ClearFrame()
         {
+            BeginEdit("Clear frame");
+
             currentFrame.Clear();
 
             LogMan.Log("Frame cleared");
@@ -211,6 +268,8 @@ namespace TemperaMental.Frames
 
         public void DuplicateFrame()
         {
+            BeginEdit("Duplicate");
+
             LogMan.Log($"Frame duplicated");
 
             InsertFrameAt(currentFrameIndex + 1, new Frame(frames[currentFrameIndex]));
@@ -218,6 +277,8 @@ namespace TemperaMental.Frames
 
         public void InsertFrame()
         {
+            BeginEdit("New frame");
+
             InsertFrameAt(currentFrameIndex + 1, new Frame());
 
             LogMan.Log("New frame");
@@ -226,6 +287,8 @@ namespace TemperaMental.Frames
         public void PasteOntoFrame()
         {
             if (copiedFrame == null) return;
+
+            BeginEdit("Paste");
 
             frames[currentFrameIndex] = new Frame(copiedFrame);
             SetCurrentFrame(currentFrameIndex);
@@ -259,6 +322,8 @@ namespace TemperaMental.Frames
                 return;
             }
 
+            BeginEdit("Append", isAlwaysNew: true);
+
             frames.AddRange(newFrames);
 
             LogMan.Log($"{newFrames.Count} frames appended");
@@ -273,6 +338,8 @@ namespace TemperaMental.Frames
                 LogMan.LogWarning("No frames found");
                 return;
             }
+
+            BeginEdit("Load", isAlwaysNew: true);
 
             frames.Clear();
             frames.AddRange(newFrames);
@@ -316,6 +383,8 @@ namespace TemperaMental.Frames
         {
             if (!CanFollowTempera || currentFrame.CheckSameEmitterAtPosition(position, emitterId)) return;
 
+            BeginEdit("Tempera edit");
+
             // the colour is already resolved for 2-Lane by the decoder
             currentFrame.AddEmitter(position, emitterId, enforceTwoLane: false);
             PublishSequence();
@@ -326,7 +395,9 @@ namespace TemperaMental.Frames
 
         public void RemoveEmitterFromTempera(Vector2Int position)
         {
-            if (!CanFollowTempera) return;
+            if (!CanFollowTempera || !currentFrame.HasEmitterAt(position)) return;
+
+            BeginEdit("Tempera edit");
 
             if (currentFrame.TryRemoveEmitter(position, out int emitterId))
             {
@@ -339,7 +410,9 @@ namespace TemperaMental.Frames
 
         public void RemoveEmitter(Vector2Int position)
         {
-            if (IsDrawingBlocked) return;
+            if (IsDrawingBlocked || !currentFrame.HasEmitterAt(position)) return;
+
+            BeginEdit("drawing");
 
             if (currentFrame.TryRemoveEmitter(position, out int emitterId))
             {
@@ -352,7 +425,9 @@ namespace TemperaMental.Frames
 
         public void AddEmitter(Vector2Int cellPosition)
         {
-            if (IsDrawingBlocked) return;
+            if (IsDrawingBlocked || currentFrame.CheckSameEmitterAtPosition(cellPosition, currentEmitterId)) return;
+
+            BeginEdit("drawing");
 
             int actualEmitterId = currentFrame.AddEmitter(cellPosition, currentEmitterId);
             PublishSequence();
@@ -360,6 +435,186 @@ namespace TemperaMental.Frames
             int emitterCount = EmitterUtils.GetEmitterCount(currentFrame.GetEmitterGroups());
             EmitterDetail emitterDetail = new EmitterDetail(cellPosition, actualEmitterId, emitterCount);
             onAddEmitter?.Invoke(emitterDetail);
+        }
+
+        // --- edit tools ---
+
+        public bool IsErasing => isErasing;
+
+        public void ToggleEraseTool()
+        {
+            isErasing = !isErasing;
+
+            LogMan.LogTemp(isErasing ? "Erase on: click or drag to remove" : "Erase off");
+            onEraseToolChanged?.Invoke(isErasing);
+        }
+
+        public int DrawColour => currentEmitterId;
+
+        // removes the draw colour from this frame: its emitters and the events that place it
+        public void ClearDrawColour()
+        {
+            if (IsDrawingBlocked) return;
+
+            ulong[] groups = (ulong[])currentFrame.GetEmitterGroups().Clone();
+            var events = new List<FrameEvent>(currentFrame.Events);
+            int removedEvents = events.RemoveAll(e => e.Type == FrameEventType.Place && e.EmitterId == currentEmitterId);
+
+            if (groups[currentEmitterId] == 0 && removedEvents == 0)
+            {
+                LogMan.LogTemp($"No {EmitterUtils.GetColourName(currentEmitterId)} in this frame");
+                return;
+            }
+
+            BeginEdit("Clear " + EmitterUtils.GetColourName(currentEmitterId));
+
+            groups[currentEmitterId] = 0;
+            currentFrame.SetContent(new FrameSnapshot(groups, events.ToArray()));
+
+            LogMan.Log($"{EmitterUtils.GetColourName(currentEmitterId)} cleared from frame {currentFrameIndex + 1}");
+
+            NotifyFrameChanged();
+        }
+
+        // swaps the current frame with the one before (-1) or after (+1), and follows it
+        public void MoveFrame(int direction)
+        {
+            int target = currentFrameIndex + (direction < 0 ? -1 : 1);
+
+            if (target < 0 || target >= frames.Count) return;
+
+            BeginEdit("Move frame");
+
+            (frames[currentFrameIndex], frames[target]) = (frames[target], frames[currentFrameIndex]);
+
+            LogMan.Log($"Frame moved to {target + 1}");
+
+            SetCurrentFrame(target);
+        }
+
+        // --- undo and redo ---
+
+        private void Update()
+        {
+            CheckGesture();
+        }
+
+        // a key or mouse press ends the step in progress, so the next change starts a new one. Read here and when an
+        // edit begins, since a button's click can come before this Update in the same frame
+        private void CheckGesture()
+        {
+            if (gestureFrameSeen == Time.frameCount) return;
+
+            Mouse mouse = Mouse.current;
+            Keyboard keyboard = Keyboard.current;
+
+            bool isPressed = (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame ||
+                                               mouse.middleButton.wasPressedThisFrame)) ||
+                             (keyboard != null && keyboard.anyKey.wasPressedThisFrame);
+
+            if (!isPressed) return;
+
+            gestureFrameSeen = Time.frameCount;
+            isNewStepPending = true;
+        }
+
+        // starts the next change as a new undo step (for tests and scripted edits)
+        public void MarkUndoStep()
+        {
+            isNewStepPending = true;
+        }
+
+        // called before every change to the frames: keeps the frames as they were if this change starts a new step
+        private void BeginEdit(string label, bool isAlwaysNew = false)
+        {
+            CheckGesture();
+
+            float now = Time.unscaledTime;
+            bool isTemperaPause = label == "Tempera edit" && now - lastEditTime > TemperaEditPause;
+            bool isNewStep = isNewStepPending || isAlwaysNew || label != lastEditLabel || isTemperaPause || undoSteps.Count == 0;
+
+            lastEditLabel = label;
+            lastEditTime = now;
+
+            if (!isNewStep) return;
+
+            isNewStepPending = false;
+
+            undoSteps.Add(new HistoryState(publishedSequence, currentFrameIndex, label));
+            if (undoSteps.Count > UndoLimit) undoSteps.RemoveAt(0);
+
+            redoSteps.Clear();
+            RaiseUndoAvailability();
+        }
+
+        public bool CanUndo => undoSteps.Count > 0 && temperaRecordState != RecordState.Recording;
+
+        public bool CanRedo => redoSteps.Count > 0 && temperaRecordState != RecordState.Recording;
+
+        public void Undo()
+        {
+            if (temperaRecordState == RecordState.Recording)
+            {
+                LogMan.LogTemp("Stop recording to undo");
+                return;
+            }
+
+            if (undoSteps.Count == 0)
+            {
+                LogMan.LogTemp("Nothing to undo");
+                return;
+            }
+
+            HistoryState step = undoSteps[undoSteps.Count - 1];
+            undoSteps.RemoveAt(undoSteps.Count - 1);
+            redoSteps.Add(new HistoryState(publishedSequence, currentFrameIndex, step.Label));
+
+            Restore(step);
+            LogMan.Log("Undo: " + step.Label);
+        }
+
+        public void Redo()
+        {
+            if (temperaRecordState == RecordState.Recording)
+            {
+                LogMan.LogTemp("Stop recording to redo");
+                return;
+            }
+
+            if (redoSteps.Count == 0)
+            {
+                LogMan.LogTemp("Nothing to redo");
+                return;
+            }
+
+            HistoryState step = redoSteps[redoSteps.Count - 1];
+            redoSteps.RemoveAt(redoSteps.Count - 1);
+            undoSteps.Add(new HistoryState(publishedSequence, currentFrameIndex, step.Label));
+
+            Restore(step);
+            LogMan.Log("Redo: " + step.Label);
+        }
+
+        private void Restore(HistoryState state)
+        {
+            frames.Clear();
+
+            foreach (FrameSnapshot snapshot in state.Frames)
+                frames.Add(new Frame(snapshot));
+
+            if (frames.Count == 0) frames.Add(new Frame());
+
+            // the next change is a new step, whatever it is
+            isNewStepPending = true;
+            lastEditLabel = null;
+
+            SetCurrentFrame(state.FrameIndex);
+            RaiseUndoAvailability();
+        }
+
+        private void RaiseUndoAvailability()
+        {
+            onUndoAvailabilityChanged?.Invoke(CanUndo, CanRedo);
         }
 
         public IReadOnlyList<Frame> GetFramesFromCurrentPosition()

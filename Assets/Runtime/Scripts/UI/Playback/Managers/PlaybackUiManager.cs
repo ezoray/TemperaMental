@@ -1,5 +1,6 @@
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
+using TemperaMental.Logs;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -66,6 +67,39 @@ namespace TemperaMental.UI.Playbacks
             }
         }
 
+        // Tap: the BPM from the last few taps; a pause of more than TapTimeout starts again
+        const int MaxTaps = 5;
+        const float TapTimeout = 2f;
+        readonly System.Collections.Generic.List<float> taps = new System.Collections.Generic.List<float>();
+
+        public void OnClickTap()
+        {
+            if (!bpmSlider.interactable)
+            {
+                LogMan.LogTemp("BPM follows the clock source");
+                return;
+            }
+
+            float now = Time.realtimeSinceStartup;
+
+            if (taps.Count > 0 && now - taps[taps.Count - 1] > TapTimeout) taps.Clear();
+
+            taps.Add(now);
+            if (taps.Count > MaxTaps) taps.RemoveAt(0);
+
+            if (taps.Count < 2)
+            {
+                LogMan.LogTemp("Tap again to set the BPM");
+                return;
+            }
+
+            float beat = (taps[taps.Count - 1] - taps[0]) / (taps.Count - 1);
+            int bpm = Mathf.Clamp(Mathf.RoundToInt(60f / beat), minBpm, maxBpm > 0 ? maxBpm : int.MaxValue);
+
+            bpmSlider.value = bpm;
+            LogMan.LogTemp($"Tap: {bpm} BPM");
+        }
+
         public void OnClickDecrementBpm()
         {
             if (!bpmSlider.interactable) return;
@@ -83,6 +117,30 @@ namespace TemperaMental.UI.Playbacks
             this.maxBpm = maxBpm;
 
             bpmSlider.maxValue = maxBpm;
+        }
+
+        [SerializeField] TextMeshProUGUI directionText;
+        [SerializeField] Image clickButtonImage;
+
+        // Click (the metronome) lit while on
+        public void ActionOnClickChanged(bool isOn)
+        {
+            if (clickButtonImage != null) clickButtonImage.color = isOn ? loopOnColor : defaultOffColor;
+        }
+
+        // the Direction button shows the direction under a dimmed caption
+        public void ActionOnDirectionChanged(PlaybackDirection direction)
+        {
+            if (directionText == null) return;
+
+            string name = direction switch
+            {
+                PlaybackDirection.Reverse => "Reverse",
+                PlaybackDirection.PingPong => "Ping-pong",
+                _ => "Forward"
+            };
+
+            directionText.text = $"<size=60%><alpha=#BB>DIRECTION</size>\n<alpha=#FF>{name}";
         }
 
         public void ActionReverseStateChanged(bool isOn)

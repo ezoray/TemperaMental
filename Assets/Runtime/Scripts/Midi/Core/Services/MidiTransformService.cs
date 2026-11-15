@@ -38,6 +38,7 @@ namespace TemperaMental.Midi.Transforms
         string frameStartPrefix;
         string seqEndMarker;
         string formatMarker;
+        string loopRangePrefix;
         string eventsMarker;
 
         int gridWidth;
@@ -50,6 +51,7 @@ namespace TemperaMental.Midi.Transforms
             frameStartPrefix = ConfigRegistry.Midi.FrameStartPrefix;
             seqEndMarker = ConfigRegistry.Midi.SeqEndMarker;
             formatMarker = ConfigRegistry.Midi.FileFormatMarker;
+            loopRangePrefix = ConfigRegistry.Midi.LoopRangeMarkerPrefix;
             eventsMarker = ConfigRegistry.Midi.FrameEventsMarker;
 
             ticksPerFrame = (short)ConfigRegistry.Midi.TicksPerBeat;
@@ -68,8 +70,11 @@ namespace TemperaMental.Midi.Transforms
 
         // --- writing (format 2) ---
 
-        // canvas: Program Change 0–127 at the start (the Tempera loads that canvas), or -1 for none
-        public MidiFile FromFramesToMidiFile(IReadOnlyList<Frame> sourceFrames, int bpm, int canvas = -1)
+        // canvas: Program Change 0–127 at the start (the Tempera loads that canvas), or -1 for none.
+        // loopRange: (start, end) frames, (0, 0) for none, as a marker at the start.
+        // parameters: (CC, value) pairs of the Tempera's parameters, sent at the start before the first frame
+        public MidiFile FromFramesToMidiFile(IReadOnlyList<Frame> sourceFrames, int bpm, int canvas = -1,
+            Vector2Int loopRange = default, IReadOnlyList<Vector2Int> parameters = null)
         {
             MidiFile midiFile = BuildMidiFile();
             TrackChunk trackChunk = BuildTrackChunk(bpm);
@@ -78,6 +83,18 @@ namespace TemperaMental.Midi.Transforms
 
             if (canvas >= 0 && canvas <= 127)
                 events.Add(new TimedEvent(new ProgramChangeEvent((SevenBitNumber)canvas), 0));
+
+            if (loopRange.x > 0 && loopRange.y >= loopRange.x)
+                events.Add(new TimedEvent(new MarkerEvent($"{loopRangePrefix}{loopRange.x}_{loopRange.y}"), 0));
+
+            if (parameters != null)
+            {
+                foreach (Vector2Int parameter in parameters)
+                {
+                    if (parameter.x < 0 || parameter.x > 119 || parameter.y < 0 || parameter.y > 127) continue;
+                    AddControlChange(events, 0, parameter.x, (byte)parameter.y);
+                }
+            }
 
             WriteFrames(events, sourceFrames);
 

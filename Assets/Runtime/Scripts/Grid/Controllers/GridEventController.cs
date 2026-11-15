@@ -12,6 +12,8 @@ namespace TemperaMental.Grid
             gridManager.SetBackgroundBlockColor(emitterId, isSet);
         }
 
+        public void ActionOnMuteChanged(int emitterId, bool isMuted) => gridManager.SetMuted(emitterId, isMuted);
+
         public void ActionOnAddEmitter(EmitterDetail emitterDetail)
         {
             gridManager.AddTile(emitterDetail);

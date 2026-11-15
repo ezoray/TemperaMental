@@ -93,7 +93,7 @@ namespace TemperaMental.Input
             if (isComposite)
             {
                 rebind = rebind
-                    .WithTargetBinding(CompositeBindingIndex)
+                    .WithTargetBinding(GetCompositeKeyIndex(action))
                     .WithControlsExcluding(BindingAnyKey)
                     .WithControlsExcluding(ModifierCtrl)
                     .WithControlsExcluding(ModifierLeftCtrl)
@@ -244,17 +244,35 @@ namespace TemperaMental.Input
 
             if (binding.isComposite)
             {
-                string modifierPath = action.bindings[CompositeModifierIndex].effectivePath;
-                string key = action.bindings[CompositeBindingIndex].effectivePath;
+                // one modifier (OneModifier: "modifier") or two (TwoModifiers: "modifier1", "modifier2"), then the key
+                string key = action.bindings[GetCompositeKeyIndex(action)].effectivePath;
+                bool ctrl = false, shift = false, alt = false;
 
-                bool ctrl = modifierPath == ModifierLeftCtrl || modifierPath == ModifierRightCtrl || modifierPath == ModifierCtrl;
-                bool shift = modifierPath == ModifierLeftShift || modifierPath == ModifierRightShift || modifierPath == ModifierShift;
-                bool alt = modifierPath == ModifierLeftAlt || modifierPath == ModifierRightAlt || modifierPath == ModifierAlt;
+                for (int i = BindingRootIndex + 1; i < action.bindings.Count && action.bindings[i].isPartOfComposite; i++)
+                {
+                    if (!action.bindings[i].name.StartsWith("modifier", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    string modifierPath = action.bindings[i].effectivePath;
+                    ctrl |= modifierPath == ModifierLeftCtrl || modifierPath == ModifierRightCtrl || modifierPath == ModifierCtrl;
+                    shift |= modifierPath == ModifierLeftShift || modifierPath == ModifierRightShift || modifierPath == ModifierShift;
+                    alt |= modifierPath == ModifierLeftAlt || modifierPath == ModifierRightAlt || modifierPath == ModifierAlt;
+                }
 
                 return (key, ctrl, shift, alt);
             }
 
             return (binding.effectivePath, false, false, false);
+        }
+
+        // the key part of a composite (named "binding"), after its modifiers
+        private static int GetCompositeKeyIndex(InputAction action)
+        {
+            for (int i = BindingRootIndex + 1; i < action.bindings.Count && action.bindings[i].isPartOfComposite; i++)
+            {
+                if (string.Equals(action.bindings[i].name, "binding", StringComparison.OrdinalIgnoreCase)) return i;
+            }
+
+            return CompositeBindingIndex;
         }
 
         private void SaveBindings()

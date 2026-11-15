@@ -12,7 +12,7 @@ namespace TemperaMental.UI.Pages
     // in every playback and recording state.
     public class PageUIManager : MonoBehaviour
     {
-        [Header("Order: Compose, Play, Transform, Record, Setup")]
+        [Header("Order: Compose, Play, Transform, Record, Sound, Setup")]
         [SerializeField] LightableButton[] tabs;
 
         [Tooltip("Searched for page groups, inactive ones included")]
