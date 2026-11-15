@@ -171,7 +171,11 @@
   <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
   <li><strong>Playback</strong>: mute per colour, a loop range, and ping-pong.</li>
   <li><strong>Tap tempo and a metronome click.</strong></li>
-  <li><strong>The Sound page</strong>: the Tempera's emitter volumes, effects and envelope, saved with your sequence.</li>
+  <li><strong>The Sound page</strong>: all of the Tempera's parameters that MIDI reaches (101: every emitter setting, the effects, envelope, track volumes and modulators), saved with your sequence, and able to change from frame to frame.</li>
+  <li><strong>Takes</strong>: every recording is kept, so you can step back through them and keep the best.</li>
+  <li><strong>Arm</strong>: arm the Tempera's tracks for audio recording from the app, and see which are armed.</li>
+  <li><strong>Hold note and velocity</strong>: choose what Hold plays.</li>
+  <li><strong>Keys and Log</strong> on the Setup page: every key in one list, and everything the display has said.</li>
   <li><strong>Canvas recall and Hold</strong>: a sequence remembers its canvas, and Hold keeps a note on so the Tempera sounds while you work.</li>
 </ul>
 
@@ -312,20 +316,69 @@
 
 <p class="note">A whole recording is one undo step, so Undo takes back a take.</p>
 
+<h3>Takes</h3>
+
+<p>Every recording is kept as a take: the whole sequence as it was when the recording ended. <strong>Takes</strong> on the left shows which one is showing (2/3) and what it was ("Overdub, 12 events"). <strong>&lt;</strong> and <strong>&gt;</strong> (keys − and =) step through them; 0 is the sequence before the first take. Play with Loop on while you step to hear each one, then Save the one you want.</p>
+
+<ul>
+  <li>Stepping to a take is one undo step, so Undo gets back what you had.</li>
+  <li>A new recording starts from whatever is showing and goes on the end of the list.</li>
+  <li>Up to 20 takes are kept until the app closes. They aren't saved in the file.</li>
+</ul>
+
 <h2>Sound</h2>
 
-<p>Some of the Tempera's own parameters, sent on the MIDI channel as you move the sliders: per colour Volume, Density, Pan and FX send; Filter cutoff and Resonance, Reverb mix and size, Delay mix and time; and the envelope (Attack, Decay, Sustain, Release).</p>
+<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The tabs at the top of the sheet show three sections (pressing F5 again moves to the next one):</p>
+
+<ul>
+  <li><strong>Emitters</strong>: each colour's 16 parameters: Volume, Grain length (cell and note), Density, Shape, Shape attack, Pan, Tune spread, Octave, Relative X and Y, Spray X and Y, Tone width and centre, and FX send.</li>
+  <li><strong>Effects</strong>: Filter (cutoff, resonance), Reverb (size, colour, mix), Delay (feedback, time, colour, mix), Chorus (depth, speed, flange, mix), the envelope (attack, decay, sustain, release), the Mod wheel (which the Tempera can use as a modulator source) and the Damper (On or Off).</li>
+  <li><strong>Tracks</strong>: the 8 track volumes and the sizes of modulators 1 to 10.</li>
+</ul>
 
 <ul>
   <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> until you set it here or a file sets it. Only set values are sent.</li>
+  <li>Right-click a slider to unset it.</li>
   <li>Set values are saved with the sequence. Loading it sends them while <strong>Load sends</strong> is On, so a file never changes sounds it doesn't mention.</li>
-  <li><strong>Send all</strong> sends every set value again, for example after switching the Tempera on.</li>
+  <li><strong>Send all</strong> sends every set value again (what's in effect at the current frame), for example after switching the Tempera on.</li>
   <li><strong>Unset all</strong> forgets them without sending anything.</li>
 </ul>
 
+<h3>Changing the sound from frame to frame</h3>
+
+<p>Turn <strong>Per frame</strong> On (in the row). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. The frame buttons are along the bottom of this page.</p>
+
+<ol>
+  <li>Per frame On.</li>
+  <li>Go to frame 1 and set Blue Volume to 60. Go to frame 5 and set it to 110.</li>
+  <li>Play: frames 1 to 4 play at 60, and from frame 5 at 110. Looping back to frame 1 puts 60 back.</li>
+</ol>
+
+<ul>
+  <li>With Per frame On, <strong>Unset all</strong> becomes <strong>Unset frame</strong>: it takes the current frame's changes out. Right-clicking a slider takes out just that one.</li>
+  <li>Stepping between frames sends the values in effect there, so you hear a frame as it will play.</li>
+  <li>While playing, moving a slider is heard straight away but doesn't change any frame.</li>
+  <li>Give a parameter a value for the whole sequence too (Per frame Off), so there's something for frames before the first change to go back to.</li>
+  <li>The changes are saved in the file as CCs at each frame's time, so a DAW playing the file plays them too.</li>
+</ul>
+
+<h3>What Hold plays</h3>
+
+<p><strong>Hold note</strong> and <strong>Velocity</strong> on the left choose the note Hold keeps on (C4 at 100 to start with). A change while Hold is on is heard at once. They're remembered between runs.</p>
+
+<h3>Arm</h3>
+
+<p>Each track in the Tracks section has an <strong>Arm</strong> button, which gets that track ready to record audio on the Tempera, just like arming it on the Tempera. It sends notes 100 to 107 on the Control channel, so the Tempera's Control MIDI channel has to receive as well as send. The button is lit while the track is armed, and arming a track on the Tempera lights it here too. Arming starts nothing by itself: the Tempera records when its input passes the threshold, or straight away with Cue rec.</p>
+
 <h2>Setup</h2>
 
-<p>Things you set once: the Tempera MIDI channel, the Tempera Control channel, 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour), and Max BPM (200 to 1000).</p>
+<p>Three sections, chosen with the tabs at the top of the sheet (pressing F6 again moves to the next one):</p>
+
+<ul>
+  <li><strong>Settings</strong>: things you set once: the Tempera MIDI channel, the Tempera Control channel, 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour), and Max BPM (200 to 1000).</li>
+  <li><strong>Keys</strong>: every key in one list. Click a key, then press the new one (Escape cancels); a key that's already used is refused. Right-click a key to put back its default, or <strong>Reset all keys</strong> to put back all of them. Keys you've changed are cyan.</li>
+  <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time; warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
+</ul>
 
 <h2>Undo and Redo</h2>
 
@@ -337,13 +390,14 @@
 
 <h2>Keybindings Reference</h2>
 
-<p>Right-click any button to give it another key (Escape cancels). For combinations such as Ctrl+C, the key can be changed but not the Ctrl.</p>
+<p>Right-click any button to give it another key (Escape cancels), or change any key from the Keys section of the Setup page. For combinations such as Ctrl+C, the key can be changed but not the Ctrl.</p>
 
 <h3>Pages and editing</h3>
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
     <tr><td>F1 to F6</td><td>Compose, Play, Transform, Record, Sound, Setup</td></tr>
+    <tr><td>F5 / F6 again</td><td>Next section of the Sound / Setup page</td></tr>
     <tr><td>Ctrl+Z / Ctrl+Shift+Z</td><td>Undo / Redo</td></tr>
     <tr><td>O</td><td>Erase tool</td></tr>
     <tr><td>Shift+L</td><td>Clear the draw colour from this frame</td></tr>
@@ -398,6 +452,7 @@
     <tr><td>H</td><td>Wrap</td></tr>
     <tr><td>U</td><td>Reset transforms</td></tr>
     <tr><td>Y</td><td>Record from the Tempera</td></tr>
+    <tr><td>− / =</td><td>Earlier / later take</td></tr>
   </tbody>
 </table>
 

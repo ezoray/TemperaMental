@@ -75,8 +75,22 @@ Tempera: Overlay Keyboard on, **Send MIDI notes** on, keyboard channel not the C
 | 20 | Record with Trigger Now, Count-in 1 bar, Clock Send to the Tempera | Four clicks, then recording starts; the Tempera's own tempo display stays steady through the count-in |
 | 21 | Click on, play at 120 BPM alongside the Tempera's own metronome or a DAW | The clicks line up with the beats |
 
+## Third round additions (if those pass)
+
+| # | Do this | Expect |
+|---|---|---|
+| 22 | Sound page, Per frame On: frame 1 Filter cutoff 20, frame 3 cutoff 110; Hold on, Loop on, Play | The filter opens on frame 3 and closes again on frame 1 (the monitor shows CC 24 = 110, then 20, once each) |
+| 23 | Effects: move Chorus mix, Delay feedback, Reverb colour and the Mod wheel; switch the Damper On, then Off | The Tempera follows each (CC 29, 20, 18, 1); with the Damper On, notes keep sounding after Hold goes off |
+| 24 | Emitters: move Red Octave and Green Tone centre; Tracks: move track 1 volume and modulator 1 size | The Tempera follows (CC 65, 108, 30, 110). Red and Green use the manual's CC numbers with gaps: check one of each |
+| 25 | On the Tempera, set the Control MIDI channel to receive as well as send (note what the setting is called). Press Arm on track 1 in the app | Track 1 arms on the Tempera. Note whether the Tempera sends the note back (the monitor's IN lines) |
+| 26 | Arm track 2 on the Tempera, then disarm it there | The app's track 2 Arm lights, then goes out. Note which notes arrive for arm and disarm (Note On only, or On and Off) |
+| 27 | Hold on, then change Hold note to C3 and Velocity to 60 | The held voice drops an octave and gets quieter |
+| 28 | Record three takes (Replace), then step through them with − and = while playing | Each take plays as it was recorded; 0 is what was there before |
+| 29 | Setup page, Log: press Show MIDI log file | Finder (or Explorer) opens with `midi-monitor.log` selected |
+
 ## Report back
 
 - Pass or fail for each step, and what you saw where it differed.
 - The `midi-monitor.log` from the session (or the lines around anything odd).
 - For step 10, whether it sounded the same as when you played it.
+- For steps 25 and 26, what the Tempera's Control channel setting is called and which arm notes it sends.
