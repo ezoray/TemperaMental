@@ -1,51 +1,215 @@
-using System;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
+using TemperaMental.UI.Toolkit;
+using TemperaMental.Utils;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.Grid
 {
+    // The 8×8 grid, drawn by UI Toolkit with the app's own cell sprite and colours (GridConfig): grey cells, a lane's
+    // cells tinted while 2-Lane is on for its colour, a placed emitter's cell in that colour, a muted colour dimmed.
+    // It's the size the left column allows: as tall as the window lets it be, in whole pixels per cell.
+    // Cells are addressed as before: (x, y) with y = 0 at the bottom row.
     public class GridManager : MonoBehaviour
     {
-        [SerializeField] BaseTilemapManager baseTilemapManager;
-        [SerializeField] EmitterTilemapManager emitterTilemapManager;
+        [SerializeField] Sprite cellSprite;
+        [Tooltip("The shaded circle the colour buttons are drawn with, tinted")]
+        [SerializeField] Sprite emitterSprite;
 
-        BoundsInt gridBounds;
+        const float MutedAlpha = 0.3f;
+        const int MinCell = 40;
 
+        int width, height;
+        int columnsPerLane;
+
+        Color defaultColour;
+        Color[] laneColours;
+        Color[] emitterColours;
+
+        // the colour placed in each cell (-1 for none), by Tempera index
+        int[] cellColours;
+        readonly bool[] isTwoLane = new bool[4];
+        readonly bool[] isMuted = new bool[4];
+
+        VisualElement gridElement;
+        VisualElement[] cells;            // by Tempera index
 
         private void Awake()
         {
-             gridBounds = new BoundsInt(0, 0, 0, ConfigRegistry.Grid.GridWidth, ConfigRegistry.Grid.GridHeight, 1);
+            width = ConfigRegistry.Grid.GridWidth;
+            height = ConfigRegistry.Grid.GridHeight;
+            columnsPerLane = ConfigRegistry.Grid.ColumnsPerLane;
+
+            defaultColour = ConfigRegistry.Grid.DefaultBgTileColor;
+            laneColours = new[] { ConfigRegistry.Grid.BgTileBlue, ConfigRegistry.Grid.BgTileRed, ConfigRegistry.Grid.BgTileYellow, ConfigRegistry.Grid.BgTileGreen };
+            emitterColours = new[] { ConfigRegistry.Grid.EmitterBlue, ConfigRegistry.Grid.EmitterRed, ConfigRegistry.Grid.EmitterYellow, ConfigRegistry.Grid.EmitterGreen };
+
+            cellColours = new int[width * height];
+            for (int i = 0; i < cellColours.Length; i++) cellColours[i] = -1;
+        }
+
+        private void Start()
+        {
+            UiRoot.Do(Build);
+        }
+
+        private void Build(VisualElement root)
+        {
+            gridElement = root.Q("Grid");
+            cells = new VisualElement[width * height];
+
+            // rows top to bottom, as on screen
+            for (int y = height - 1; y >= 0; y--)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    var cell = new VisualElement { name = $"Cell{x}{y}", pickingMode = PickingMode.Position };
+                    cell.AddToClassList("cell");
+                    cell.style.backgroundImage = new StyleBackground(cellSprite);
+                    cell.userData = new Vector2Int(x, y);
+                    gridElement.Add(cell);
+                    cells[EmitterUtils.PositionToIndex(new Vector2Int(x, y))] = cell;
+                }
+            }
+
+            root.Q("GridPanel").RegisterCallback<GeometryChangedEvent>(_ => Resize(root));
+            root.RegisterCallback<GeometryChangedEvent>(_ => Resize(root));
+
+            // the colour circles above the grid use the emitter sprite's shading, tinted
+            string[] names = { "Blue", "Red", "Yellow", "Green" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                Color colour = emitterColours[i];
+                foreach (string prefix in new[] { "Draw", "Mute", "Transform" })
+                {
+                    root.Query(prefix + names[i]).ForEach(e =>
+                    {
+                        e.style.backgroundImage = new StyleBackground(emitterSprite);
+                        e.style.unityBackgroundImageTintColor = colour;
+                        e.style.backgroundColor = Color.clear;
+                    });
+                }
+            }
+
+            RedrawAll();
+        }
+
+        // the grid takes the left column's height; the column is as wide as the grid
+        private void Resize(VisualElement root)
+        {
+            // the grid panel fills the left column's height; the grid takes what's left under the colour circles
+            VisualElement panel = root.Q("GridPanel");
+            VisualElement colours = root.Q("DrawColours");
+            if (panel == null || float.IsNaN(panel.contentRect.height) || panel.contentRect.height <= 0) return;
+
+            const float panelPadding = 16f * 2f + 2f;
+            float available = panel.contentRect.height - colours.layout.height - 6f;
+            int cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(available / height));
+            float side = cellSize * width;
+
+            if (Mathf.Approximately(gridElement.style.width.value.value, side)) return;
+
+            gridElement.style.width = side;
+            gridElement.style.height = cellSize * height;
+            root.Q("Left").style.width = side + panelPadding;
+            foreach (VisualElement cell in cells)
+            {
+                cell.style.width = cellSize;
+                cell.style.height = cellSize;
+            }
         }
 
         public void SetBackgroundBlockColor(int blockId, bool isSet)
         {
-            baseTilemapManager.SetTileBlockColor(blockId, isSet);
+            if (blockId < 0 || blockId >= isTwoLane.Length) return;
+            isTwoLane[blockId] = isSet;
+            RedrawAll();
         }
 
-        public bool TryGetCellPositionInGrid(Vector3 worldPoint, out Vector3Int cellPosition)
+        // the cell under a screen position (Input System coordinates, origin bottom left), if the pointer is over the
+        // grid and nothing is drawn over it there
+        public bool TryGetCellAtScreen(Vector2 screenPosition, out Vector2Int cellPosition)
         {
-            cellPosition = baseTilemapManager.BaseTilemap.WorldToCell(worldPoint);
+            cellPosition = default;
+            if (gridElement == null || gridElement.panel == null) return false;
 
-            return gridBounds.Contains(cellPosition);
+            IPanel panel = gridElement.panel;
+            Vector2 panelPosition = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
+            VisualElement picked = panel.Pick(panelPosition);
+
+            if (picked == null || picked.parent != gridElement || !(picked.userData is Vector2Int position)) return false;
+
+            cellPosition = position;
+            return true;
         }
 
         public void RemoveTile(Vector2Int position)
         {
-            emitterTilemapManager.RemoveTile(position);
+            int index = EmitterUtils.PositionToIndex(position);
+            cellColours[index] = -1;
+            Redraw(index);
         }
 
         public void AddTile(EmitterDetail emitterDetail)
         {
-            emitterTilemapManager.AddTile(emitterDetail);
+            int index = EmitterUtils.PositionToIndex(emitterDetail.Position);
+            cellColours[index] = emitterDetail.EmitterId;
+            Redraw(index);
         }
 
-        public void SetMuted(int emitterId, bool isMuted) => emitterTilemapManager.SetMuted(emitterId, isMuted);
+        // a muted colour is drawn dimmed: it's kept in the frames but not sent to the Tempera
+        public void SetMuted(int emitterId, bool muted)
+        {
+            if (emitterId < 0 || emitterId >= isMuted.Length) return;
+            isMuted[emitterId] = muted;
+            RedrawAll();
+        }
 
         public void DrawFrame(FrameDetail frameDetail)
         {
-            emitterTilemapManager.ClearTiles();
-            emitterTilemapManager.AddTiles(frameDetail.EmitterGroups);
+            for (int i = 0; i < cellColours.Length; i++) cellColours[i] = -1;
+
+            ulong[] groups = frameDetail.EmitterGroups;
+            for (int emitterId = 0; groups != null && emitterId < groups.Length; emitterId++)
+            {
+                ulong group = groups[emitterId];
+                if (group == 0) continue;
+                for (int index = 0; index < cellColours.Length; index++)
+                {
+                    if ((group & (1UL << index)) != 0) cellColours[index] = emitterId;
+                }
+            }
+
+            RedrawAll();
+        }
+
+        private void RedrawAll()
+        {
+            if (cells == null) return;
+            for (int index = 0; index < cells.Length; index++) Redraw(index);
+        }
+
+        private void Redraw(int index)
+        {
+            if (cells == null || cells[index] == null) return;
+
+            int emitterId = cellColours[index];
+            Color colour;
+
+            if (emitterId >= 0)
+            {
+                colour = emitterColours[emitterId];
+                if (isMuted[emitterId]) colour.a *= MutedAlpha;
+            }
+            else
+            {
+                Vector2Int position = EmitterUtils.IndexToPosition((byte)index);
+                int lane = position.x / columnsPerLane;
+                colour = lane < isTwoLane.Length && isTwoLane[lane] ? laneColours[lane] : defaultColour;
+            }
+
+            cells[index].style.unityBackgroundImageTintColor = colour;
         }
     }
 }

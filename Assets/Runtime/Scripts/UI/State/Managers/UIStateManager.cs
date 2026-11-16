@@ -1,47 +1,39 @@
-using System;
-using System.Collections.Generic;
 using TemperaMental.Core;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.State
 {
+    // Locks controls by playback and recording state. Each control carries the class of the state that allows it
+    // (gate-device, gate-file, …, in UIStates' bit order); what's allowed in each state is UIStates' presets.
     public class UIStateManager : MonoBehaviour
     {
-        [Header("Order: Device, File, Frame, Transform, Direction, Record, Playback, Create, Select, Clock")]
-        [SerializeField] List<CanvasGroup> panels;
-
-        // more panels gated by one of the states above, e.g. the Transform page's row sits apart from the transform
-        // column but follows its state
-        [Serializable]
-        struct GatedPanel
+        static readonly string[] GateClasses =
         {
-            public UIStates state;
-            public CanvasGroup panel;
-        }
-
-        [SerializeField] List<GatedPanel> extraPanels = new List<GatedPanel>();
-
-        private void ApplyState(UIStates uiState)
-        {
-            for (int i = 0; i < panels.Count; i++)
-            {
-                if (panels[i] == null) continue;
-
-                bool isEnabled = ((int)uiState & (1 << i)) != 0;
-
-                panels[i].interactable = isEnabled;
-            }
-
-            for (int i = 0; i < extraPanels.Count; i++)
-            {
-                if (extraPanels[i].panel == null) continue;
-
-                extraPanels[i].panel.interactable = (uiState & extraPanels[i].state) != 0;
-            }
-        }
+            "gate-device", "gate-file", "gate-frame", "gate-transform", "gate-direction",
+            "gate-record", "gate-playback", "gate-create", "gate-select", "gate-clock"
+        };
 
         PlaybackState playbackState;
         RecordState recordState;
+
+        private void Start()
+        {
+            Refresh();
+        }
+
+        private void ApplyState(UIStates uiState)
+        {
+            UiRoot.Do(root =>
+            {
+                for (int i = 0; i < GateClasses.Length; i++)
+                {
+                    bool isEnabled = ((int)uiState & (1 << i)) != 0;
+                    root.Query(className: GateClasses[i]).ForEach(element => element.SetEnabled(isEnabled));
+                }
+            });
+        }
 
         public void ActionOnPlaybackStateChanged(PlaybackState newPlaybackState)
         {
@@ -65,19 +57,13 @@ namespace TemperaMental.UI.State
 
             switch (playbackState)
             {
-                case PlaybackState.Reset:
-                    ApplyState(UIStates.All);
-                    break;
-
                 case PlaybackState.Playing:
                     ApplyState(UIStates.Playing);
                     break;
-
                 case PlaybackState.Paused:
                     ApplyState(UIStates.Paused);
                     break;
-
-                case PlaybackState.Stopped:
+                default:
                     ApplyState(UIStates.All);
                     break;
             }

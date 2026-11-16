@@ -1,14 +1,18 @@
 using System.Collections.Generic;
 using TemperaMental.Applications.Config;
-using TMPro;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Devices
 {
+    // One of the header's device menus (In or Out): lists the ports, shows the one in use, and reports a choice.
     public class DeviceUIManager : MonoBehaviour
     {
-        [SerializeField] TMP_Dropdown deviceDropdown;
+        [Tooltip("The DropdownField in Main.uxml: InDevice or OutDevice")]
+        [SerializeField] string elementName = "OutDevice";
+
         [SerializeField] UnityEvent<string> onDeviceChanged;
 
         string noDevicesText;
@@ -20,67 +24,59 @@ namespace TemperaMental.UI.Devices
             selectDeviceText = ConfigRegistry.UI.SelectDeviceText;
         }
 
-        public void OnDropdownValueChanged(int index)
+        private void Start()
         {
-            if (deviceDropdown.options.Count == 0 || index < 0 || index >= deviceDropdown.options.Count) return;
-
-            string device = deviceDropdown.options[index].text;
-
-            if (device == noDevicesText || device == selectDeviceText) return;
-
-            int selectIndex = deviceDropdown.options.FindIndex(option => option.text == selectDeviceText);
-
-            // remove placeholder option
-            if (selectIndex != -1)
+            UiRoot.ForEach(elementName, element =>
             {
-                deviceDropdown.options.RemoveAt(selectIndex);
-   
-                int adjustedIndex = index - 1;
-                deviceDropdown.SetValueWithoutNotify(adjustedIndex);
-                deviceDropdown.RefreshShownValue();
-            }
+                if (element is DropdownField field) field.RegisterValueChangedCallback(evt => OnDropdownValueChanged(evt.newValue));
+            });
+        }
+
+        private void OnDropdownValueChanged(string device)
+        {
+            if (string.IsNullOrEmpty(device) || device == noDevicesText || device == selectDeviceText) return;
+
+            // the placeholder goes once a device is chosen
+            UiRoot.ForEach(elementName, element =>
+            {
+                if (element is DropdownField field && field.choices.Remove(selectDeviceText)) field.SetValueWithoutNotify(device);
+            });
 
             onDeviceChanged?.Invoke(device);
         }
 
+        // kept for the scene's listeners: the old dropdown's index
+        public void OnDropdownValueChanged(int index) { }
+
         public void ActionOnInitialDeviceFound(string deviceName)
         {
-            int index = deviceDropdown.options.FindIndex(option => option.text == deviceName);
-
-            if (index != -1)
+            UiRoot.ForEach(elementName, element =>
             {
-                deviceDropdown.value = index;
-                deviceDropdown.RefreshShownValue();
-            }
+                if (element is DropdownField field && field.choices.Contains(deviceName)) field.value = deviceName;
+            });
         }
 
         public void ActionOnDevicesUpdated(List<string> newList, string currentDevice)
         {
-            deviceDropdown.ClearOptions();
-            if (newList == null || newList.Count == 0)
+            UiRoot.ForEach(elementName, element =>
             {
-                deviceDropdown.AddOptions(new List<string> { noDevicesText });
-                deviceDropdown.interactable = false;
-                deviceDropdown.SetValueWithoutNotify(0);
-                deviceDropdown.RefreshShownValue();
-                return;
-            }
+                if (!(element is DropdownField field)) return;
 
-            deviceDropdown.interactable = true;
-            List<string> options = new List<string> { selectDeviceText };
-            options.AddRange(newList);
-            deviceDropdown.AddOptions(options);
+                if (newList == null || newList.Count == 0)
+                {
+                    field.choices = new List<string> { noDevicesText };
+                    field.SetValueWithoutNotify(noDevicesText);
+                    field.SetEnabled(false);
+                    return;
+                }
 
-            int selectedIndex = 0;
-            if (currentDevice != null)
-            {
-                int match = newList.IndexOf(currentDevice);
-                if (match >= 0)
-                    selectedIndex = match + 1; // +1 for selectDeviceText placeholder
-            }
-
-            deviceDropdown.SetValueWithoutNotify(selectedIndex);
-            deviceDropdown.RefreshShownValue();
+                field.SetEnabled(true);
+                var options = new List<string>();
+                if (currentDevice == null || !newList.Contains(currentDevice)) options.Add(selectDeviceText);
+                options.AddRange(newList);
+                field.choices = options;
+                field.SetValueWithoutNotify(currentDevice != null && newList.Contains(currentDevice) ? currentDevice : selectDeviceText);
+            });
         }
     }
 }

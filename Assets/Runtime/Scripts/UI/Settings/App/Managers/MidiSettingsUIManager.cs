@@ -1,22 +1,23 @@
-using TMPro;
+using TemperaMental.Settings;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 
 namespace TemperaMental.UI.Settings.App
 {
+    // The MIDI channel and Max BPM on the Setup page.
     public class MidiSettingsUIManager : MonoBehaviour
     {
-        [SerializeField] TextMeshProUGUI midiChannel;
-        [SerializeField] TextMeshProUGUI maxBpm;
-
-
-        public void ActionOnMaxBpmChanged(int channel)
+        private void Start()
         {
-            maxBpm.text = channel.ToString();
+            var midi = UiRoot.Find<MidiSettingsEventController>();
+            UiRoot.Bind("ChannelMinus", () => midi.OnClickMidiChannel(-1), tip: "MIDI channel down");
+            UiRoot.Bind("ChannelPlus", () => midi.OnClickMidiChannel(1), tip: "MIDI channel up");
+            UiRoot.Bind("MaxBpmMinus", () => midi.OnClickMaxBpm(-1), tip: "Max BPM down");
+            UiRoot.Bind("MaxBpmPlus", () => midi.OnClickMaxBpm(1), tip: "Max BPM up");
         }
 
-        public void ActionOnMidiChannelChanged(int channel)
-        {
-            midiChannel.text = channel.ToString();
-        }
+        public void ActionOnMaxBpmChanged(int maxBpm) => UiRoot.SetText("MaxBpmValue", maxBpm.ToString());
+
+        public void ActionOnMidiChannelChanged(int channel) => UiRoot.SetText("ChannelValue", channel.ToString());
     }
 }

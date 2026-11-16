@@ -1,57 +1,49 @@
 using TemperaMental.Applications.Config;
-using TMPro;
+using TemperaMental.Midi.Core;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TemperaMental.UI.Sound
 {
-    // the canvas number (Compose and Play pages) and the Hold switch (next to Play and Stop on every page)
+    // The canvas (− value +, on Compose and Play), Hold (transport) with its note and velocity, and Arm for the eight
+    // tracks (Sound page, Tracks section).
     public class SoundUIManager : MonoBehaviour
     {
-        [SerializeField] TextMeshProUGUI canvasValue;
+        const int Tracks = 8;
 
-        [Tooltip("Optional ON / OFF text")]
-        [SerializeField] TextMeshProUGUI holdValue;
+        private void Start()
+        {
+            var sound = UiRoot.Find<SoundEventController>();
 
-        [Tooltip("Optional: lit while a note is held")]
-        [SerializeField] Image holdImage;
+            UiRoot.Bind("CanvasDown", () => sound.OnClickCanvas(-1), canRepeat: true, tip: "Canvas down");
+            UiRoot.Bind("CanvasUp", () => sound.OnClickCanvas(1), canRepeat: true, tip: "Canvas up");
+            UiRoot.Bind("Hold", () => sound.OnClickHold(), tip: "Hold a note on, to hear the Tempera");
+            UiRoot.Bind("HoldNoteDown", () => sound.OnClickHoldNote(-1), canRepeat: true, tip: "Hold note down");
+            UiRoot.Bind("HoldNoteUp", () => sound.OnClickHoldNote(1), canRepeat: true, tip: "Hold note up");
+            UiRoot.Bind("VelocityDown", () => sound.OnClickHoldVelocity(-1), canRepeat: true, tip: "Velocity down");
+            UiRoot.Bind("VelocityUp", () => sound.OnClickHoldVelocity(1), canRepeat: true, tip: "Velocity up");
 
-        [Header("Sound page: what Hold plays")]
-        [SerializeField] TextMeshProUGUI holdNoteValue;
-        [SerializeField] TextMeshProUGUI holdVelocityValue;
+            for (int track = 0; track < Tracks; track++)
+            {
+                int index = track;
+                UiRoot.Bind($"Arm{track + 1}", () => sound.OnClickArm(index), tip: $"Arm track {track + 1} on the Tempera");
+            }
+        }
 
-        [Header("Sound page, Tracks: lit while armed, tracks 1–8")]
-        [SerializeField] Image[] armImages = new Image[0];
-
-        // Program Change 0–127, shown 1–128; -1 is no canvas
         public void ActionOnCanvasChanged(int program)
         {
-            canvasValue.text = program >= 0 ? (program + 1).ToString() : ConfigRegistry.UI.NoCanvasText;
+            UiRoot.SetText("CanvasValue", program >= 0 ? (program + 1).ToString() : ConfigRegistry.UI.NoCanvasText);
         }
 
-        // as the Tempera manual names notes: 60 is C4
-        public void ActionOnHoldNoteChanged(int note)
-        {
-            if (holdNoteValue != null) holdNoteValue.text = global::TemperaMental.Frames.FrameEvent.NoteName(note);
-        }
+        public void ActionOnHoldNoteChanged(int note) => UiRoot.SetText("HoldNoteValue", global::TemperaMental.Frames.FrameEvent.NoteName(note));
 
-        public void ActionOnHoldVelocityChanged(int velocity)
-        {
-            if (holdVelocityValue != null) holdVelocityValue.text = velocity.ToString();
-        }
+        public void ActionOnHoldVelocityChanged(int velocity) => UiRoot.SetText("VelocityValue", velocity.ToString());
 
-        // track 0–7
         public void ActionOnArmChanged(int track, bool isArmed)
         {
-            if (track < 0 || track >= armImages.Length || armImages[track] == null) return;
-
-            armImages[track].color = isArmed ? ConfigRegistry.UI.RedColor : ConfigRegistry.UI.DefaultColor;
+            if (track >= 0 && track < Tracks) UiRoot.SetClass($"Arm{track + 1}", "arm--on", isArmed);
         }
 
-        public void ActionOnHoldChanged(bool isHolding)
-        {
-            if (holdValue != null) holdValue.text = isHolding ? ConfigRegistry.UI.OnText : ConfigRegistry.UI.OffText;
-            if (holdImage != null) holdImage.color = isHolding ? ConfigRegistry.UI.CyanColor : ConfigRegistry.UI.DefaultColor;
-        }
+        public void ActionOnHoldChanged(bool isHolding) => UiRoot.SetClass("Hold", "btn--on", isHolding);
     }
 }

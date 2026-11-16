@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TemperaMental.Applications.Config.AppConfig
   FrameRate: 60
   TargetRatio: 0.75
-  MinWidth: 360
-  MinHeight: 480
+  MinWidth: 1280
+  MinHeight: 800
   DragDelay: 0.15
   DragDistanceThreshold: 10
   ProcessRate: 0.01

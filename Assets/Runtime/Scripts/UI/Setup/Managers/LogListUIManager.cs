@@ -4,9 +4,9 @@ using System.IO;
 using System.Text;
 using TemperaMental.Logs;
 using TemperaMental.Midi.Input;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
+using TemperaMental.UI.Toolkit;
 
 namespace TemperaMental.UI.Setup
 {
@@ -15,17 +15,8 @@ namespace TemperaMental.UI.Setup
     // Finder or Explorer) and Clear. Redrawn only while shown.
     public class LogListUIManager : MonoBehaviour
     {
-        [SerializeField] TextMeshProUGUI logText;
-        [SerializeField] ScrollRect scrollRect;
         [SerializeField] MidiMonitor midiMonitor;
 
-        const string TimeColour = "#4FA24F";
-        const string InfoColour = "#6CF26C";
-        const string WarningColour = "#F2C86C";
-        const string ErrorColour = "#FF8A7A";
-        const string MessageIndent = "21%";
-
-        readonly StringBuilder builder = new StringBuilder();
         bool isDirty = true;
 
         private void Awake()
@@ -43,39 +34,61 @@ namespace TemperaMental.UI.Setup
         // the Setup page's sections: the Log is redrawn when it's shown
         public void ActionOnSectionChanged(int section) => isDirty = true;
 
-        private void LateUpdate()
+        private void Start()
         {
-            if (!isDirty || !logText.gameObject.activeInHierarchy) return;
-
-            isDirty = false;
-            Redraw();
+            UiRoot.Bind("CopyAll", OnClickCopyAll, tip: "Copy the log as text");
+            UiRoot.Bind("ShowMidiLog", OnClickShowMidiLog, tip: "Show the MIDI monitor's log file");
+            UiRoot.Bind("ClearLog", OnClickClear, tip: "Clear the log");
         }
 
-        private void Redraw()
+        private void LateUpdate()
         {
-            builder.Clear();
+            if (!isDirty || UiRoot.Instance == null || !UiRoot.Instance.IsReady) return;
+
+            ScrollView list = UiRoot.Instance.Root.Q<ScrollView>("LogList");
+            // only while it's shown: the Setup page with its Log section
+            VisualElement root = UiRoot.Instance.Root;
+            if (list == null || !root.Q("PageSetup").ClassListContains("page--shown") || !root.Q("SetupLog").ClassListContains("sound-section--shown")) return;
+
+            isDirty = false;
+            Redraw(list);
+        }
+
+        private void Redraw(ScrollView list)
+        {
+            list.Clear();
 
             var history = LogMan.History;
 
             for (int i = 0; i < history.Count; i++)
             {
                 LogMan.Entry entry = history[i];
-                string colour = entry.Level == LogMan.Level.Error ? ErrorColour : entry.Level == LogMan.Level.Warning ? WarningColour : InfoColour;
 
-                if (i > 0) builder.Append('\n');
-                // a long message wraps under itself, not under the time
-                builder.Append("<color=").Append(TimeColour).Append('>').Append(entry.Time.ToString("HH:mm:ss")).Append("</color>");
-                builder.Append("<indent=").Append(MessageIndent).Append("><color=").Append(colour).Append("><noparse>").Append(entry.Text)
-                    .Append("</noparse></color></indent>");
+                var row = new VisualElement();
+                row.AddToClassList("log-entry");
+                var time = new Label(entry.Time.ToString("HH:mm:ss"));
+                time.AddToClassList("log-time");
+                // the message as plain text: no rich text tags taken from it
+                var text = new Label(entry.Text) { enableRichText = false };
+                text.AddToClassList("log-text");
+                text.EnableInClassList("log-text--warning", entry.Level == LogMan.Level.Warning);
+                text.EnableInClassList("log-text--error", entry.Level == LogMan.Level.Error);
+                row.Add(time);
+                row.Add(text);
+                list.Add(row);
             }
 
-            if (history.Count == 0) builder.Append("<color=").Append(TimeColour).Append(">Nothing yet</color>");
-
-            logText.text = builder.ToString();
+            if (history.Count == 0)
+            {
+                var none = new Label("Nothing yet");
+                none.AddToClassList("log-time");
+                none.style.width = StyleKeyword.Auto;
+                none.style.paddingLeft = 10;
+                list.Add(none);
+            }
 
             // newest at the bottom, in view
-            Canvas.ForceUpdateCanvases();
-            if (scrollRect != null) scrollRect.verticalNormalizedPosition = 0f;
+            list.schedule.Execute(() => list.scrollOffset = new Vector2(0, float.MaxValue)).ExecuteLater(1);
         }
 
         public void OnClickCopyAll()

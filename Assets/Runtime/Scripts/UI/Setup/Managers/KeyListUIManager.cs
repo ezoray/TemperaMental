@@ -1,29 +1,17 @@
 using System.Collections.Generic;
 using TemperaMental.Input;
 using TemperaMental.Logs;
-using TMPro;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Setup
 {
-    // The Setup page's Keys: every key in three columns, grouped by job. Click a key and press the new one (Escape
-    // cancels; a key already used is refused, as with right-click on a button); right-click puts back its default;
-    // Reset all keys puts back all of them. Keys you've changed are cyan. The rows are made from templates at start.
+    // Setup, Keys: every key in three columns of groups. Click a key, then press the new one (Escape cancels);
+    // right-click puts it back; changed keys are amber. Rebinding from a button's right-click shows here too.
     public class KeyListUIManager : MonoBehaviour
     {
-        [Tooltip("The three columns, left to right; rows are placed from each one's top")]
-        [SerializeField] RectTransform[] columns = new RectTransform[3];
-
-        [SerializeField] TextMeshProUGUI headingTemplate;
-        [SerializeField] KeyListRow rowTemplate;
-
-        const float HeadingGap = 7f;
-        const float HeadingHeight = 14f;
-        const float RowHeight = 15f;
-        const float RowGap = 2f;
-
-        // (action map, action, what it's called in the list)
         readonly struct Item
         {
             public readonly string Map;
@@ -79,21 +67,25 @@ namespace TemperaMental.UI.Setup
             new Group(2, "Mute", I("Mute", "Blue", "Blue"), I("Mute", "Red", "Red"), I("Mute", "Yellow", "Yellow"), I("Mute", "Green", "Green"))
         };
 
-        readonly List<KeyListRow> rows = new List<KeyListRow>();
-        KeyListRow waitingRow;
+        sealed class Row
+        {
+            public InputAction Action;
+            public string DisplayName;
+            public Button Key;
+        }
+
+        readonly List<Row> rows = new List<Row>();
+        Row waitingRow;
         KeybindManager keybinds;
 
         private void Start()
         {
             keybinds = KeybindManager.Instance;
-
-            Build();
-            Refresh();
-
+            UiRoot.Bind("ResetAllKeys", OnClickResetAll, tip: "Every key back to its default");
+            UiRoot.Do(Build);
             keybinds.BindingsChanged += Refresh;
         }
 
-        // the Setup page's sections: key caps are sized when the list is shown
         public void ActionOnSectionChanged(int section)
         {
             if (keybinds != null) Refresh();
@@ -104,82 +96,79 @@ namespace TemperaMental.UI.Setup
             if (keybinds != null) keybinds.BindingsChanged -= Refresh;
         }
 
-        private void Build()
+        private void Build(VisualElement root)
         {
-            headingTemplate.gameObject.SetActive(false);
-            rowTemplate.gameObject.SetActive(false);
+            VisualElement container = root.Q("KeyColumns");
+            container.Clear();
 
-            var columnTops = new float[columns.Length];
+            var columns = new VisualElement[3];
+            for (int i = 0; i < columns.Length; i++)
+            {
+                columns[i] = new VisualElement();
+                columns[i].AddToClassList("key-column");
+                container.Add(columns[i]);
+            }
 
             foreach (Group group in Layout)
             {
-                RectTransform column = columns[group.Column];
-                float y = columnTops[group.Column];
-
-                if (y < 0f) y -= HeadingGap;
-
-                TextMeshProUGUI heading = Instantiate(headingTemplate, column);
-                heading.gameObject.SetActive(true);
-                heading.name = group.Heading + "Heading";
-                heading.text = group.Heading;
-                Place((RectTransform)heading.transform, y, HeadingHeight);
-                y -= HeadingHeight + RowGap;
+                var heading = new Label(group.Heading.ToUpperInvariant());
+                heading.AddToClassList("cap");
+                heading.AddToClassList("key-group");
+                columns[group.Column].Add(heading);
 
                 foreach (Item item in group.Items)
                 {
                     InputAction action = keybinds.Asset.FindAction($"{item.Map}/{item.Action}");
-
                     if (action == null)
                     {
                         Debug.LogWarning($"Key list: no action {item.Map}/{item.Action}");
                         continue;
                     }
 
-                    KeyListRow row = Instantiate(rowTemplate, column);
-                    row.gameObject.SetActive(true);
-                    row.name = $"{item.Map}{item.Action}Key";
-                    row.Init(action, item.Name, OnRowClicked, OnRowRightClicked);
-                    Place((RectTransform)row.transform, y, RowHeight);
-                    y -= RowHeight + RowGap;
-
+                    var row = new Row { Action = action, DisplayName = item.Name };
+                    var line = new VisualElement { name = $"{item.Map}{item.Action}Key" };
+                    line.AddToClassList("key-row");
+                    var name = new Label(item.Name);
+                    name.AddToClassList("key-name");
+                    row.Key = new Button { name = $"{item.Map}{item.Action}KeyButton" };
+                    row.Key.AddToClassList("key");
+                    row.Key.clicked += () => OnRowClicked(row);
+                    row.Key.RegisterCallback<PointerDownEvent>(evt =>
+                    {
+                        if (evt.button == 1) OnRowRightClicked(row);
+                    }, TrickleDown.TrickleDown);
+                    line.Add(name);
+                    line.Add(row.Key);
+                    columns[group.Column].Add(line);
                     rows.Add(row);
                 }
-
-                columnTops[group.Column] = y;
             }
-        }
 
-        // a full-width line at this distance from the column's top
-        private static void Place(RectTransform rect, float y, float height)
-        {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, y);
-            rect.sizeDelta = new Vector2(0f, height);
+            Refresh();
         }
 
         private void Refresh()
         {
-            foreach (KeyListRow row in rows)
+            foreach (Row row in rows)
             {
-                row.Show(ShortKeyName(keybinds.GetBindingDisplayString(row.Action)), KeybindManager.IsChanged(row.Action), row == waitingRow);
+                bool isWaiting = row == waitingRow;
+                row.Key.text = isWaiting ? "Press a key" : ShortKeyName(keybinds.GetBindingDisplayString(row.Action));
+                row.Key.EnableInClassList("key--waiting", isWaiting);
+                row.Key.EnableInClassList("key--changed", !isWaiting && KeybindManager.IsChanged(row.Action));
             }
         }
 
-        // short enough for the key cap
         private static string ShortKeyName(string key)
         {
-            return key.Replace("Control", "Ctrl").Replace("Backspace", "Bksp").Replace("Left Bracket", "[").Replace("Right Bracket", "]");
+            return key.Replace("Control", "Ctrl").Replace("Left Bracket", "[").Replace("Right Bracket", "]");
         }
 
-        private void OnRowClicked(KeyListRow row)
+        private void OnRowClicked(Row row)
         {
             if (keybinds.IsRebinding) return;
 
             waitingRow = row;
             Refresh();
-
             LogMan.LogTemp($"Press a key for {row.DisplayName}. Escape cancels");
 
             keybinds.StartRebind(row.Action,
@@ -205,7 +194,7 @@ namespace TemperaMental.UI.Setup
                 });
         }
 
-        private void OnRowRightClicked(KeyListRow row)
+        private void OnRowRightClicked(Row row)
         {
             if (keybinds.IsRebinding) return;
 

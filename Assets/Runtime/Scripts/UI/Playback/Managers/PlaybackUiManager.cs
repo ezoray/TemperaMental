@@ -1,87 +1,89 @@
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
 using TemperaMental.Logs;
-using TMPro;
+using TemperaMental.Midi.Core;
+using TemperaMental.Midi.Playbacks;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TemperaMental.UI.Playbacks
 {
+    // Transport (Play / Stop), tempo (the BPM value, − +, Tap), Click, Loop and Direction, wherever they're shown.
     public class PlaybackUIManager : MonoBehaviour
     {
-        [SerializeField] CanvasGroup transportCanvasGroup;
-        [SerializeField] Image playPauseButtonImage;
-        [SerializeField] Image loopButtonImage;
-        [SerializeField] Image reverseButtonImage;
-
-        [Header("Order: Play, Stop")]
-        [SerializeField] Button[] controlButtons;
-        [SerializeField] TextMeshProUGUI playText;
-
-        [SerializeField] Slider bpmSlider;
-
-        string play;
-        string pause;
-
-        Color defaultOffColor;
-        Color playOnColor;
-        Color pauseOnColor;
-        Color loopOnColor;
-        Color reverseOnColor;
-
         int minBpm;
-        int maxBpm;
-        
+        int maxBpm = 1000;
+        int bpm = 128;
+        bool isBpmLocked;
+        bool isLooped;
+        PlaybackDirection direction;
+
+        FrameSequenceEventController sequence;
+        MidiTempoEventController tempo;
+        MetronomeManager metronome;
 
         private void Awake()
         {
-            play = ConfigRegistry.UI.Play;
-            pause = ConfigRegistry.UI.Pause;
-
-            defaultOffColor = ConfigRegistry.UI.DefaultColor;
-            playOnColor = ConfigRegistry.UI.GreenColor;
-            pauseOnColor = ConfigRegistry.UI.OrangeColor;
-            loopOnColor = ConfigRegistry.UI.CyanColor;
-            reverseOnColor = ConfigRegistry.UI.PurpleColor;
-
             minBpm = ConfigRegistry.Midi.MinBpm;
-
-            bpmSlider.minValue = minBpm;
         }
 
-        // while following external clock the tempo comes from the clock source, so the BPM controls are locked
+        private void Start()
+        {
+            sequence = UiRoot.Find<FrameSequenceEventController>();
+            tempo = UiRoot.Find<MidiTempoEventController>();
+            metronome = UiRoot.Find<MetronomeManager>();
+
+            UiRoot.Bind("PlayPause", () => sequence.OnClickTogglePlayPause(), "Playback/PlayPause");
+            UiRoot.Bind("Stop", () => sequence.OnClickStop(), "Playback/Stop");
+            UiRoot.Bind("BpmMinus", OnClickDecrementBpm, "Playback/MinusBpm", true, "BPM down");
+            UiRoot.Bind("BpmPlus", OnClickIncrementBpm, "Playback/PlusBpm", true, "BPM up");
+            UiRoot.Bind("Tap", OnClickTap, "Playback/Tap", tip: "Tap the tempo");
+            UiRoot.Bind("Click", () => metronome.ToggleClick(), "Playback/Click", tip: "Click on each beat");
+
+            UiRoot.BindSeg("LoopSeg", index => { if ((index == 1) != isLooped) sequence.OnClickChangeLoopState(); });
+            UiRoot.BindKey("Playback/Loop", () => sequence.OnClickChangeLoopState(), "LoopSeg");
+
+            UiRoot.BindSeg("DirectionSeg", index =>
+            {
+                for (int i = 0; i < 3 && (int)direction != index; i++) sequence.OnClickToggleReverse();
+            });
+            UiRoot.BindKey("Playback/Reverse", () => sequence.OnClickToggleReverse(), "DirectionSeg");
+        }
+
         public void ActionOnClockModeChanged(ClockMode clockMode)
         {
-            bpmSlider.interactable = clockMode != ClockMode.Receive;
+            isBpmLocked = clockMode == ClockMode.Receive;
+            UiRoot.SetEnabled("BpmMinus", !isBpmLocked);
+            UiRoot.SetEnabled("BpmPlus", !isBpmLocked);
+            UiRoot.SetEnabled("Tap", !isBpmLocked);
         }
 
         public void OnClickIncrementBpm()
         {
-            if (!bpmSlider.interactable) return;
-
-            int newBpm = Mathf.RoundToInt(bpmSlider.value) + 1;
-
-            if (newBpm <= maxBpm)
-            {
-                bpmSlider.value = newBpm;
-            }
+            if (isBpmLocked || bpm + 1 > maxBpm) return;
+            tempo.ActionOnBpmValueChanged(bpm + 1);
         }
 
-        // Tap: the BPM from the last few taps; a pause of more than TapTimeout starts again
+        public void OnClickDecrementBpm()
+        {
+            if (isBpmLocked || bpm - 1 < minBpm) return;
+            tempo.ActionOnBpmValueChanged(bpm - 1);
+        }
+
+        // Tap: the average of the last few taps, reset after a pause
         const int MaxTaps = 5;
         const float TapTimeout = 2f;
         readonly System.Collections.Generic.List<float> taps = new System.Collections.Generic.List<float>();
 
         public void OnClickTap()
         {
-            if (!bpmSlider.interactable)
+            if (isBpmLocked)
             {
                 LogMan.LogTemp("BPM follows the clock source");
                 return;
             }
 
             float now = Time.realtimeSinceStartup;
-
             if (taps.Count > 0 && now - taps[taps.Count - 1] > TapTimeout) taps.Clear();
 
             taps.Add(now);
@@ -94,115 +96,75 @@ namespace TemperaMental.UI.Playbacks
             }
 
             float beat = (taps[taps.Count - 1] - taps[0]) / (taps.Count - 1);
-            int bpm = Mathf.Clamp(Mathf.RoundToInt(60f / beat), minBpm, maxBpm > 0 ? maxBpm : int.MaxValue);
+            int tapped = Mathf.Clamp(Mathf.RoundToInt(60f / beat), minBpm, maxBpm > 0 ? maxBpm : int.MaxValue);
 
-            bpmSlider.value = bpm;
-            LogMan.LogTemp($"Tap: {bpm} BPM");
+            tempo.ActionOnBpmValueChanged(tapped);
+            LogMan.LogTemp($"Tap: {tapped} BPM");
         }
 
-        public void OnClickDecrementBpm()
+        public void ActionOnMaxBpmChanged(int newMaxBpm)
         {
-            if (!bpmSlider.interactable) return;
-
-            int newBpm = Mathf.RoundToInt(bpmSlider.value) - 1;
-
-            if (newBpm >= minBpm)
-            {
-                bpmSlider.value = newBpm;
-            }
+            maxBpm = newMaxBpm;
         }
 
-        public void ActionOnMaxBpmChanged(int maxBpm)
-        {
-            this.maxBpm = maxBpm;
-
-            bpmSlider.maxValue = maxBpm;
-        }
-
-        [SerializeField] TextMeshProUGUI directionText;
-        [SerializeField] Image clickButtonImage;
-
-        // Click (the metronome) lit while on
         public void ActionOnClickChanged(bool isOn)
         {
-            if (clickButtonImage != null) clickButtonImage.color = isOn ? loopOnColor : defaultOffColor;
+            UiRoot.SetClass("Click", "btn--on", isOn);
         }
 
-        // the Direction button shows the direction under a dimmed caption
-        public void ActionOnDirectionChanged(PlaybackDirection direction)
+        public void ActionOnDirectionChanged(PlaybackDirection newDirection)
         {
-            if (directionText == null) return;
-
-            string name = direction switch
-            {
-                PlaybackDirection.Reverse => "Reverse",
-                PlaybackDirection.PingPong => "Ping-pong",
-                _ => "Forward"
-            };
-
-            directionText.text = $"<size=60%><alpha=#BB>DIRECTION</size>\n<alpha=#FF>{name}";
+            direction = newDirection;
+            UiRoot.SetSeg("DirectionSeg", (int)newDirection);
         }
 
-        public void ActionReverseStateChanged(bool isOn)
-        {
-            reverseButtonImage.color = isOn ? reverseOnColor : defaultOffColor;
-        }
+        // the old Reverse button's light; Direction shows it now
+        public void ActionReverseStateChanged(bool isOn) { }
 
         public void ActionLoopStateChanged(bool isOn)
         {
-            loopButtonImage.color = isOn ? loopOnColor : defaultOffColor;
+            isLooped = isOn;
+            UiRoot.SetSeg("LoopSeg", isOn ? 1 : 0);
         }
 
         public void ActionOnBpmChanged(int newBpm)
         {
-            if (Mathf.RoundToInt(bpmSlider.value) == newBpm) return;
-
-            bpmSlider.value = newBpm;
+            bpm = newBpm;
+            UiRoot.SetText("BpmValue", newBpm.ToString());
         }
 
         public void ActionOnPlaybackStateChanged(PlaybackState playbackState)
         {
-            switch (playbackState)
+            bool isPlaying = playbackState == PlaybackState.Playing;
+            UiRoot.SetText("PlayPause", isPlaying ? "Pause" : "Play");
+            UiRoot.SetClass("PlayPause", "btn--on", isPlaying || playbackState == PlaybackState.Paused);
+
+            PlaybackUIStates flags = playbackState switch
             {
-                case PlaybackState.Reset:
-                    playText.text = play;
-                    playPauseButtonImage.color = defaultOffColor;
-                    ApplyTransportState(PlaybackUIStates.Reset);
-                    break;
+                PlaybackState.Playing => PlaybackUIStates.Playing,
+                PlaybackState.Paused => PlaybackUIStates.Paused,
+                PlaybackState.Stopped => PlaybackUIStates.Stopped,
+                _ => PlaybackUIStates.Reset
+            };
 
-                case PlaybackState.Playing:
-                    playText.text = pause;
-                    playPauseButtonImage.color = playOnColor;
-                    ApplyTransportState(PlaybackUIStates.Playing);
-                    break;
-
-                case PlaybackState.Paused:
-                    playText.text = play;
-                    playPauseButtonImage.color = pauseOnColor;
-                    ApplyTransportState(PlaybackUIStates.Paused);
-                    break;
-
-                case PlaybackState.Stopped:
-                    playText.text = play;
-                    playPauseButtonImage.color = defaultOffColor;
-                    ApplyTransportState(PlaybackUIStates.Stopped);
-                    break;
-            }
+            isStopAllowed = (flags & PlaybackUIStates.Stop) != 0;
+            ApplyTransport();
         }
 
-        public void ActionOnPlaybackReadyStateChanged(bool isReady)
+        bool isReady;
+        bool isStopAllowed;
+
+        public void ActionOnPlaybackReadyStateChanged(bool ready)
         {
-            transportCanvasGroup.interactable = isReady;
+            isReady = ready;
+            ApplyTransport();
         }
 
-        private void ApplyTransportState(PlaybackUIStates playbackFlags)
+        private void ApplyTransport()
         {
-            for (int i = 0; i < controlButtons.Length; i++)
-            {
-                bool isEnabled = ((int)playbackFlags & (1 << i)) != 0;
-
-                controlButtons[i].interactable = isEnabled;
-            }
+            UiRoot.SetEnabled("PlayPause", isReady);
+            UiRoot.SetEnabled("Stop", isReady && isStopAllowed);
+            UiRoot.SetEnabled("Hold", isReady);
         }
     }
 }

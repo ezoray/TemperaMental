@@ -1,19 +1,63 @@
-using TMPro;
+using TemperaMental.Recording;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Recording
 {
-    // the Record page's Takes: which take is showing ("3/4") and what it was
+    // The Record page's takes: every take as a row (the one showing is lit); click one to show it, or step with
+    // ◀ ▶ (keys − and =).
     public class TakeUIManager : MonoBehaviour
     {
-        [SerializeField] TextMeshProUGUI takeValue;
-        [SerializeField] TextMeshProUGUI takeCaption;
+        TakeManager takeManager;
 
-        // shown: 0 before the first take, -1 none yet
+        private void Start()
+        {
+            takeManager = UiRoot.Find<TakeManager>();
+            var record = UiRoot.Find<RecordEventController>();
+
+            UiRoot.Bind("TakesEarlier", () => record.OnClickTake(-1), "Takes/Earlier", tip: "Earlier take");
+            UiRoot.Bind("TakesLater", () => record.OnClickTake(1), "Takes/Later", tip: "Later take");
+        }
+
         public void ActionOnTakesChanged(int shown, int count, string description)
         {
-            if (takeValue != null) takeValue.text = shown < 0 ? "-" : $"{shown}/{count}";
-            if (takeCaption != null) takeCaption.text = description;
+            UiRoot.ForEach("TakeList", element =>
+            {
+                if (!(element is ScrollView list)) return;
+                list.Clear();
+
+                if (takeManager == null || count == 0)
+                {
+                    list.Add(new Label("No takes yet. Each recording from the Tempera becomes a take you can go back to.") { name = "NoTakes" });
+                    list[0].AddToClassList("hint");
+                    return;
+                }
+
+                for (int number = takeManager.HasBefore ? 0 : 1; number <= count; number++)
+                {
+                    int take = number;
+                    var row = new VisualElement { name = $"Take{number}" };
+                    row.AddToClassList("take");
+                    row.EnableInClassList("take--shown", number == shown);
+
+                    var numberLabel = new Label(number.ToString());
+                    numberLabel.AddToClassList("take-number");
+                    row.Add(numberLabel);
+
+                    var text = new Label(number == 0 ? "Before recording" : $"Take {number}");
+                    text.AddToClassList("take-text");
+                    var detail = new Label(takeManager.DescriptionOf(number) ?? "");
+                    detail.AddToClassList("take-detail");
+                    var texts = new VisualElement { style = { flexGrow = 1 } };
+                    texts.Add(text);
+                    texts.Add(detail);
+                    row.Add(texts);
+
+                    row.RegisterCallback<ClickEvent>(_ => takeManager.ShowTake(take));
+                    list.Add(row);
+                }
+            });
         }
     }
 }

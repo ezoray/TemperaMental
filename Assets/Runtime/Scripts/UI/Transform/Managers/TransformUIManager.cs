@@ -1,252 +1,261 @@
 using System;
-using System.Collections.Generic;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
-using TemperaMental.UI.Core;
+using TemperaMental.Transforms;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Transforms
 {
+    // The Transform page: the type, the colours taking part, the rate, the direction pad, Random count and Reset, and
+    // Latch / Wrap in the page's row. A hint says what the selected transform will do.
     public class TransformUIManager : MonoBehaviour
     {
-        [Header("Order: Blue, Red, Yellow, Green")]
-        [SerializeField] DimmableButton[] emitterButtons;
+        static readonly string[] EmitterNames = { "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen" };
+        static readonly string[] EmitterKeys = { "TransformEmitter/Blue", "TransformEmitter/Red", "TransformEmitter/Yellow", "TransformEmitter/Green" };
+        static readonly string[] Colours = { "Blue", "Red", "Yellow", "Green" };
+        // Up, Down, Left, Right: the order of TransformDirections' bits and of the buttons' values
+        static readonly string[] DirectionNames = { "DirUp", "DirDown", "DirLeft", "DirRight" };
+        static readonly string[] DirectionKeys = { "Direction/Up", "Direction/Down", "Direction/Left", "Direction/Right" };
+        static readonly string[] TypeKeys = { "Transform/Shift", "Transform/Random", "Transform/Flip", "Transform/Rotate", "Transform/Swap" };
 
-        [Header("Order: Shift, Random, Flip, Rotate, Swap")]
-        [SerializeField] LightableButton[] transformButtons;
-
-        [SerializeField] Slider rateSlider;
-        [SerializeField] Slider randomSlider;
-
-        [Header("Order: Up, Down, Left, Right")]
-        [SerializeField] DimmableRepeatableButton[] directionButtons;
-
-        [SerializeField] Image latchButtonImage;
-        [SerializeField] Image wrapButtonImage;
-
-        Color defaultOffColor;
-        Color latchOnColor;
-        Color wrapOnColor;
-        Color directionOnColor;
-
-        List<Color> modeColor;
-
-        Dictionary<TransformType, TransformLitButtons> typeLitButtons;
-
-        int rateCount;
-        float[] transformRates;
-
+        // the rate as a number of beats (RatePairs' values), passed on to TransformEventController
         [SerializeField] UnityEvent<float> onTransformRateChanged;
 
+        TransformEventController transforms;
+
+        float[] transformRates;
+        string[] rateLabels;
+
+        TransformType type;
+        bool isLatched;
+        bool isWrapping;
+        int rate = 1;
+        TransformDirections currentDirections;
 
         private void Awake()
         {
-            typeLitButtons = new Dictionary<TransformType, TransformLitButtons>
-            {
-                { TransformType.Shift, TransformLitButtons.Shift },
-                { TransformType.Random, TransformLitButtons.Random },
-                { TransformType.Flip, TransformLitButtons.Flip },
-                { TransformType.Rotate, TransformLitButtons.Rotate },
-                { TransformType.Swap, TransformLitButtons.Swap }
-            };
-
-            defaultOffColor = ConfigRegistry.UI.DefaultColor;
-            latchOnColor = ConfigRegistry.UI.GreenColor;
-            wrapOnColor = ConfigRegistry.UI.YellowColor;
-            directionOnColor = ConfigRegistry.UI.CyanColor;
-
-            modeColor = new List<Color>
-            {
-                ConfigRegistry.UI.CyanColor,
-                ConfigRegistry.UI.OrangeColor
-        };
-
-            randomSlider.minValue = 0;
-            randomSlider.maxValue = ConfigRegistry.Grid.MaxEmitters;
-            randomSlider.SetValueWithoutNotify(0);
-
-            transformRates = new float[ConfigRegistry.Transform.RatePairs.Count];
-            rateCount = transformRates.Length;
-
-            for (int i = 0; i < ConfigRegistry.Transform.RatePairs.Count; i++)
+            int count = ConfigRegistry.Transform.RatePairs.Count;
+            transformRates = new float[count];
+            rateLabels = new string[count];
+            for (int i = 0; i < count; i++)
             {
                 transformRates[i] = ConfigRegistry.Transform.RatePairs[i].Value;
+                rateLabels[i] = ConfigRegistry.Transform.RatePairs[i].Label;
+            }
+        }
+
+        private void Start()
+        {
+            transforms = UiRoot.Find<TransformEventController>();
+
+            UiRoot.BindSeg("TransformTypeSeg", index => transforms.OnClickSetTransformType(index));
+            for (int i = 0; i < TypeKeys.Length; i++)
+            {
+                int index = i;
+                UiRoot.BindKey(TypeKeys[i], () => transforms.OnClickSetTransformType(index), "TransformTypeSeg");
             }
 
-            rateSlider.minValue = 0;
-            rateSlider.maxValue = rateCount - 1;
-            rateSlider.SetValueWithoutNotify(rateCount - 1);
+            for (int i = 0; i < EmitterNames.Length; i++)
+            {
+                int emitterId = i;
+                UiRoot.Bind(EmitterNames[i], () => transforms.OnClickSelectEmitter(emitterId), EmitterKeys[i], tip: $"{Colours[i]} takes part");
+            }
+
+            for (int i = 0; i < DirectionNames.Length; i++)
+            {
+                int direction = i;
+                UiRoot.Bind(DirectionNames[i], () => transforms.OnClickDirection(direction), DirectionKeys[i], true);
+            }
+
+            UiRoot.Bind("Latch", () => transforms.OnClickToggleLatching(), "Transform/Latch", tip: "Latch: repeat at the rate");
+            UiRoot.Bind("Wrap", () => transforms.OnClickToggleWrapping(), "Transform/Wrap", tip: "Wrap around the edges (Shift)");
+            UiRoot.Bind("TransformReset", () => transforms.OnReset(), "Transform/Reset", tip: "Reset every transform");
+
+            UiRoot.BindSeg("RateSeg", index =>
+            {
+                if (index < 0 || index >= transformRates.Length) return;
+                onTransformRateChanged?.Invoke(transformRates[index]);
+            });
+
+            UiRoot.ForEach("RandomCount", element =>
+            {
+                if (!(element is SliderInt slider)) return;
+                slider.highValue = ConfigRegistry.Grid.MaxEmitters;
+                slider.RegisterValueChangedCallback(evt =>
+                {
+                    UiRoot.SetText("RandomCountValue", evt.newValue.ToString());
+                    transforms.ActionOnRandomValueChanged(evt.newValue);
+                });
+            });
+
+            ShowRate(rate);
+            ShowHint();
+        }
+
+        // the old rate slider's path, kept for the scene's listener
+        public void ActionOnRateSliderChanged(float sliderValue)
+        {
+            int index = Mathf.Clamp((int)sliderValue, 0, transformRates.Length - 1);
+            onTransformRateChanged?.Invoke(transformRates[index]);
         }
 
         public void ActionOnTransformsReset(TransformActiveEmitters activeEmitters)
         {
-            wrapButtonImage.color = defaultOffColor;
-            SetDirectionColorByLatchState(false);
-
+            isWrapping = false;
+            ShowRow();
+            SetDirectionsLit(TransformDirections.None, false);
             SetActiveEmitters(activeEmitters);
-
-            rateSlider.SetValueWithoutNotify(rateCount - 1);
+            ShowRate(1);
+            ShowHint();
         }
 
-        public void ActionOnDirectionLatchStateChanged(TransformDirections direction, bool isLatched)
+        public void ActionOnDirectionLatchStateChanged(TransformDirections direction, bool latched)
         {
-            int directionIndex = 0;
-
-            for (int i = 0; i < directionButtons.Length; i++)
+            for (int i = 0; i < DirectionNames.Length; i++)
             {
-                if (direction == (TransformDirections)(1 << i))
-                {
-                    directionIndex = i;
-                    break;
-                }
+                if (direction == (TransformDirections)(1 << i)) UiRoot.SetClass(DirectionNames[i], "btn--on", latched);
             }
 
-            directionButtons[directionIndex].image.color = isLatched ? directionOnColor : defaultOffColor;
+            currentDirections = latched ? currentDirections | direction : currentDirections & ~direction;
+            ShowHint();
         }
 
         public void ActionOnLatchStateChanged(bool isOn)
         {
-            SetDirectionColorByLatchState(isOn);
+            isLatched = isOn;
+            ShowRow();
+            for (int i = 0; i < DirectionNames.Length; i++)
+            {
+                UiRoot.SetRepeatSuppressed(DirectionNames[i], isOn);
+                if (!isOn) UiRoot.SetClass(DirectionNames[i], "btn--on", false);
+            }
+            ShowHint();
         }
 
         public void ActionWrapStateChanged(bool isOn)
         {
-            wrapButtonImage.color = isOn ? wrapOnColor : defaultOffColor;
+            isWrapping = isOn;
+            ShowRow();
         }
 
-        public void ActionOnRateSliderChanged(float sliderValue)
-        {
-            float multiplier = transformRates[(int)sliderValue];
-            onTransformRateChanged?.Invoke(multiplier);
-        }
+        public void ActionOnRemoveEmitter(EmitterDetail emitterDetail) => ShowRandomCount(emitterDetail.EmitterCount);
 
-        public void ActionOnRemoveEmitter(EmitterDetail emitterDetail)
-        {
-            randomSlider.SetValueWithoutNotify(emitterDetail.EmitterCount);
-        }
+        public void ActionOnAddEmitter(EmitterDetail emitterDetail) => ShowRandomCount(emitterDetail.EmitterCount);
 
-        public void ActionOnAddEmitter(EmitterDetail emitterDetail)
-        {
-            randomSlider.SetValueWithoutNotify(emitterDetail.EmitterCount);
-        }
-
-        public void ActionOnFrameChanged(FrameDetail frameDetail)
-        {
-            randomSlider.SetValueWithoutNotify(frameDetail.EmitterCount);
-        }
+        public void ActionOnFrameChanged(FrameDetail frameDetail) => ShowRandomCount(frameDetail.EmitterCount);
 
         public void ActionOnEmitterSelected(int emitterId, TransformDetail transformDetail)
         {
-            if (transformDetail.TransformMode == TransformMode.Simple)
-            {
-                SetActiveEmitters(transformDetail.ActiveEmitters);
-            }
-            else
-            {
-                SetSingleEmitter(emitterId);                
-            }
+            if (transformDetail.TransformMode == TransformMode.Simple) SetActiveEmitters(transformDetail.ActiveEmitters);
+            else SetSingleEmitter(emitterId);
 
-            for (int i = 0; i < directionButtons.Length; i++)
-            {
-                bool inLatchableMask = ((int)transformDetail.LatchableDirections & (1 << i)) != 0;
-                bool isLatched = transformDetail.IsLatched && inLatchableMask;
-                directionButtons[i].SetNoRepeat(isLatched);
-
-                bool isLit = isLatched && ((int)transformDetail.CurrentDirections & (1 << i)) != 0;
-                directionButtons[i].image.color = isLit ? directionOnColor : defaultOffColor;
-            }
-
-            int index = Array.IndexOf(transformRates, transformDetail.Rate);
-            rateSlider.SetValueWithoutNotify(index);
+            ShowDirections(transformDetail);
+            ShowRate(transformDetail.Rate);
         }
 
         public void ActionOnTransformEmitterToggled(int emitterId, bool isActive)
         {
-            emitterButtons[emitterId].SetDimmed(!isActive);
+            if (emitterId >= 0 && emitterId < EmitterNames.Length) UiRoot.SetClass(EmitterNames[emitterId], "emitter--dim", !isActive);
         }
 
         public void ActionOnTransformChanged(TransformType transformType, TransformDetail transformDetail)
         {
-            SetActiveEmitters(transformDetail.ActiveEmitters);
+            type = transformType;
+            isLatched = transformDetail.IsLatched;
 
-            if (typeLitButtons.TryGetValue(transformType, out var litButtons))
+            SetActiveEmitters(transformDetail.ActiveEmitters);
+            UiRoot.SetSeg("TransformTypeSeg", (int)transformType);
+
+            for (int i = 0; i < DirectionNames.Length; i++)
             {
-                SetModeLitState(litButtons, transformDetail.TransformMode);
+                UiRoot.SetEnabled(DirectionNames[i], ((int)transformDetail.AllowedDirections & (1 << i)) != 0);
             }
 
-            SetDirectionsInteractable(transformDetail.AllowedDirections);
+            ShowRow();
+            ShowDirections(transformDetail);
+            ShowRate(transformDetail.Rate);
+            ShowHint();
+        }
 
-            latchButtonImage.color = transformDetail.IsLatched ? latchOnColor : defaultOffColor;
-
-            for (int i = 0; i < directionButtons.Length; i++)
+        private void ShowDirections(TransformDetail transformDetail)
+        {
+            currentDirections = TransformDirections.None;
+            for (int i = 0; i < DirectionNames.Length; i++)
             {
                 bool inLatchableMask = ((int)transformDetail.LatchableDirections & (1 << i)) != 0;
-                bool isLatched = transformDetail.IsLatched && inLatchableMask;
-                directionButtons[i].SetNoRepeat(isLatched);
+                bool latched = transformDetail.IsLatched && inLatchableMask;
+                UiRoot.SetRepeatSuppressed(DirectionNames[i], latched);
 
-                bool isLit = isLatched && ((int)transformDetail.CurrentDirections & (1 << i)) != 0;
-                directionButtons[i].image.color = isLit ? directionOnColor : defaultOffColor;
-            }
-
-            int index = Array.IndexOf(transformRates, transformDetail.Rate);
-            rateSlider.SetValueWithoutNotify(index);
-        }
-
-
-        private void SetDirectionColorByLatchState(bool isOn)
-        {
-            latchButtonImage.color = isOn ? latchOnColor : defaultOffColor;
-
-            foreach (var directionButton in directionButtons)
-            {
-                directionButton.SetNoRepeat(isOn);
-
-                if (!isOn)
-                {
-                    directionButton.image.color = defaultOffColor;
-                }
+                bool isLit = latched && ((int)transformDetail.CurrentDirections & (1 << i)) != 0;
+                UiRoot.SetClass(DirectionNames[i], "btn--on", isLit);
+                if (isLit) currentDirections |= (TransformDirections)(1 << i);
             }
         }
 
-        private void SetDirectionsInteractable(TransformDirections directions)
+        private void SetDirectionsLit(TransformDirections directions, bool latched)
         {
-            for (int i = 0; i < directionButtons.Length; i++)
+            currentDirections = directions;
+            for (int i = 0; i < DirectionNames.Length; i++)
             {
-                bool isEnabled = ((int)directions & (1 << i)) != 0;
-
-                directionButtons[i].interactable = isEnabled;
+                UiRoot.SetRepeatSuppressed(DirectionNames[i], latched);
+                UiRoot.SetClass(DirectionNames[i], "btn--on", ((int)directions & (1 << i)) != 0);
             }
         }
 
-        private void SetModeLitState(TransformLitButtons litButtons, TransformMode transformMode)
+        private void ShowRow()
         {
-            for (int i = 0; i < transformButtons.Length; i++)
-            {
-                bool isLit = ((int)litButtons & (1 << i)) != 0;
+            UiRoot.SetText("LatchValue", isLatched ? "On" : "Off");
+            UiRoot.SetClass("Latch", "row-btn--on", isLatched);
+            UiRoot.SetText("WrapValue", isWrapping ? "On" : "Off");
+            UiRoot.SetClass("Wrap", "row-btn--on", isWrapping);
+        }
 
-                Color buttonColor = isLit ? modeColor[(int)transformMode] : defaultOffColor;
+        private void ShowRate(int newRate)
+        {
+            rate = newRate;
+            UiRoot.SetSeg("RateSeg", Array.IndexOf(transformRates, (float)newRate));
+        }
 
-                transformButtons[i].SetLitByColor(buttonColor);
-            }
+        private void ShowRandomCount(int count)
+        {
+            UiRoot.ForEach("RandomCount", element => { if (element is SliderInt slider) slider.SetValueWithoutNotify(count); });
+            UiRoot.SetText("RandomCountValue", count.ToString());
+        }
+
+        private void ShowHint()
+        {
+            string every = rate <= 1 ? "beat" : $"{rate} beats";
+            string hint = !isLatched
+                ? $"Press a direction to {type} once. Latch makes it repeat at the rate while stopped."
+                : currentDirections == TransformDirections.None
+                    ? $"{type} is latched: press directions to choose what repeats."
+                    : $"{type} is latched: {Describe(currentDirections)} every {every} while stopped. Rec results adds each result as a new frame.";
+            UiRoot.SetText("TransformHint", hint);
+        }
+
+        private static string Describe(TransformDirections directions)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if ((directions & TransformDirections.Up) != 0) parts.Add("up");
+            if ((directions & TransformDirections.Down) != 0) parts.Add("down");
+            if ((directions & TransformDirections.Left) != 0) parts.Add("left");
+            if ((directions & TransformDirections.Right) != 0) parts.Add("right");
+            return string.Join(" and ", parts);
         }
 
         private void SetSingleEmitter(int emitterId)
         {
-            for (int i = 0; i < emitterButtons.Length; i++)
-            {
-                emitterButtons[i].SetDimmed(i != emitterId);
-            }
+            for (int i = 0; i < EmitterNames.Length; i++) UiRoot.SetClass(EmitterNames[i], "emitter--dim", i != emitterId);
         }
 
         private void SetActiveEmitters(TransformActiveEmitters activeEmitters)
         {
-            for (int i = 0; i < emitterButtons.Length; i++)
+            for (int i = 0; i < EmitterNames.Length; i++)
             {
-                bool isActive = ((int)activeEmitters & (1 << i)) != 0;
-
-                emitterButtons[i].SetDimmed(!isActive);
+                UiRoot.SetClass(EmitterNames[i], "emitter--dim", ((int)activeEmitters & (1 << i)) == 0);
             }
         }
     }

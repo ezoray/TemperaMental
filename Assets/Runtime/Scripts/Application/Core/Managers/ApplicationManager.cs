@@ -2,7 +2,7 @@ using TemperaMental.Applications.Config;
 using TemperaMental.Input;
 using TemperaMental.Input.Mouse;
 using TemperaMental.Utils;
-using TMPro;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 
 namespace TemperaMental.Applications.Core
@@ -10,7 +10,6 @@ namespace TemperaMental.Applications.Core
     public class ApplicationManager : MonoBehaviour
     {
         [SerializeField] MouseManager mouseManager;
-        [SerializeField] TextMeshProUGUI versionText;
 
         TemperaMentalInputActions inputActions;
 
@@ -28,8 +27,7 @@ namespace TemperaMental.Applications.Core
         {
             QualitySettings.vSyncCount = 0;
 
-
-            versionText.text = "v" + Application.version;
+            UiRoot.SetText("Version", "v" + Application.version);
         }
 
         private void OnDestroy()

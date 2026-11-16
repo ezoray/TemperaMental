@@ -1,0 +1,757 @@
+/* TemperaMental 2.0, "Studio": dark charcoal panels, one amber accent for anything that's on.
+   The grid keeps the app's own cell sprite and colours (set from GridConfig in code). */
+
+:root {
+    --bg: #18191B;
+    --header: #1F2023;
+    --panel: #232427;
+    --inset: #1B1C1F;
+    --line: #34363B;
+    --text: #ECECED;
+    --muted: #A0A3A8;
+    --faint: #6F7277;
+    --btn: #2F3135;
+    --btn-hover: #383A3F;
+    --btn-line: #3D4045;
+    --on: #F0A330;
+    --on-hover: #F5B24D;
+    --on-text: #1C1405;
+    --rec: #E5484D;
+    --rec-dark: #3A1D1F;
+    --grid-bg: #1C1D20;
+    --radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.app {
+    flex-grow: 1;
+    background-color: var(--bg);
+}
+
+/* ---------- header ---------- */
+.header {
+    height: 56px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 12px;
+    background-color: var(--header);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+    flex-shrink: 0;
+}
+.title { font-size: 18px; -unity-font-style: bold; margin-right: 12px; }
+.version { font-size: 11px; color: var(--muted); margin-right: 14px; margin-top: 4px; }
+.spacer { flex-grow: 1; }
+.tabs { flex-direction: row; height: 100%; }
+.tab {
+    height: 100%;
+    margin: 0;
+    padding-left: 14px;
+    padding-right: 14px;
+    border-width: 0;
+    border-bottom-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--muted);
+    font-size: 14px;
+}
+.tab:hover { color: var(--text); background-color: rgba(255, 255, 255, 0.03); }
+.tab--on { color: var(--text); border-bottom-color: var(--on); -unity-font-style: bold; }
+.device-label { color: var(--muted); font-size: 12px; -unity-font-style: bold; margin-left: 10px; margin-right: 6px; }
+.device { width: 210px; margin: 0; font-size: 12px; }
+
+/* ---------- body ---------- */
+.body { flex-grow: 1; flex-direction: row; padding: 6px; }
+.left { flex-direction: column; margin-right: 6px; flex-shrink: 0; }
+.right { flex-grow: 1; flex-direction: column; min-width: 560px; }
+
+.panel {
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--line);
+    border-radius: 8px;
+}
+
+/* ---------- grid ---------- */
+.grid-panel { background-color: var(--grid-bg); padding: 16px; flex-grow: 1; }
+.draw-colours { flex-direction: row; height: 72px; flex-shrink: 0; margin-bottom: 6px; }
+.draw-slot { flex-grow: 1; flex-basis: 0; align-items: center; justify-content: center; }
+.emitter {
+    width: 66px;
+    height: 52px;
+    border-radius: 26px;
+    border-width: 0;
+    margin: 0;
+    padding: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.emitter--selected {
+    border-width: 3px;
+    border-color: #FFFFFF;
+}
+.emitter--small { width: 46px; height: 36px; border-radius: 18px; }
+.emitter--tiny { width: 22px; height: 17px; border-radius: 8px; }
+.emitter--dim { opacity: 0.3; }
+.mute-strike {
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: 45%;
+    height: 3px;
+    background-color: #FFFFFF;
+    rotate: -30deg;
+    display: none;
+}
+.emitter--muted { opacity: 0.45; }
+.emitter--muted > .mute-strike { display: flex; }
+.grid { flex-direction: row; flex-wrap: wrap; align-self: center; }
+.cell { -unity-background-scale-mode: stretch-to-fill; }
+
+/* frame bar under the grid */
+.frame-bar { margin-top: 6px; padding: 10px 12px; flex-shrink: 0; }
+.bar-row { flex-direction: row; align-items: center; }
+.frame-bar > .bar-row { margin-top: 8px; }
+.frame-bar > .bar-row:first-child { margin-top: 0; }
+
+/* ---------- buttons ---------- */
+.btn, .tab, .seg-opt, .row-btn {
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.btn {
+    height: 32px;
+    margin: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+    background-color: var(--btn);
+    border-width: 1px;
+    border-color: var(--btn-line);
+    border-radius: var(--radius);
+    color: var(--text);
+    -unity-font-style: bold;
+    font-size: 13px;
+    flex-shrink: 1;
+}
+.btn:hover { background-color: var(--btn-hover); }
+.btn:active { background-color: var(--inset); }
+.btn:disabled { opacity: 0.4; }
+.btn--on { background-color: var(--on); border-color: var(--on); color: var(--on-text); }
+.btn--on:hover { background-color: var(--on-hover); }
+.btn--rec { background-color: var(--rec); border-color: var(--rec); color: #FFFFFF; }
+.btn--danger { color: #FF8A8D; }
+.btn--small { height: 30px; font-size: 12px; }
+.btn--square { width: 36px; padding: 0; font-size: 16px; }
+.btn--big { height: 40px; font-size: 14px; }
+.grow { flex-grow: 1; flex-basis: 0; }
+.gap > * { margin-right: 8px; }
+.gap > *:last-child { margin-right: 0; }
+.gap6 > * { margin-right: 6px; }
+.gap6 > *:last-child { margin-right: 0; }
+
+/* the row under the readouts: caption + value buttons */
+.row-panel { height: 52px; padding: 9px 10px; flex-direction: row; flex-shrink: 0; margin-top: 6px; }
+.row { flex-grow: 1; flex-direction: row; display: none; }
+.row--shown { display: flex; }
+.row-btn {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 34px;
+    margin: 0 4px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--btn);
+    border-width: 1px;
+    border-color: var(--btn-line);
+    border-radius: var(--radius);
+    padding: 0 8px;
+}
+.row-btn:hover { background-color: var(--btn-hover); }
+.row-btn:disabled { opacity: 0.4; }
+.row-btn--on { background-color: var(--on); border-color: var(--on); }
+.row-btn--on > .row-cap, .row-btn--on > .row-value { color: var(--on-text); }
+.row-btn--rec { background-color: var(--rec); border-color: var(--rec); }
+.row-btn--rec > .row-cap, .row-btn--rec > .row-value { color: #FFFFFF; }
+.row-cap { font-size: 10px; color: var(--muted); margin-right: 6px; -unity-text-align: middle-left; padding: 0; }
+.row-value { font-size: 13px; -unity-font-style: bold; color: var(--text); -unity-text-align: middle-left; padding: 0; overflow: hidden; }
+.row-text { color: var(--muted); -unity-text-align: middle-left; padding-left: 6px; white-space: normal; }
+
+/* segmented control */
+.seg {
+    flex-direction: row;
+    height: 32px;
+    padding: 2px;
+    background-color: var(--inset);
+    border-width: 1px;
+    border-color: var(--btn-line);
+    border-radius: var(--radius);
+}
+.seg-opt {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0;
+    padding: 0 6px;
+    border-width: 0;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--text);
+    -unity-font-style: bold;
+    font-size: 13px;
+}
+.seg-opt:hover { background-color: var(--btn-hover); }
+.seg-opt--on, .seg-opt--on:hover { background-color: var(--on); color: var(--on-text); }
+.seg:disabled { opacity: 0.4; }
+.seg--small { height: 30px; }
+.seg--small > .seg-opt { font-size: 12px; padding: 0 3px; }
+
+/* ---------- readouts ---------- */
+.readouts { padding: 12px 10px 10px 10px; flex-shrink: 0; }
+.readout-row { flex-direction: row; }
+.readout { flex-grow: 1; flex-basis: 0; padding-left: 16px; padding-right: 8px; overflow: hidden; }
+.readout { border-left-width: 1px; border-left-color: var(--line); }
+.readout:first-child { border-left-width: 0; }
+.readout-label { font-size: 11px; color: var(--muted); -unity-font-style: bold; letter-spacing: 1px; padding: 0; }
+.readout-value { font-size: 24px; -unity-font-style: bold; margin-top: 2px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-bar {
+    flex-direction: row;
+    align-items: center;
+    height: 32px;
+    margin-top: 12px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    background-color: var(--inset);
+}
+.beat-light { width: 8px; height: 8px; border-radius: 4px; background-color: #4A3A1E; margin-right: 10px; }
+.beat-light--beat { background-color: var(--on); }
+.beat-light--accent { background-color: #FFE2B0; }
+.status { font-size: 12px; color: var(--muted); margin-right: 14px; padding: 0; white-space: nowrap; }
+.message { flex-grow: 1; -unity-text-align: middle-right; -unity-font-style: bold; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- pages ---------- */
+.page-panel { flex-grow: 1; margin-top: 6px; padding: 18px 20px; overflow: hidden; }
+.page { flex-grow: 1; display: none; }
+.page--shown { display: flex; }
+.cols { flex-direction: row; flex-grow: 1; }
+.col { flex-direction: column; }
+.col { margin-left: 28px; }
+.col:first-child { margin-left: 0; }
+.cap {
+    font-size: 11px;
+    color: var(--muted);
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    padding: 0;
+    margin-bottom: 8px;
+}
+.cap--spaced { margin-top: 16px; }
+.field { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.field-label { width: 104px; color: var(--muted); padding: 0; }
+.field > .seg, .field > .btn, .field > .row-btn { flex-grow: 1; }
+.stack > * { margin-bottom: 8px; }
+.stack > *:last-child { margin-bottom: 0; }
+.valbox {
+    height: 32px;
+    -unity-text-align: middle-center;
+    background-color: var(--inset);
+    border-width: 1px;
+    border-color: var(--btn-line);
+    border-radius: var(--radius);
+    -unity-font-style: bold;
+    font-size: 15px;
+    padding: 0 6px;
+}
+.valbox--big { height: 56px; font-size: 28px; }
+.hint {
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background-color: var(--inset);
+    border-width: 1px;
+    border-color: var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    white-space: normal;
+}
+.grid3 { flex-direction: row; flex-wrap: wrap; }
+.grid3 > * { width: 31%; margin-right: 2%; margin-bottom: 8px; }
+.grid2 { flex-direction: row; flex-wrap: wrap; justify-content: space-around; }
+.grid2 > * { margin-bottom: 12px; }
+.pad { flex-direction: column; align-self: center; }
+.pad-row { flex-direction: row; margin-bottom: 8px; }
+.pad-btn { width: 86px; height: 40px; }
+.pad-gap { width: 86px; height: 40px; }
+.pad-row > * { margin-right: 8px; }
+.pad-row > *:last-child { margin-right: 0; }
+.mute-grid { align-items: center; }
+.mute-row { flex-direction: row; margin-bottom: 12px; }
+.mute-row > * { margin: 0 8px; }
+.check { flex-direction: row; margin-bottom: 4px; }
+.check-mark { width: 16px; -unity-font-style: bold; color: #4CC38A; padding: 0; }
+.check-mark--missing { color: var(--on); }
+.check-text { padding: 0; }
+
+/* Record */
+.record-big {
+    height: 64px;
+    border-width: 2px;
+    border-color: var(--btn-line);
+    border-radius: var(--radius);
+    background-color: var(--btn);
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: var(--text);
+    margin: 0 0 8px 0;
+}
+.record-big--armed { border-color: var(--rec); background-color: var(--rec-dark); color: #FFD9D8; }
+.record-big--flash { background-color: #5A2427; }
+.record-big--recording { border-color: var(--rec); background-color: var(--rec); color: #FFFFFF; }
+.take {
+    flex-direction: row;
+    align-items: center;
+    height: 42px;
+    padding: 0 12px;
+    margin-bottom: 6px;
+    border-radius: var(--radius);
+    border-width: 1px;
+    border-color: var(--line);
+    background-color: var(--inset);
+}
+.take:hover { border-color: var(--btn-line); background-color: var(--btn); }
+.take--shown { border-color: var(--on); background-color: #3A2E19; }
+.take-number { width: 28px; font-size: 14px; -unity-font-style: bold; color: var(--muted); padding: 0; }
+.take--shown > .take-number { color: var(--on); }
+.take-text { flex-grow: 1; -unity-font-style: bold; padding: 0; }
+.take-detail { color: var(--muted); font-size: 11px; padding: 0; -unity-font-style: normal; }
+
+/* Sound */
+.sound-head { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.sound-title { font-size: 17px; -unity-font-style: bold; margin-right: 16px; padding: 0; }
+.sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 12px; white-space: normal; padding: 0; margin-right: 16px; }
+.sound-section { display: none; flex-grow: 1; }
+.sound-section--shown { display: flex; }
+.sound-row { flex-direction: row; align-items: center; height: 25px; }
+.sound-name { width: 120px; padding: 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.sound-cell { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; margin-left: 18px; }
+.sound-cell--unset { opacity: 0.45; }
+.sound-cell--unset #unity-dragger { display: none; }
+.sound-cell--unset .unity-base-slider__fill { display: none; }
+.sound-value { width: 34px; -unity-text-align: middle-center; font-size: 11px; -unity-font-style: bold; padding: 1px 0; border-radius: 3px; margin-left: 6px; }
+.sound-value--this { background-color: var(--on); color: var(--on-text); }
+.sound-head-cell { flex-grow: 1; flex-basis: 0; align-items: center; margin-left: 18px; }
+.arm { width: 46px; height: 24px; font-size: 11px; padding: 0; margin-left: 10px; }
+.arm--on { background-color: var(--rec); border-color: var(--rec); color: #FFFFFF; }
+
+/* sliders */
+.slider { flex-grow: 1; margin: 0; padding: 0; min-width: 40px; }
+.slider .unity-base-slider__drag-container { height: 16px; }
+.slider #unity-tracker {
+    height: 4px;
+    margin-top: -2px;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: #3A3C41;
+}
+.slider #unity-dragger {
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 7px;
+    border-width: 2px;
+    border-color: var(--panel);
+    background-color: var(--text);
+}
+.slider #unity-dragger-border { display: none; }
+.slider .unity-base-slider__fill { background-color: var(--on); height: 4px; margin-top: -2px; border-radius: 2px; }
+
+/* Setup */
+.setup-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.setup-row { flex-direction: row; align-items: center; padding: 12px 0; border-bottom-width: 1px; border-bottom-color: var(--line); }
+.setup-name { width: 180px; -unity-font-style: bold; font-size: 14px; padding: 0; }
+.setup-control { width: 300px; flex-direction: row; align-items: center; }
+.setup-note { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 12px; white-space: normal; padding: 0; margin-left: 20px; }
+.key-columns { flex-direction: row; flex-grow: 1; }
+.key-column { flex-grow: 1; flex-basis: 0; margin-right: 28px; }
+.key-column:last-child { margin-right: 0; }
+.key-group { margin-top: 10px; margin-bottom: 4px; }
+.key-row { flex-direction: row; align-items: center; justify-content: space-between; height: 24px; border-bottom-width: 1px; border-bottom-color: var(--line); }
+.key-name { padding: 0; font-size: 12px; }
+.key {
+    min-width: 54px;
+    height: 20px;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: var(--btn-line);
+    background-color: var(--btn);
+    color: var(--text);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+.key--changed { border-color: var(--on); background-color: #3A2E19; color: var(--on); }
+.key--waiting { border-color: var(--on); background-color: var(--on); color: var(--on-text); }
+.log-list { flex-grow: 1; background-color: var(--inset); border-radius: var(--radius); border-width: 1px; border-color: var(--line); margin-top: 8px; }
+.log-entry { flex-direction: row; padding: 2px 10px; }
+.log-time { width: 70px; color: var(--faint); padding: 0; font-size: 12px; }
+.log-text { flex-grow: 1; flex-shrink: 1; white-space: normal; padding: 0; font-size: 12px; }
+.log-text--warning { color: #F2C86C; }
+.log-text--error { color: #FF8A7A; }
+
+/* transport */
+.transport { height: 62px; margin-top: 6px; padding: 10px 12px; flex-direction: row; flex-shrink: 0; }
+.transport > .btn { flex-grow: 1; flex-basis: 0; height: 40px; font-size: 14px; margin-right: 8px; }
+.transport > .btn:last-child { margin-right: 0; }
+
+/* tooltip */
+.tooltip {
+    position: absolute;
+    padding: 6px 9px;
+    border-radius: 5px;
+    background-color: #0F1012;
+    border-width: 1px;
+    border-color: var(--line);
+    font-size: 12px;
+    color: var(--text);
+    display: none;
+}
+.tooltip--shown { display: flex; }
+
+/* dropdowns */
+.unity-base-popup-field__input {
+    background-color: var(--btn);
+    border-color: var(--btn-line);
+    border-radius: var(--radius);
+    color: var(--text);
+    height: 30px;
+    padding-left: 10px;
+}
+.unity-base-popup-field__text { color: var(--text); }
+.unity-base-popup-field__arrow { -unity-background-image-tint-color: var(--muted); }
+.unity-base-dropdown__container-outer { background-color: var(--panel); border-color: var(--line); }
+.unity-base-dropdown__item { color: var(--text); height: 26px; }
+.unity-base-dropdown__item:hover:enabled { background-color: var(--btn-hover); }
+.unity-base-dropdown__label { color: var(--text); }
+
+
+/* ---------- depth (2.0): lit from above, like the original. Raised: a face shading down and a bright top edge, a
+   dark bottom edge. Recessed: an inner shadow along the top and left, a dark top edge and a light bottom edge. ---------- */
+:root {
+    --edge-light: #5A5D63;
+    --edge-mid: #2A2C30;
+    --edge-dark: #0E0F11;
+    --face: #45484E;
+    --face-hover: #50535A;
+    --face-down: #34373B;
+    --on-edge-light: #FFD48C;
+    --on-edge-dark: #7A4E0C;
+}
+
+.panel {
+    background-color: #26272A;
+    overflow: hidden;
+    border-top-color: #3E4045;
+    border-left-color: #303237;
+    border-right-color: #17181A;
+    border-bottom-color: #0C0D0E;
+    border-bottom-width: 2px;
+}
+
+.header {
+    background-color: #232427;
+    border-bottom-color: #0C0D0E;
+    border-bottom-width: 2px;
+}
+
+/* raised controls */
+.btn, .row-btn, .seg-opt--on, .key {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-background-image-tint-color: var(--face);
+    border-top-color: var(--edge-light);
+    border-left-color: var(--edge-mid);
+    border-right-color: var(--edge-mid);
+    border-bottom-color: var(--edge-dark);
+    border-top-width: 1px;
+    border-bottom-width: 2px;
+}
+.btn:hover, .row-btn:hover, .key:hover { -unity-background-image-tint-color: var(--face-hover); background-color: rgba(0, 0, 0, 0); }
+.btn:active, .row-btn:active, .key:active {
+    -unity-background-image-tint-color: var(--face-down);
+    border-top-color: var(--edge-dark);
+    border-bottom-color: var(--edge-mid);
+    border-bottom-width: 1px;
+    border-top-width: 2px;
+}
+.btn--on, .row-btn--on, .seg-opt--on, .seg-opt--on:hover, .key--waiting {
+    -unity-background-image-tint-color: var(--on);
+    border-top-color: var(--on-edge-light);
+    border-left-color: #C9861F;
+    border-right-color: #C9861F;
+    border-bottom-color: var(--on-edge-dark);
+}
+.btn--on:hover, .row-btn--on:hover { -unity-background-image-tint-color: var(--on-hover); }
+.btn--rec, .row-btn--rec, .arm--on {
+    -unity-background-image-tint-color: var(--rec);
+    border-top-color: #FF9A9C;
+    border-bottom-color: #6E1416;
+}
+.seg-opt--on { border-radius: 4px; border-left-width: 1px; border-right-width: 1px; }
+
+/* recessed: the grid, switches' tracks, value boxes, the status bar, slider tracks, take rows, the log */
+.grid-panel, .seg, .valbox, .status-bar, .take, .log-list, .hint, .unity-base-popup-field__input {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/inset.png");
+    -unity-slice-left: 10;
+    -unity-slice-top: 12;
+    -unity-slice-right: 6;
+    -unity-slice-bottom: 6;
+    -unity-background-image-tint-color: #FFFFFF;
+    border-top-color: var(--edge-dark);
+    border-left-color: #141517;
+    border-right-color: #2E3034;
+    border-bottom-color: #3A3C41;
+}
+.grid-panel {
+    background-color: #202124;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/inset_deep.png");
+    -unity-slice-left: 20;
+    -unity-slice-top: 28;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+    border-top-width: 3px;
+    border-left-width: 3px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: #050506;
+    border-left-color: #08090A;
+    border-right-color: #45484E;
+    border-bottom-color: #55585E;
+}
+.seg { background-color: #141517; }
+.valbox { background-color: #141517; }
+.status-bar { border-width: 1px; background-color: #141517; }
+.take--shown { background-image: none; }
+.slider #unity-tracker {
+    height: 5px;
+    background-color: #111214;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: #050506;
+    border-bottom-color: #3A3C41;
+}
+.slider #unity-dragger {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
+    -unity-background-image-tint-color: #F2F2F3;
+    border-color: #0E0F11;
+    border-width: 1px;
+}
+
+/* the tabs stay flat, part of the header */
+.tab, .tab:hover { background-image: none; }
+
+
+/* the original's block texture, very faint, behind every panel, lightening towards its edges (UiRoot adds these
+   layers as each panel's first children) */
+.panel-texture, .panel-glow, .panel-shadow {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+.panel-texture {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/blocks.png");
+    background-repeat: repeat repeat;
+    background-size: 320px 320px;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.08);
+}
+/* the window behind the panels: the same blocks, fainter */
+.app > .panel-texture { -unity-background-image-tint-color: rgba(255, 255, 255, 0.05); }
+.panel-glow {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/glow.png");
+    -unity-slice-left: 32;
+    -unity-slice-top: 32;
+    -unity-slice-right: 32;
+    -unity-slice-bottom: 32;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.06);
+}
+.panel-shadow {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/inset_deep.png");
+    -unity-slice-left: 20;
+    -unity-slice-top: 28;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+}
+/* the grid: fainter still, so nothing competes with the cells, with the light round its rim and the shadow over it */
+.grid-panel { background-image: none; background-color: #1E1F22; }
+.grid-panel > .panel-texture { -unity-background-image-tint-color: rgba(255, 255, 255, 0.05); }
+.grid-panel > .panel-glow { -unity-background-image-tint-color: rgba(255, 255, 255, 0.08); }
+
+
+/* as 1.2 / 1.1, lit from the top left. The window is slate with the blocks laid over it; each raised panel is the
+   same slate with its own blocks (its own layer, so the pattern doesn't run on from the background), a highlight
+   inside its top / left and a shadow cast outside its bottom / right (Textures/bevel.png, measured from 1.2's frame).
+   The grid is sunk: shadow inside its top / left (Textures/sunken.png), solid slate (no blocks), light towards its
+   middle edges. Buttons are raised the same way. */
+.app { background-color: #2E3238; }
+.app > .panel-texture { -unity-background-image-tint-color: rgba(255, 255, 255, 0.16); }
+.panel, .header { background-color: #2E3238; border-width: 0; border-radius: 0; overflow: visible; }
+.panel > .panel-texture, .header > .panel-texture {
+    display: flex;
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.16);
+    background-position-x: 37px;
+    background-position-y: 91px;
+}
+.panel > .panel-glow, .header > .panel-glow { display: none; }
+.panel-bevel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: -4px;
+    bottom: -4px;
+    border-width: 0;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/bevel.png");
+    -unity-slice-left: 10;
+    -unity-slice-top: 10;
+    -unity-slice-right: 10;
+    -unity-slice-bottom: 10;
+}
+.body { padding: 4px 8px 8px 4px; }
+.left { margin-right: 8px; }
+.frame-bar, .row-panel, .page-panel, .transport { margin-top: 8px; }
+.header { margin-bottom: 4px; }
+
+.grid-panel { background-color: #30343B; border-width: 0; border-radius: 0; overflow: visible; }
+.grid-panel > .panel-texture { display: none; }
+.grid-panel > .panel-glow { display: none; }
+.grid-panel > .panel-shadow {
+    display: flex;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/sunken.png");
+    -unity-slice-left: 24;
+    -unity-slice-top: 30;
+    -unity-slice-right: 6;
+    -unity-slice-bottom: 6;
+    -unity-background-image-tint-color: #FFFFFF;
+}
+.grid-panel > .panel-bevel { display: none; }
+.grid-panel { background-color: #2E3238; }
+
+/* buttons raised: light top / left edge, a dark 2 px edge along the bottom and right (their shadow) */
+.btn, .row-btn, .key {
+    border-top-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-top-color: #6A6E75;
+    border-left-color: #565A61;
+    border-right-color: #0A0B0D;
+    border-bottom-color: #0A0B0D;
+}
+.btn:active, .row-btn:active, .key:active {
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: #0A0B0D;
+    border-left-color: #0A0B0D;
+    border-right-color: #565A61;
+    border-bottom-color: #6A6E75;
+}
+.btn--on, .row-btn--on { border-top-color: #FFD48C; border-left-color: #E8AE55; border-right-color: #3A2606; border-bottom-color: #3A2606; }
+
+/* a disabled button stays raised (its edges and face as usual); only its text dims */
+.btn:disabled, .row-btn:disabled { opacity: 1; color: #6E7279; }
+.row-btn:disabled > .row-cap, .row-btn:disabled > .row-value { color: #6E7279; }
+
+/* the readouts panel is an OLED screen: true black glass in a raised housing, bright white text with a soft glow,
+   labels dimmed, the status line a slightly lifted strip on the same glass */
+.readouts { background-color: #030405; }
+.readouts > .panel-texture { display: none; }
+.readouts > .panel-shadow {
+    display: flex;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/sunken.png");
+    -unity-slice-left: 24;
+    -unity-slice-top: 30;
+    -unity-slice-right: 6;
+    -unity-slice-bottom: 6;
+}
+.readouts .readout { border-left-color: #15181B; }
+.readouts .readout:first-child { border-left-width: 0; }
+.readout-label { color: #5E6B72; }
+.readout-value { color: #F2F7FA; text-shadow: 0 0 6px rgba(170, 220, 255, 0.45); }
+.readouts .status-bar { background-image: none; background-color: #0A0C0E; border-width: 0; }
+.readouts .status { color: #6F7C83; }
+.readouts .message { color: #E6EEF2; text-shadow: 0 0 4px rgba(170, 220, 255, 0.35); }
+.beat-light { background-color: #1E2A30; }
+.beat-light--beat { background-color: #7FD6FF; }
+.beat-light--accent { background-color: #FFFFFF; }
+
+/* a sunken panel's shadow (the grid, the screen): strips, not a 9-slice. Light from the top left: dark falling down
+   from the top edge and in from the left one, a thin light lip along the bottom and right */
+.grid-panel > .panel-shadow, .readouts > .panel-shadow {
+    background-image: none;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.10);
+    border-right-color: rgba(255, 255, 255, 0.07);
+}
+.shadow-top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 24px;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/shade_down.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.shadow-left {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 16px;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/shade_right.png");
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* the grid's groove, as the original: a hard dark band along the top and left (10 px, measured), not a long fade */
+.grid-panel .shadow-top { height: 10px; }
+.grid-panel .shadow-left { width: 10px; }
+.readouts .shadow-top { height: 10px; }
+.readouts .shadow-left { width: 10px; }
+
+/* round colour circles (1.2's emitter_circle_v4.png, a grey gradient with a black rim, tinted by colour) */
+.emitter { width: 58px; height: 58px; border-radius: 29px; }
+.emitter--small { width: 42px; height: 42px; border-radius: 21px; }
+.emitter--tiny { width: 18px; height: 18px; border-radius: 9px; }
+
+/* buttons face: 1.2's own button_light.png (a blue-grey gradient with a bright top edge and a dark outline,
+   9-sliced at 3), tinted per state as the original did */
+.btn, .row-btn, .seg-opt--on, .key {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/button.png");
+    -unity-slice-left: 3;
+    -unity-slice-top: 3;
+    -unity-slice-right: 3;
+    -unity-slice-bottom: 3;
+    -unity-background-image-tint-color: #737A86;
+}
+.btn:hover, .row-btn:hover, .key:hover { -unity-background-image-tint-color: #828A97; }
+.btn:active, .row-btn:active, .key:active { -unity-background-image-tint-color: #5F6570; }
+.btn--on, .row-btn--on, .seg-opt--on, .seg-opt--on:hover, .key--waiting { -unity-background-image-tint-color: #FFB64A; }
+.btn--on:hover, .row-btn--on:hover { -unity-background-image-tint-color: #FFC266; }
+.btn--rec, .row-btn--rec, .arm--on { -unity-background-image-tint-color: #FF7272; }
+
+/* lit and recording buttons: the neutral gradient face tinted amber / red (amber over the blue-grey sprite goes olive) */
+.btn--on, .row-btn--on, .seg-opt--on, .seg-opt--on:hover, .key--waiting, .btn--rec, .row-btn--rec, .arm--on {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+.btn--on, .row-btn--on, .seg-opt--on, .seg-opt--on:hover, .key--waiting { -unity-background-image-tint-color: #F0A330; }
+.btn--on:hover, .row-btn--on:hover { -unity-background-image-tint-color: #F5B24D; }
+.btn--rec, .row-btn--rec, .arm--on { -unity-background-image-tint-color: #E5484D; }

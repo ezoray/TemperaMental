@@ -1,29 +1,30 @@
+using TemperaMental.Midi.Output;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TemperaMental.UI.Playbacks
 {
-    // the Play page's mute buttons: a muted colour's button is dimmed and struck through
+    // Mute on the Play page: a muted colour's circle is dimmed and struck through.
     public class MuteUIManager : MonoBehaviour
     {
-        [Header("Order: Blue, Red, Yellow, Green")]
-        [SerializeField] Image[] buttonImages = new Image[4];
-        [SerializeField] GameObject[] strikes = new GameObject[4];
+        static readonly string[] Names = { "MuteBlue", "MuteRed", "MuteYellow", "MuteGreen" };
+        static readonly string[] Keys = { "Mute/Blue", "Mute/Red", "Mute/Yellow", "Mute/Green" };
+        static readonly string[] Colours = { "Blue", "Red", "Yellow", "Green" };
 
-        const float MutedAlpha = 0.4f;
+        private void Start()
+        {
+            var output = UiRoot.Find<MidiOutputEventController>();
+            for (int i = 0; i < Names.Length; i++)
+            {
+                int emitterId = i;
+                UiRoot.Bind(Names[i], () => output.OnClickMute(emitterId), Keys[i], tip: $"Mute {Colours[i]}");
+            }
+        }
 
         public void ActionOnMuteChanged(int emitterId, bool isMuted)
         {
-            if (emitterId < 0 || emitterId >= buttonImages.Length) return;
-
-            if (buttonImages[emitterId] != null)
-            {
-                Color colour = buttonImages[emitterId].color;
-                colour.a = isMuted ? MutedAlpha : 1f;
-                buttonImages[emitterId].color = colour;
-            }
-
-            if (emitterId < strikes.Length && strikes[emitterId] != null) strikes[emitterId].SetActive(isMuted);
+            if (emitterId < 0 || emitterId >= Names.Length) return;
+            UiRoot.SetClass(Names[emitterId], "emitter--muted", isMuted);
         }
     }
 }

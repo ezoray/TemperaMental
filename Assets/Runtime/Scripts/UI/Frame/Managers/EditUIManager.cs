@@ -1,40 +1,58 @@
-using TemperaMental.Applications.Config;
+using TemperaMental.Frames;
+using TemperaMental.UI.Toolkit;
 using TemperaMental.Utils;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TemperaMental.UI.Frames
 {
-    // Undo and Redo in the header (dimmed when there's nothing to take back), and the Compose page's edit tools: Erase
-    // lit while on, and Clear naming the draw colour it clears
+    // Editing frames: Undo / Redo in the header, and on the Compose page the frame buttons (New, Duplicate, Clear,
+    // Copy, Paste, Delete, Move, Delete all), the Draw / Erase tool and Clear colour.
     public class EditUIManager : MonoBehaviour
     {
-        [SerializeField] Button undoButton;
-        [SerializeField] Button redoButton;
-        [SerializeField] Image eraseButtonImage;
-        [SerializeField] TextMeshProUGUI clearColourText;
+        FrameEventController frames;
+        bool isErasing;
 
-        static readonly string[] ColourHex = { "#8FC8FF", "#FF9A9A", "#FFF08A", "#A8FFA8" };
+        private void Start()
+        {
+            frames = UiRoot.Find<FrameEventController>();
+
+            UiRoot.Bind("Undo", () => frames.OnClickUndo(), "Edit/Undo");
+            UiRoot.Bind("Redo", () => frames.OnClickRedo(), "Edit/Redo");
+
+            UiRoot.Bind("New", () => frames.OnClickNewFrame(), "Create/New", tip: "New frame");
+            UiRoot.Bind("Duplicate", () => frames.OnClickDuplicateFrame(), "Create/Duplicate", tip: "Duplicate frame");
+            UiRoot.Bind("ClearFrame", () => frames.OnClickClearFrame(), "Create/Clear", tip: "Clear frame");
+            UiRoot.Bind("Copy", () => frames.OnClickCopyFrame(), "Create/Copy", tip: "Copy frame");
+            UiRoot.Bind("Paste", () => frames.OnClickPasteFrame(), "Create/Paste", tip: "Paste frame");
+            UiRoot.Bind("Delete", () => frames.OnClickDeleteFrame(), "Create/Delete", tip: "Delete frame");
+            UiRoot.Bind("DeleteAll", () => frames.OnClickDeleteAllFrames(), "Create/DeleteAll");
+            UiRoot.Bind("MoveEarlier", () => frames.OnClickMoveFrame(-1), "Edit/MoveEarlier", tip: "Move frame earlier");
+            UiRoot.Bind("MoveLater", () => frames.OnClickMoveFrame(1), "Edit/MoveLater", tip: "Move frame later");
+            UiRoot.Bind("ClearColour", () => frames.OnClickClearDrawColour(), "Edit/ClearColour", tip: "Clear the draw colour from this frame");
+
+            UiRoot.BindSeg("ToolSeg", index => { if ((index == 1) != isErasing) frames.OnClickEraseTool(); });
+            UiRoot.BindKey("Edit/Erase", () => frames.OnClickEraseTool(), "ToolSeg");
+            UiRoot.SetSeg("ToolSeg", 0);
+            ActionOnEmitterTypeChanged(Applications.Config.ConfigRegistry.Grid.DefaultEmitterId);
+            // nothing to undo yet; the frame manager says when there is
+            ActionOnUndoAvailabilityChanged(false, false);
+        }
 
         public void ActionOnUndoAvailabilityChanged(bool canUndo, bool canRedo)
         {
-            if (undoButton != null) undoButton.interactable = canUndo;
-            if (redoButton != null) redoButton.interactable = canRedo;
+            UiRoot.SetEnabled("Undo", canUndo);
+            UiRoot.SetEnabled("Redo", canRedo);
         }
 
-        public void ActionOnEraseToolChanged(bool isErasing)
+        public void ActionOnEraseToolChanged(bool erasing)
         {
-            if (eraseButtonImage != null)
-                eraseButtonImage.color = isErasing ? ConfigRegistry.UI.OrangeColor : ConfigRegistry.UI.DefaultColor;
+            isErasing = erasing;
+            UiRoot.SetSeg("ToolSeg", erasing ? 1 : 0);
         }
 
         public void ActionOnEmitterTypeChanged(int emitterId)
         {
-            if (clearColourText == null) return;
-
-            string hex = emitterId >= 0 && emitterId < ColourHex.Length ? ColourHex[emitterId] : "#FFFFFF";
-            clearColourText.text = $"Clear\n<size=80%><color={hex}>{EmitterUtils.GetColourName(emitterId)}</color>";
+            UiRoot.SetText("ClearColour", $"Clear {EmitterUtils.GetColourName(emitterId)}");
         }
     }
 }

@@ -34,8 +34,6 @@ namespace TemperaMental.Input.Mouse
         [SerializeField] UnityEvent<Vector2> onLeftClick;
         [SerializeField] UnityEvent<Vector2> onRightClick;
 
-        readonly List<RaycastResult> raycastResults = new List<RaycastResult>();
-
         private void Awake()
         {
             dragDelay = ConfigRegistry.App.DragDelay;
@@ -155,20 +153,9 @@ namespace TemperaMental.Input.Mouse
             actionEvent?.Invoke(mousePosition);
         }
 
-        private bool IsInterfaceTouch(Vector2 mousePosition)
-        {
-            if (EventSystem.current == null) return false;
-
-            PointerEventData eventData = new PointerEventData(EventSystem.current) { position = mousePosition };
-            raycastResults.Clear();
-            EventSystem.current.RaycastAll(eventData, raycastResults);
-
-            foreach (var result in raycastResults)
-            {
-                if (result.gameObject.layer == LayerMask.NameToLayer("UI")) return true;
-            }
-            return false;
-        }
+        // The grid is part of the UI now: FrameEventController only acts when the pointer is over a grid cell with
+        // nothing drawn over it (GridManager.TryGetCellAtScreen), so nothing needs filtering here
+        private bool IsInterfaceTouch(Vector2 mousePosition) => false;
 
         private void Subscribe()
         {

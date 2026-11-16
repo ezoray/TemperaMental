@@ -1,30 +1,24 @@
 using System;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
-using TemperaMental.UI.Core;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Serialization;
 
 namespace TemperaMental.UI.Pages
 {
-    // Switches pages from the tabs in the header: shows the page's groups, lights its tab and remembers it. Tabs work
-    // in every playback and recording state.
+    // The page tabs in the header (F1–F6): each page shows its own row (RowX) and page (PageX) on the right; the grid,
+    // readouts and transport stay. The page shown is remembered. Pressing the shown page's tab again raises
+    // onPageReselected (Sound and Setup step to their next section).
     public class PageUIManager : MonoBehaviour
     {
-        [Header("Order: Compose, Play, Transform, Record, Sound, Setup")]
-        [SerializeField] LightableButton[] tabs;
-
-        [Tooltip("Searched for page groups, inactive ones included")]
-        [SerializeField] Transform groupRoot;
+        static readonly string[] Names = { "Compose", "Play", "Transform", "Record", "Sound", "Setup" };
 
         [FormerlySerializedAs("onModeChanged")]
         [SerializeField] UnityEvent<AppPage> onPageChanged = new UnityEvent<AppPage>();
-
-        // the page's own tab (or key) pressed again: Sound and Setup step to their next section
         [SerializeField] UnityEvent<AppPage> onPageReselected = new UnityEvent<AppPage>();
 
-        PageGroup[] groups;
         AppPage page;
         int pageCount;
         string prefsKey;
@@ -34,21 +28,20 @@ namespace TemperaMental.UI.Pages
             prefsKey = ConfigRegistry.UI.AppPagePrefsKey;
             pageCount = Enum.GetValues(typeof(AppPage)).Length;
             page = (AppPage)Mathf.Clamp(PlayerPrefs.GetInt(prefsKey, 0), 0, pageCount - 1);
-
-            groups = groupRoot.GetComponentsInChildren<PageGroup>(true);
-
-            // before the first frame is drawn, so other pages' controls never flash up
-            ApplyGroups();
         }
 
-        // LightableButton picks its colours in Awake
         private void Start()
         {
-            ApplyTabs();
+            for (int i = 0; i < Names.Length; i++)
+            {
+                int value = i;
+                UiRoot.Bind("Tab" + Names[i], () => OnClickPage(value), "Page/" + Names[i], tip: $"{Names[i]} page");
+            }
+
+            Apply();
             onPageChanged?.Invoke(page);
         }
 
-        // 0–4 from the tabs, in AppPage order
         public void OnClickPage(int value)
         {
             if (value < 0 || value >= pageCount) return;
@@ -60,9 +53,7 @@ namespace TemperaMental.UI.Pages
             }
 
             page = (AppPage)value;
-
-            ApplyGroups();
-            ApplyTabs();
+            Apply();
 
             PlayerPrefs.SetInt(prefsKey, value);
             PlayerPrefs.Save();
@@ -72,19 +63,14 @@ namespace TemperaMental.UI.Pages
 
         public AppPage Page => page;
 
-        private void ApplyGroups()
+        private void Apply()
         {
-            for (int i = 0; i < groups.Length; i++)
+            for (int i = 0; i < Names.Length; i++)
             {
-                groups[i].Apply(page);
-            }
-        }
-
-        private void ApplyTabs()
-        {
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                if (tabs[i] != null) tabs[i].SetLit(i == (int)page);
+                bool isShown = i == (int)page;
+                UiRoot.SetClass("Tab" + Names[i], "tab--on", isShown);
+                UiRoot.SetClass("Page" + Names[i], "page--shown", isShown);
+                UiRoot.SetClass("Row" + Names[i], "row--shown", isShown);
             }
         }
     }

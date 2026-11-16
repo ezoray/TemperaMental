@@ -4,7 +4,7 @@ using Melanchall.DryWetMidi.Multimedia;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
 using TemperaMental.Frames;
-using TMPro;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 
 namespace TemperaMental.UI.Display.MainView
@@ -12,19 +12,12 @@ namespace TemperaMental.UI.Display.MainView
     public class MainViewUIManager : MonoBehaviour
     {
         // the display's top line: four readouts, chosen by the page (see PageReadouts)
-        [Header("Top line, left to right")]
-        [SerializeField] TextMeshProUGUI[] readoutLabels = new TextMeshProUGUI[4];
-        [SerializeField] TextMeshProUGUI[] readoutValues = new TextMeshProUGUI[4];
+        // the readouts panel (Main.uxml): ReadoutLabel0–3 / ReadoutValue0–3, then the status line (ClockStatus,
+        // SoundStatus, RecordStatus) and Message, which shows the log line and temporary messages
+        const int Slots = 4;
 
         [Tooltip("For the current frame's event and note counts")]
         [SerializeField] FrameManager frameManager;
-
-        [SerializeField] TextMeshProUGUI logText;
-
-        // status line: the clock on the left, the canvas and Hold in the middle, recording on the right
-        [SerializeField] TextMeshProUGUI clockStatusText;
-        [SerializeField] TextMeshProUGUI soundStatusText;
-        [SerializeField] TextMeshProUGUI recordStatusText;
 
         enum Readout { Bpm, Frame, Emitters, Canvas, Loop, Clock, Type, Rate, Latch, Beat, Events, Notes, In, Out, Channel, Control, Set, Last }
 
@@ -106,9 +99,9 @@ namespace TemperaMental.UI.Display.MainView
             int index = Mathf.Clamp((int)page, 0, PageReadouts.Length - 1);
             shownReadouts = PageReadouts[index];
 
-            for (int slot = 0; slot < shownReadouts.Length && slot < readoutLabels.Length; slot++)
+            for (int slot = 0; slot < shownReadouts.Length && slot < Slots; slot++)
             {
-                if (readoutLabels[slot] != null) readoutLabels[slot].text = ReadoutNames[(int)shownReadouts[slot]];
+                UiRoot.SetText("ReadoutLabel" + slot, ReadoutNames[(int)shownReadouts[slot]].ToUpperInvariant());
                 RefreshSlot(slot);
             }
         }
@@ -224,9 +217,9 @@ namespace TemperaMental.UI.Display.MainView
 
         private void RefreshSlot(int slot)
         {
-            if (slot >= readoutValues.Length || readoutValues[slot] == null) return;
+            if (slot >= Slots) return;
 
-            readoutValues[slot].text = readoutTexts[(int)shownReadouts[slot]] ?? "";
+            UiRoot.SetText("ReadoutValue" + slot, readoutTexts[(int)shownReadouts[slot]] ?? "");
         }
 
         // the frame's timed events (placements, removals, colour changes) and notes
@@ -281,12 +274,17 @@ namespace TemperaMental.UI.Display.MainView
 
                 SetMessageAlpha(1f);
             }
-            logText.text = message;
+            UiRoot.SetText("Message", Plain(message));
         }
+
+        // LogMan colours its messages for the old LCD; the status line shows them in its own colour
+        static readonly System.Text.RegularExpressions.Regex Tags = new System.Text.RegularExpressions.Regex("</?color[^>]*>");
+
+        private static string Plain(string message) => message == null ? "" : Tags.Replace(message, "");
 
         private IEnumerator ShowTempMessage(string message)
         {
-            logText.text = message;
+            UiRoot.SetText("Message", Plain(message));
             yield return new WaitForSeconds(tempMessageDuration);
 
             float elapsed = 0f;
@@ -299,7 +297,7 @@ namespace TemperaMental.UI.Display.MainView
 
             SetMessageAlpha(1f);
 
-            logText.text = lastLogMessage;
+            UiRoot.SetText("Message", Plain(lastLogMessage));
             tempMessageCoroutine = null;
         }
 
@@ -374,12 +372,10 @@ namespace TemperaMental.UI.Display.MainView
 
         private void RefreshSoundStatus()
         {
-            if (soundStatusText == null) return;
-
             string canvasText = canvas >= 0 ? $"Canvas {canvas + 1}" : "";
             string holdText = isHolding ? "Hold" : "";
 
-            soundStatusText.text = canvasText.Length > 0 && holdText.Length > 0 ? $"{canvasText}  {holdText}" : canvasText + holdText;
+            UiRoot.SetText("SoundStatus", canvasText.Length > 0 && holdText.Length > 0 ? $"{canvasText} · {holdText}" : canvasText + holdText);
         }
 
         // recording transform results
@@ -391,32 +387,28 @@ namespace TemperaMental.UI.Display.MainView
 
         private void RefreshClockStatus()
         {
-            if (clockStatusText == null) return;
-
-            clockStatusText.text = clockMode switch
+            UiRoot.SetText("ClockStatus", clockMode switch
             {
                 ClockMode.Send => isClockToNone ? "Clock to: none" : "Sending clock",
                 ClockMode.Receive => isExternalClockPresent ? "External clock" : "No clock",
                 _ => "Internal clock"
-            };
+            });
         }
 
         private void RefreshRecordStatus()
         {
-            if (recordStatusText == null) return;
-
             if (countInLeft > 0)
             {
-                recordStatusText.text = "Count-in";
+                UiRoot.SetText("RecordStatus", "Count-in");
                 return;
             }
 
-            recordStatusText.text = recordState switch
+            UiRoot.SetText("RecordStatus", recordState switch
             {
                 RecordState.Armed => $"Armed: {recordTrigger}",
                 RecordState.Recording => $"Rec {recordMode}",
                 _ => isRecordingTransforms ? "Rec transforms" : ""
-            };
+            });
         }
 
         private void SetRateTextLabel(int rate)
@@ -429,9 +421,7 @@ namespace TemperaMental.UI.Display.MainView
 
         private void SetMessageAlpha(float alpha)
         {
-            Color color = logText.color;
-            color.a = alpha;
-            logText.color = color;
+            UiRoot.ForEach("Message", element => element.style.opacity = alpha);
         }
 
         private void OnDisable()

@@ -10,7 +10,6 @@ namespace TemperaMental.Frames
 {
     public class FrameEventController : MonoBehaviour
     {
-        [SerializeField] Camera mainCamera;
         [SerializeField] GridManager gridManager;
         [SerializeField] FrameManager frameManager;
 
@@ -91,12 +90,8 @@ namespace TemperaMental.Frames
 
         public void OnMouseLeftClick(Vector2 mousePosition)
         {
-            Vector3 worldPoint = mainCamera.ScreenToWorldPoint(mousePosition);
-
-            if(gridManager.TryGetCellPositionInGrid(worldPoint, out var cellPosition))
+            if (gridManager.TryGetCellAtScreen(mousePosition, out Vector2Int position))
             {
-                var position = new Vector2Int(cellPosition.x, cellPosition.y);
-
                 // the Erase tool turns the left button into the right one
                 if (frameManager.IsErasing)
                     frameManager.RemoveEmitter(position);
@@ -107,11 +102,9 @@ namespace TemperaMental.Frames
 
         public void OnMouseRightClick(Vector2 mousePosition)
         {
-            Vector3 worldPoint = mainCamera.ScreenToWorldPoint(mousePosition);
-
-            if (gridManager.TryGetCellPositionInGrid(worldPoint, out var cellPosition))
+            if (gridManager.TryGetCellAtScreen(mousePosition, out Vector2Int position))
             {
-                frameManager.RemoveEmitter(new Vector2Int(cellPosition.x, cellPosition.y));
+                frameManager.RemoveEmitter(position);
             }
         }
     }

@@ -1,19 +1,22 @@
 using TemperaMental.Core;
-using TemperaMental.UI.Core;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace TemperaMental.UI.Pages
 {
-    // The small tabs at the top of a page's sheet (Sound: Emitters, Effects, Tracks; Setup: Settings, Keys, Log): shows
-    // one section, lights its tab and remembers it. Pressing the page's own tab or key again steps to the next section.
+    // A page's sections (Sound: Emitters, Effects, Tracks; Setup: Settings, Keys, Log): a segmented control at the
+    // page's top right, remembered in prefs. Pressing the page's tab or key again steps to the next section.
     public class SheetSectionsUIManager : MonoBehaviour
     {
         [Tooltip("The page whose tab or key steps the sections")]
         [SerializeField] AppPage page;
 
-        [SerializeField] LightableButton[] tabs = new LightableButton[0];
-        [SerializeField] GameObject[] sections = new GameObject[0];
+        [Tooltip("The segmented control's name in Main.uxml")]
+        [SerializeField] string segName;
+
+        [Tooltip("The sections' element names, in order")]
+        [SerializeField] string[] sectionNames = new string[0];
 
         [SerializeField] string prefsKey;
 
@@ -23,14 +26,13 @@ namespace TemperaMental.UI.Pages
 
         private void Awake()
         {
-            section = Mathf.Clamp(string.IsNullOrEmpty(prefsKey) ? 0 : PlayerPrefs.GetInt(prefsKey, 0), 0, Mathf.Max(0, sections.Length - 1));
-            ApplySections();
+            section = Mathf.Clamp(string.IsNullOrEmpty(prefsKey) ? 0 : PlayerPrefs.GetInt(prefsKey, 0), 0, Mathf.Max(0, sectionNames.Length - 1));
         }
 
-        // LightableButton picks its colours in Awake
         private void Start()
         {
-            ApplyTabs();
+            UiRoot.BindSeg(segName, OnClickSection);
+            Apply();
             onSectionChanged?.Invoke(section);
         }
 
@@ -38,12 +40,10 @@ namespace TemperaMental.UI.Pages
 
         public void OnClickSection(int value)
         {
-            if (value < 0 || value >= sections.Length || value == section) return;
+            if (value < 0 || value >= sectionNames.Length || value == section) return;
 
             section = value;
-
-            ApplySections();
-            ApplyTabs();
+            Apply();
 
             if (!string.IsNullOrEmpty(prefsKey))
             {
@@ -56,25 +56,14 @@ namespace TemperaMental.UI.Pages
 
         public void ActionOnPageReselected(AppPage reselected)
         {
-            if (reselected != page || sections.Length == 0) return;
-
-            OnClickSection((section + 1) % sections.Length);
+            if (reselected != page || sectionNames.Length == 0) return;
+            OnClickSection((section + 1) % sectionNames.Length);
         }
 
-        private void ApplySections()
+        private void Apply()
         {
-            for (int i = 0; i < sections.Length; i++)
-            {
-                if (sections[i] != null) sections[i].SetActive(i == section);
-            }
-        }
-
-        private void ApplyTabs()
-        {
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                if (tabs[i] != null) tabs[i].SetLit(i == section);
-            }
+            UiRoot.SetSeg(segName, section);
+            for (int i = 0; i < sectionNames.Length; i++) UiRoot.SetClass(sectionNames[i], "sound-section--shown", i == section);
         }
     }
 }

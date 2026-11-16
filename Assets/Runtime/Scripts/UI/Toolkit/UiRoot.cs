@@ -1,0 +1,419 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TemperaMental.Applications.Config;
+using TemperaMental.Input;
+using TemperaMental.Logs;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace TemperaMental.UI.Toolkit
+{
+    // The one UI Toolkit document (Assets/Runtime/UI/Main.uxml) and the plumbing every UI manager shares:
+    // - Do(): runs now if the document is built, otherwise once it is (managers raise events from their Awake, before
+    //   the document exists),
+    // - Bind(): a click handler for every element with that name (pages repeat some controls, e.g. BPM), its key from
+    //   the input actions (works on every page, as long as one of those elements is enabled), hold-to-repeat, a
+    //   right-click to change the key, and a tooltip naming the key,
+    // - small setters for text, classes and segmented controls, applied to every element with the name.
+    [DefaultExecutionOrder(-1000)]
+    public class UiRoot : MonoBehaviour
+    {
+        public static UiRoot Instance { get; private set; }
+
+        [SerializeField] UIDocument document;
+
+        const float TooltipDelay = 0.6f;
+
+        VisualElement root;
+        readonly List<Action<VisualElement>> pending = new List<Action<VisualElement>>();
+
+        sealed class Binding
+        {
+            public string Name;
+            public Action OnClick;
+            public InputAction Action;
+            public bool CanRepeat;
+            public bool IsRepeatSuppressed;
+            public string Tip;
+            public readonly List<VisualElement> Elements = new List<VisualElement>();
+            public float NextRepeat = -1f;
+        }
+
+        readonly Dictionary<string, Binding> bindings = new Dictionary<string, Binding>();
+        readonly List<Binding> keyBindings = new List<Binding>();
+
+        float initialDelay = 0.6f;
+        float repeatRate = 0.1f;
+
+        Label tooltip;
+        VisualElement tooltipTarget;
+        float tooltipAt = -1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Instance = null;
+
+        private void Awake()
+        {
+            Instance = this;
+            if (document == null) document = GetComponent<UIDocument>();
+        }
+
+        private void Start()
+        {
+            // ConfigRegistry wakes after this (-100), so its values are read here
+            initialDelay = ConfigRegistry.App.InitialDelay;
+            repeatRate = ConfigRegistry.App.RepeatRate;
+
+            root = document.rootVisualElement;
+            tooltip = root.Q<Label>("Tooltip");
+            AddPanelLayers();
+
+            var queued = pending.ToArray();
+            pending.Clear();
+            foreach (var action in queued) Run(action);
+        }
+
+        private void OnDestroy()
+        {
+            foreach (Binding binding in keyBindings)
+            {
+                binding.Action.performed -= OnKeyPerformed;
+                binding.Action.started -= OnKeyStarted;
+                binding.Action.canceled -= OnKeyCanceled;
+            }
+            keyBindings.Clear();
+            if (Instance == this) Instance = null;
+        }
+
+        // behind every panel's content: the faint block texture and the light at its edges; the grid also gets its
+        // inner shadow (a panel draws its own background first, so these are children under the content)
+        private void AddPanelLayers()
+        {
+            VisualElement app = root.Q("App");
+            var appTexture = new VisualElement { pickingMode = PickingMode.Ignore };
+            appTexture.AddToClassList("panel-texture");
+            app.Insert(0, appTexture);
+
+            root.Query(className: "panel").ToList().Concat(root.Query(className: "header").ToList()).ToList().ForEach(panel =>
+            {
+                int index = 0;
+                foreach (string layer in panel.ClassListContains("readouts")
+                             ? new[] { "panel-texture", "panel-glow", "panel-shadow", "panel-bevel" }
+                             : panel.ClassListContains("grid-panel")
+                             ? new[] { "panel-texture", "panel-glow", "panel-shadow", "panel-bevel" }
+                             : panel.ClassListContains("header") ? new[] { "panel-texture", "panel-glow", "panel-bevel" }
+                             : new[] { "panel-texture", "panel-glow", "panel-bevel" })
+                {
+                    var element = new VisualElement { pickingMode = PickingMode.Ignore };
+                    element.AddToClassList(layer);
+                    if (layer == "panel-shadow")
+                    {
+                        foreach (string strip in new[] { "shadow-top", "shadow-left" })
+                        {
+                            var part = new VisualElement { pickingMode = PickingMode.Ignore };
+                            part.AddToClassList(strip);
+                            element.Add(part);
+                        }
+                    }
+                    panel.Insert(index++, element);
+                }
+            });
+        }
+
+        public bool IsReady => root != null;
+
+        public VisualElement Root => root;
+
+        // runs once the document exists
+        public static void Do(Action<VisualElement> action)
+        {
+            if (Instance == null) return;
+            if (Instance.root == null) Instance.pending.Add(action);
+            else Instance.Run(action);
+        }
+
+        private void Run(Action<VisualElement> action)
+        {
+            try { action(root); }
+            catch (Exception ex) { Debug.LogException(ex); }
+        }
+
+        public static void ForEach(string name, Action<VisualElement> action) =>
+            Do(r => r.Query(name).ForEach(action));
+
+        public static void SetText(string name, string text) => ForEach(name, element =>
+        {
+            if (element is TextElement textElement) textElement.text = text;
+        });
+
+        public static void SetClass(string name, string className, bool isOn) =>
+            ForEach(name, element => element.EnableInClassList(className, isOn));
+
+        public static void SetEnabled(string name, bool isEnabled) => ForEach(name, element => element.SetEnabled(isEnabled));
+
+        // lights option `index` of every segmented control with this name (-1 lights none)
+        public static void SetSeg(string name, int index) => ForEach(name, seg =>
+        {
+            int i = 0;
+            foreach (VisualElement option in seg.Children())
+            {
+                option.EnableInClassList("seg-opt--on", i == index);
+                i++;
+            }
+        });
+
+        // a click on option i of a segmented control calls onPick(i)
+        public static void BindSeg(string name, Action<int> onPick) => ForEach(name, seg =>
+        {
+            int i = 0;
+            foreach (VisualElement option in seg.Children())
+            {
+                int index = i++;
+                if (option is Button button) button.clicked += () => onPick(index);
+            }
+        });
+
+        // a click handler for every element named `name`, plus its key ("Map/Action") if given
+        public static void Bind(string name, Action onClick, string actionPath = null, bool canRepeat = false, string tip = null)
+        {
+            if (Instance == null) return;
+            Instance.BindInternal(name, onClick, actionPath, canRepeat, tip, true);
+        }
+
+        // a key with no button of its own (its control is a segmented switch): it works while the element named
+        // `enabledBy` is enabled
+        public static void BindKey(string actionPath, Action onPress, string enabledBy, bool canRepeat = false)
+        {
+            if (Instance == null) return;
+            var binding = Instance.BindInternal("key:" + actionPath, onPress, actionPath, canRepeat, null, false);
+            if (!string.IsNullOrEmpty(enabledBy)) Do(r => r.Query(enabledBy).ForEach(e => binding.Elements.Add(e)));
+        }
+
+        public static T Find<T>() where T : UnityEngine.Object => FindAnyObjectByType<T>(FindObjectsInactive.Include);
+
+        // Up / Down / Left / Right don't repeat while a transform is latched (a press toggles them then)
+        public static void SetRepeatSuppressed(string name, bool isSuppressed)
+        {
+            if (Instance != null && Instance.bindings.TryGetValue(name, out Binding binding)) binding.IsRepeatSuppressed = isSuppressed;
+        }
+
+        private Binding BindInternal(string name, Action onClick, string actionPath, bool canRepeat, string tip, bool attach)
+        {
+            var binding = new Binding { Name = name, OnClick = onClick, CanRepeat = canRepeat, Tip = tip };
+            bindings[name] = binding;
+
+            if (!string.IsNullOrEmpty(actionPath) && KeybindManager.Instance != null)
+            {
+                binding.Action = KeybindManager.Instance.Asset.FindAction(actionPath);
+                if (binding.Action == null) Debug.LogWarning($"UI: no input action {actionPath} for {name}");
+                else
+                {
+                    binding.Action.performed += OnKeyPerformed;
+                    if (canRepeat)
+                    {
+                        binding.Action.started += OnKeyStarted;
+                        binding.Action.canceled += OnKeyCanceled;
+                    }
+                    binding.Action.Enable();
+                    keyBindings.Add(binding);
+                }
+            }
+
+            if (attach) Do(r => r.Query(name).ForEach(element => Attach(binding, element)));
+            return binding;
+        }
+
+        private void Attach(Binding binding, VisualElement element)
+        {
+            binding.Elements.Add(element);
+
+            if (element is Button button)
+            {
+                if (binding.CanRepeat)
+                {
+                    // hold to repeat, as the old repeatable buttons did; a press fires at once
+                    button.clickable = new Clickable(() =>
+                    {
+                        if (!binding.IsRepeatSuppressed || !IsHeldRepeat) binding.OnClick?.Invoke();
+                    }, (long)(initialDelay * 1000), (long)(repeatRate * 1000));
+                }
+                else
+                {
+                    button.clicked += () => binding.OnClick?.Invoke();
+                }
+            }
+            else
+            {
+                element.RegisterCallback<ClickEvent>(_ => binding.OnClick?.Invoke());
+            }
+
+            element.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                heldSince = Time.unscaledTime;
+                if (evt.button == 1 && binding.Action != null) StartRebind(binding);
+            }, TrickleDown.TrickleDown);
+
+            element.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                tooltipTarget = element;
+                tooltipAt = Time.unscaledTime + TooltipDelay;
+                ShowTooltip(false);
+            });
+            element.RegisterCallback<PointerLeaveEvent>(_ =>
+            {
+                if (tooltipTarget == element) tooltipTarget = null;
+                ShowTooltip(false);
+            });
+        }
+
+        float heldSince;
+
+        // a Clickable's repeats come after the initial delay; a latched direction only takes the first press
+        bool IsHeldRepeat => Time.unscaledTime - heldSince > initialDelay * 0.9f;
+
+        private bool IsAnyEnabled(Binding binding)
+        {
+            if (binding.Elements.Count == 0) return true;
+            foreach (VisualElement element in binding.Elements)
+            {
+                if (element.enabledInHierarchy) return true;
+            }
+            return false;
+        }
+
+        private Binding FindKeyBinding(InputAction action)
+        {
+            foreach (Binding binding in keyBindings)
+            {
+                if (binding.Action == action) return binding;
+            }
+            return null;
+        }
+
+        private void OnKeyPerformed(InputAction.CallbackContext context)
+        {
+            if (KeybindManager.Instance != null && KeybindManager.Instance.IsRebinding) return;
+            Binding binding = FindKeyBinding(context.action);
+            if (binding == null || !IsAnyEnabled(binding)) return;
+            binding.OnClick?.Invoke();
+        }
+
+        private void OnKeyStarted(InputAction.CallbackContext context)
+        {
+            Binding binding = FindKeyBinding(context.action);
+            if (binding == null || binding.IsRepeatSuppressed || !IsAnyEnabled(binding)) return;
+            binding.NextRepeat = Time.unscaledTime + initialDelay;
+        }
+
+        private void OnKeyCanceled(InputAction.CallbackContext context)
+        {
+            Binding binding = FindKeyBinding(context.action);
+            if (binding != null) binding.NextRepeat = -1f;
+        }
+
+        private void Update()
+        {
+            float now = Time.unscaledTime;
+
+            foreach (Binding binding in keyBindings)
+            {
+                if (binding.NextRepeat < 0f || now < binding.NextRepeat) continue;
+                if (binding.IsRepeatSuppressed || !IsAnyEnabled(binding))
+                {
+                    binding.NextRepeat = -1f;
+                    continue;
+                }
+                binding.NextRepeat = now + repeatRate;
+                binding.OnClick?.Invoke();
+            }
+
+            if (tooltipTarget != null && tooltipAt > 0f && now >= tooltipAt)
+            {
+                tooltipAt = -1f;
+                ShowTooltip(true);
+            }
+        }
+
+        // the tooltip: the button's name and its key
+        private void ShowTooltip(bool isShown)
+        {
+            if (tooltip == null) return;
+            if (!isShown || tooltipTarget == null || tooltipTarget.panel == null)
+            {
+                tooltip.RemoveFromClassList("tooltip--shown");
+                return;
+            }
+
+            string text = TooltipText(tooltipTarget);
+            if (string.IsNullOrEmpty(text))
+            {
+                tooltip.RemoveFromClassList("tooltip--shown");
+                return;
+            }
+
+            tooltip.text = text;
+            Rect bounds = tooltipTarget.worldBound;
+            Vector2 local = root.WorldToLocal(new Vector2(bounds.xMin, bounds.yMax + 6f));
+            float maxX = root.layout.width - 260f;
+            tooltip.style.left = Mathf.Clamp(local.x, 4f, Mathf.Max(4f, maxX));
+            tooltip.style.top = local.y;
+            tooltip.AddToClassList("tooltip--shown");
+            tooltip.BringToFront();
+        }
+
+        private string TooltipText(VisualElement element)
+        {
+            if (!bindings.TryGetValue(element.name, out Binding binding)) return null;
+
+            string name = binding.Tip;
+            if (string.IsNullOrEmpty(name) && element is Button button && !string.IsNullOrEmpty(button.text)) name = button.text;
+            if (string.IsNullOrEmpty(name)) name = SplitName(element.name);
+
+            if (binding.Action == null || KeybindManager.Instance == null) return name;
+
+            string key = KeybindManager.Instance.GetBindingDisplayString(binding.Action);
+            return string.IsNullOrEmpty(key) ? name : $"{name}   ·   {key}  (right-click to change)";
+        }
+
+        private static string SplitName(string name)
+        {
+            var builder = new System.Text.StringBuilder();
+            for (int i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]) && !char.IsUpper(name[i - 1])) builder.Append(' ');
+                builder.Append(i > 0 && char.IsUpper(name[i]) ? char.ToLower(name[i]) : name[i]);
+            }
+            return builder.ToString();
+        }
+
+        // right-click a button to give its action another key, as before
+        private void StartRebind(Binding binding)
+        {
+            KeybindManager keybinds = KeybindManager.Instance;
+            if (keybinds == null || keybinds.IsRebinding) return;
+
+            string label = binding.Tip ?? SplitName(binding.Name);
+            LogMan.Log($"Press a key for {label} ({keybinds.GetBindingDisplayString(binding.Action)} now). Escape cancels");
+
+            keybinds.StartRebind(binding.Action,
+                action => LogMan.Log($"{label} is now {keybinds.GetBindingDisplayString(action)}"),
+                (action, conflict) => LogMan.Log(conflict == null
+                    ? $"{label} can't be changed"
+                    : $"That key is already used ({conflict}), so {label} stays as it was"),
+                () => LogMan.LogTemp("Key change cancelled"));
+        }
+
+        // lets the harnesses press a button by name as a click would
+        public bool Press(string name)
+        {
+            if (!bindings.TryGetValue(name, out Binding binding)) return false;
+            if (!IsAnyEnabled(binding)) return false;
+            binding.OnClick?.Invoke();
+            return true;
+        }
+
+        public IEnumerable<string> BoundNames => bindings.Keys;
+    }
+}

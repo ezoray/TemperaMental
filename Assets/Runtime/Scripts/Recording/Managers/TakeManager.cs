@@ -48,6 +48,12 @@ namespace TemperaMental.Recording
 
         public int Shown => shown;
 
+        // for the Record page's list: take 0 (before the first take) exists once a take has been recorded
+        public bool HasBefore => before != null;
+
+        public string DescriptionOf(int number) =>
+            number == 0 ? before?.Description : number >= 1 && number <= takes.Count ? takes[number - 1].Description : null;
+
         public void ActionOnRecordStateChanged(RecordState newState)
         {
             // what the frames were before this recording could change them
