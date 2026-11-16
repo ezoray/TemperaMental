@@ -106,6 +106,7 @@ namespace TemperaMental.UI.Setup
             {
                 columns[i] = new VisualElement();
                 columns[i].AddToClassList("key-column");
+                UiRoot.AddSectionLayer(columns[i]);
                 container.Add(columns[i]);
             }
 
@@ -144,6 +145,7 @@ namespace TemperaMental.UI.Setup
                 }
             }
 
+            UiRoot.MarkEnds(container);
             Refresh();
         }
 

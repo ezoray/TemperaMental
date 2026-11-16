@@ -130,7 +130,9 @@ namespace TemperaMental.UI.Sound
             columns.Add(modulators);
             tracks.Add(columns);
 
-            var hold = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center, marginTop = 18 } };
+            var hold = new VisualElement();
+            hold.AddToClassList("sound-hold");
+            UiRoot.AddSectionLayer(hold);
             hold.Add(Caption("HOLD PLAYS"));
             hold.Add(Stepper("HoldNote", "C4"));
             hold.Add(new VisualElement { style = { width = 16 } });
@@ -138,6 +140,7 @@ namespace TemperaMental.UI.Sound
             hold.Add(Stepper("Velocity", "100"));
             tracks.Add(hold);
 
+            UiRoot.MarkEnds(root.Q("PageSound"));
             isBuilt = true;
             for (int i = 0; i < count; i++) Show(i);
         }
@@ -151,7 +154,10 @@ namespace TemperaMental.UI.Sound
 
         private static VisualElement Column()
         {
-            var column = new VisualElement { style = { flexGrow = 1, flexBasis = 0, marginRight = 28 } };
+            // each column of parameters is a plate of its own
+            var column = new VisualElement();
+            column.AddToClassList("sound-col");
+            UiRoot.AddSectionLayer(column);
             return column;
         }
 

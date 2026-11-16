@@ -114,7 +114,7 @@
 .frame-bar { margin-top: 6px; padding: 10px 12px; flex-shrink: 0; }
 .bar-row { flex-direction: row; align-items: center; }
 .frame-bar > .bar-row { margin-top: 8px; }
-.frame-bar > .bar-row:first-child { margin-top: 0; }
+.frame-bar > .bar-row.is-first { margin-top: 0; }
 
 /* ---------- buttons ---------- */
 .btn, .tab, .seg-opt, .row-btn {
@@ -148,9 +148,9 @@
 .btn--big { height: 40px; font-size: 14px; }
 .grow { flex-grow: 1; flex-basis: 0; }
 .gap > * { margin-right: 8px; }
-.gap > *:last-child { margin-right: 0; }
+.gap > .is-last { margin-right: 0; }
 .gap6 > * { margin-right: 6px; }
-.gap6 > *:last-child { margin-right: 0; }
+.gap6 > .is-last { margin-right: 0; }
 
 /* the row under the readouts: caption + value buttons */
 .row-panel { height: 52px; padding: 9px 10px; flex-direction: row; flex-shrink: 0; margin-top: 6px; }
@@ -213,7 +213,7 @@
 .readout-row { flex-direction: row; }
 .readout { flex-grow: 1; flex-basis: 0; padding-left: 16px; padding-right: 8px; overflow: hidden; }
 .readout { border-left-width: 1px; border-left-color: var(--line); }
-.readout:first-child { border-left-width: 0; }
+.readout.is-first { border-left-width: 0; }
 .readout-label { font-size: 11px; color: var(--muted); -unity-font-style: bold; letter-spacing: 1px; padding: 0; }
 .readout-value { font-size: 24px; -unity-font-style: bold; margin-top: 2px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status-bar {
@@ -238,7 +238,7 @@
 .cols { flex-direction: row; flex-grow: 1; }
 .col { flex-direction: column; }
 .col { margin-left: 28px; }
-.col:first-child { margin-left: 0; }
+.col.is-first { margin-left: 0; }
 .cap {
     font-size: 11px;
     color: var(--muted);
@@ -252,7 +252,7 @@
 .field-label { width: 104px; color: var(--muted); padding: 0; }
 .field > .seg, .field > .btn, .field > .row-btn { flex-grow: 1; }
 .stack > * { margin-bottom: 8px; }
-.stack > *:last-child { margin-bottom: 0; }
+.stack > .is-last { margin-bottom: 0; }
 .valbox {
     height: 32px;
     -unity-text-align: middle-center;
@@ -284,7 +284,7 @@
 .pad-btn { width: 86px; height: 40px; }
 .pad-gap { width: 86px; height: 40px; }
 .pad-row > * { margin-right: 8px; }
-.pad-row > *:last-child { margin-right: 0; }
+.pad-row > .is-last { margin-right: 0; }
 .mute-grid { align-items: center; }
 .mute-row { flex-direction: row; margin-bottom: 12px; }
 .mute-row > * { margin: 0 8px; }
@@ -374,7 +374,7 @@
 .setup-note { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 12px; white-space: normal; padding: 0; margin-left: 20px; }
 .key-columns { flex-direction: row; flex-grow: 1; }
 .key-column { flex-grow: 1; flex-basis: 0; margin-right: 28px; }
-.key-column:last-child { margin-right: 0; }
+.key-column.is-last { margin-right: 0; }
 .key-group { margin-top: 10px; margin-bottom: 4px; }
 .key-row { flex-direction: row; align-items: center; justify-content: space-between; height: 24px; border-bottom-width: 1px; border-bottom-color: var(--line); }
 .key-name { padding: 0; font-size: 12px; }
@@ -403,7 +403,7 @@
 /* transport */
 .transport { height: 62px; margin-top: 6px; padding: 10px 12px; flex-direction: row; flex-shrink: 0; }
 .transport > .btn { flex-grow: 1; flex-basis: 0; height: 40px; font-size: 14px; margin-right: 8px; }
-.transport > .btn:last-child { margin-right: 0; }
+.transport > .btn.is-last { margin-right: 0; }
 
 /* tooltip */
 .tooltip {
@@ -678,7 +678,7 @@
     -unity-slice-bottom: 6;
 }
 .readouts .readout { border-left-color: #15181B; }
-.readouts .readout:first-child { border-left-width: 0; }
+.readouts .readout.is-first { border-left-width: 0; }
 .readout-label { color: #5E6B72; }
 .readout-value { color: #F2F7FA; text-shadow: 0 0 6px rgba(170, 220, 255, 0.45); }
 .readouts .status-bar { background-image: none; background-color: #0A0C0E; border-width: 0; }
@@ -755,3 +755,60 @@
 .btn--on, .row-btn--on, .seg-opt--on, .seg-opt--on:hover, .key--waiting { -unity-background-image-tint-color: #F0A330; }
 .btn--on:hover, .row-btn--on:hover { -unity-background-image-tint-color: #F5B24D; }
 .btn--rec, .row-btn--rec, .arm--on { -unity-background-image-tint-color: #E5484D; }
+
+/* inner sections, as 1.1's plates inside its frame (the Load / Append / Save strip, the Device box): each group of
+   controls on a page sits on its own raised plate, flat (no blocks) and a little lighter than the panel (#353A40,
+   measured from 1.1), with the panels' own edge (Textures/bevel.png: dark outline, light lip, shadow below / right,
+   UiRoot adds it). The plates in a row of columns end on one line: a column's last plate takes up the rest. */
+.section {
+    background-color: #353A40;
+    padding: 10px 12px 12px 12px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+.section > .is-last { margin-bottom: 0; }
+.section > .cap { margin-top: 0; }
+.field--last { margin-bottom: 0; }
+.col > .section.is-last { flex-grow: 1; margin-bottom: 0; }
+.section--grow { flex-grow: 1; }
+.page-panel { padding: 12px 16px 16px 12px; }
+.cols { flex-grow: 0; }
+.cols--fill { flex-grow: 1; }
+.col { margin-left: 12px; }
+.col.is-first { margin-left: 0; }
+
+/* lines between rows on a plate: a groove a little darker than its face */
+.setup-row { border-bottom-color: #282B30; padding: 10px 0; }
+.setup-row.is-last { border-bottom-width: 0; }
+.setup-settings { flex-grow: 0; }
+.key-row { border-bottom-color: #2A2D32; }
+
+/* Sound: the Emitters table is one plate, Effects one per column, Tracks the volumes, the modulators and Hold */
+.sound-section.section { margin-bottom: 0; }
+.sound-col { flex-grow: 1; flex-basis: 0; margin-right: 12px; margin-bottom: 0; }
+.sound-col.is-last { margin-right: 0; }
+.sound-hold { flex-direction: row; align-items: center; margin-top: 12px; margin-bottom: 0; }
+
+/* Setup's Keys: one plate per column */
+.key-column.section { margin-right: 12px; margin-bottom: 0; padding-top: 2px; }
+.key-column.section.is-last { margin-right: 0; }
+
+/* Frames: two rows of three, the same width as the plate */
+.grid3 { flex-direction: column; flex-wrap: nowrap; }
+.grid3 > * { width: auto; margin-right: 0; margin-bottom: 8px; }
+.grid3 > .is-last { margin-bottom: 0; }
+
+/* inner sections are sunk like the grid: its solid face (#2E3238, no blocks), a 2 px groove along the top and left (much shallower than the grid's 10),
+   a light lip along the bottom and right (UiRoot adds the layer). Content clears the groove */
+.section { background-color: #2E3238; border-width: 0; border-radius: 0; padding: 12px; }
+.section > .panel-shadow {
+    display: flex;
+    background-image: none;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.10);
+    border-right-color: rgba(255, 255, 255, 0.07);
+}
+.section .shadow-top { height: 2px; }
+.section .shadow-left { width: 2px; }
+.page-panel { padding: 12px; }

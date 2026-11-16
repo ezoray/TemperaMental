@@ -73,6 +73,7 @@ namespace TemperaMental.UI.Toolkit
             var queued = pending.ToArray();
             pending.Clear();
             foreach (var action in queued) Run(action);
+            MarkEnds(root);
         }
 
         private void OnDestroy()
@@ -120,6 +121,48 @@ namespace TemperaMental.UI.Toolkit
                     panel.Insert(index++, element);
                 }
             });
+
+            root.Query(className: "section").ForEach(AddSectionLayer);
+        }
+
+        // UI Toolkit has no :first-child / :last-child, so the theme uses these classes instead: each element's first
+        // and last child (leaving out the drawn layers) gets is-first / is-last. Call it again after building content
+        public static void MarkEnds(VisualElement element)
+        {
+            VisualElement first = null, last = null;
+            foreach (VisualElement child in element.Children())
+            {
+                child.RemoveFromClassList("is-first");
+                child.RemoveFromClassList("is-last");
+                if (IsLayer(child)) continue;
+                first ??= child;
+                last = child;
+            }
+            first?.AddToClassList("is-first");
+            last?.AddToClassList("is-last");
+            foreach (VisualElement child in element.Children()) MarkEnds(child);
+        }
+
+        private static bool IsLayer(VisualElement element) =>
+            element.ClassListContains("panel-texture") || element.ClassListContains("panel-glow") ||
+            element.ClassListContains("panel-shadow") || element.ClassListContains("panel-bevel");
+
+        // an inner section (a recess in a panel), for sections built in code too
+        public static void AddSectionLayer(VisualElement section)
+        {
+            // sunk like the grid: its shadow strips along the top and left, a light lip along the bottom and right
+            section.AddToClassList("section");
+            foreach (VisualElement child in section.Children())
+                if (child.ClassListContains("panel-shadow")) return;
+            var shadow = new VisualElement { pickingMode = PickingMode.Ignore };
+            shadow.AddToClassList("panel-shadow");
+            foreach (string strip in new[] { "shadow-top", "shadow-left" })
+            {
+                var part = new VisualElement { pickingMode = PickingMode.Ignore };
+                part.AddToClassList(strip);
+                shadow.Add(part);
+            }
+            section.Insert(0, shadow);
         }
 
         public bool IsReady => root != null;

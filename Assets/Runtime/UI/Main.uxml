@@ -115,48 +115,64 @@
                     <ui:VisualElement name="PageCompose" class="page">
                         <ui:VisualElement class="cols">
                             <ui:VisualElement class="col" style="flex-grow: 1; flex-basis: 0;">
-                                <ui:Label text="FRAMES" class="cap" />
-                                <ui:VisualElement class="grid3 gate-create">
-                                    <ui:Button name="New" text="New" class="btn" />
-                                    <ui:Button name="Duplicate" text="Duplicate" class="btn" />
-                                    <ui:Button name="ClearFrame" text="Clear" class="btn" />
-                                    <ui:Button name="Copy" text="Copy" class="btn" />
-                                    <ui:Button name="Paste" text="Paste" class="btn" />
-                                    <ui:Button name="Delete" text="Delete" class="btn" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="FRAMES" class="cap" />
+                                    <ui:VisualElement class="grid3 gate-create">
+                                        <ui:VisualElement class="bar-row gap6">
+                                            <ui:Button name="New" text="New" class="btn grow" />
+                                            <ui:Button name="Duplicate" text="Duplicate" class="btn grow" />
+                                            <ui:Button name="ClearFrame" text="Clear" class="btn grow" />
+                                        </ui:VisualElement>
+                                        <ui:VisualElement class="bar-row gap6">
+                                            <ui:Button name="Copy" text="Copy" class="btn grow" />
+                                            <ui:Button name="Paste" text="Paste" class="btn grow" />
+                                            <ui:Button name="Delete" text="Delete" class="btn grow" />
+                                        </ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="MOVE FRAME" class="cap cap--spaced" />
-                                <ui:VisualElement class="bar-row gap gate-create">
-                                    <ui:Button name="MoveEarlier" text="◀ Earlier" class="btn btn--small grow" />
-                                    <ui:Button name="MoveLater" text="Later ▶" class="btn btn--small grow" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="MOVE FRAME" class="cap" />
+                                    <ui:VisualElement class="bar-row gap gate-create">
+                                        <ui:Button name="MoveEarlier" text="◀ Earlier" class="btn btn--small grow" />
+                                        <ui:Button name="MoveLater" text="Later ▶" class="btn btn--small grow" />
+                                    </ui:VisualElement>
+                                    <ui:Button name="DeleteAll" text="Delete all frames" class="btn btn--small btn--danger gate-create" style="margin-top: 12px;" />
                                 </ui:VisualElement>
-                                <ui:Button name="DeleteAll" text="Delete all frames" class="btn btn--small btn--danger gate-create" style="margin-top: 16px;" />
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="flex-grow: 1; flex-basis: 0;">
-                                <ui:Label text="DRAWING" class="cap" />
-                                <ui:VisualElement class="field gate-create"><ui:Label text="Tool" class="field-label" />
-                                    <ui:VisualElement name="ToolSeg" class="seg"><ui:Button text="Draw" class="seg-opt" /><ui:Button text="Erase" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="DRAWING" class="cap" />
+                                    <ui:VisualElement class="field gate-create"><ui:Label text="Tool" class="field-label" />
+                                        <ui:VisualElement name="ToolSeg" class="seg"><ui:Button text="Draw" class="seg-opt" /><ui:Button text="Erase" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field gate-create"><ui:Label text="Clear colour" class="field-label" />
+                                        <ui:Button name="ClearColour" text="Clear Blue" class="btn" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Pick a colour above the grid and click or drag on it. Ctrl-drag erases; right-click removes one." class="hint" />
                                 </ui:VisualElement>
-                                <ui:VisualElement class="field gate-create"><ui:Label text="Clear colour" class="field-label" />
-                                    <ui:Button name="ClearColour" text="Clear Blue" class="btn" />
-                                </ui:VisualElement>
-                                <ui:Label text="Pick a colour above the grid and click or drag on it. Ctrl-drag erases; right-click removes one." class="hint" />
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="width: 200px;">
-                                <ui:Label text="TEMPO" class="cap" />
-                                <ui:VisualElement class="bar-row gap6 gate-playback">
-                                    <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
-                                    <ui:Label name="BpmValue" text="128" class="valbox grow" />
-                                    <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="TEMPO" class="cap" />
+                                    <ui:VisualElement class="bar-row gap6 gate-playback">
+                                        <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
+                                        <ui:Label name="BpmValue" text="128" class="valbox grow" />
+                                        <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="AUDITION" class="cap cap--spaced" />
-                                <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" style="width: 60px;" />
-                                    <ui:VisualElement name="LoopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="AUDITION" class="cap" />
+                                    <ui:VisualElement class="field field--last gate-playback"><ui:Label text="Loop" class="field-label" style="width: 60px;" />
+                                        <ui:VisualElement name="LoopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="CANVAS" class="cap cap--spaced" />
-                                <ui:VisualElement class="bar-row gap6">
-                                    <ui:Button name="CanvasDown" text="−" class="btn btn--square" />
-                                    <ui:Label name="CanvasValue" text="-" class="valbox grow" />
-                                    <ui:Button name="CanvasUp" text="+" class="btn btn--square" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="CANVAS" class="cap" />
+                                    <ui:VisualElement class="bar-row gap6">
+                                        <ui:Button name="CanvasDown" text="−" class="btn btn--square" />
+                                        <ui:Label name="CanvasValue" text="-" class="valbox grow" />
+                                        <ui:Button name="CanvasUp" text="+" class="btn btn--square" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
@@ -165,52 +181,64 @@
                     <!-- Play -->
                     <ui:VisualElement name="PagePlay" class="page">
                         <ui:VisualElement class="cols">
-                            <ui:VisualElement class="col stack gate-playback" style="width: 180px;">
-                                <ui:Label text="TEMPO" class="cap" />
-                                <ui:Label name="BpmValue" text="128" class="valbox valbox--big" />
-                                <ui:VisualElement class="bar-row gap"><ui:Button name="BpmMinus" text="−" class="btn grow" /><ui:Button name="BpmPlus" text="+" class="btn grow" /></ui:VisualElement>
-                                <ui:VisualElement class="bar-row gap"><ui:Button name="Tap" text="Tap" class="btn grow" /><ui:Button name="Click" text="Click" class="btn grow" /></ui:VisualElement>
+                            <ui:VisualElement class="col" style="width: 180px;">
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="TEMPO" class="cap" />
+                                    <ui:VisualElement class="stack gate-playback">
+                                        <ui:Label name="BpmValue" text="128" class="valbox valbox--big" />
+                                        <ui:VisualElement class="bar-row gap"><ui:Button name="BpmMinus" text="−" class="btn grow" /><ui:Button name="BpmPlus" text="+" class="btn grow" /></ui:VisualElement>
+                                        <ui:VisualElement class="bar-row gap"><ui:Button name="Tap" text="Tap" class="btn grow" /><ui:Button name="Click" text="Click" class="btn grow" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="flex-grow: 1; flex-basis: 0;">
-                                <ui:Label text="PLAYBACK" class="cap" />
-                                <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" />
-                                    <ui:VisualElement name="LoopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="PLAYBACK" class="cap" />
+                                    <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" />
+                                        <ui:VisualElement name="LoopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field gate-playback"><ui:Label text="Direction" class="field-label" />
+                                        <ui:VisualElement name="DirectionSeg" class="seg seg--small"><ui:Button text="Forward" class="seg-opt" /><ui:Button text="Reverse" class="seg-opt" /><ui:Button text="Ping-pong" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="bar-row gap gate-select">
+                                        <ui:Button name="LoopStart" text="Loop start" class="btn btn--small grow" />
+                                        <ui:Button name="LoopEnd" text="Loop end" class="btn btn--small grow" />
+                                        <ui:Button name="AllFrames" text="All frames" class="btn btn--small grow" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="field gate-playback"><ui:Label text="Direction" class="field-label" />
-                                    <ui:VisualElement name="DirectionSeg" class="seg seg--small"><ui:Button text="Forward" class="seg-opt" /><ui:Button text="Reverse" class="seg-opt" /><ui:Button text="Ping-pong" class="seg-opt" /></ui:VisualElement>
-                                </ui:VisualElement>
-                                <ui:VisualElement class="bar-row gap gate-select">
-                                    <ui:Button name="LoopStart" text="Loop start" class="btn btn--small grow" />
-                                    <ui:Button name="LoopEnd" text="Loop end" class="btn btn--small grow" />
-                                    <ui:Button name="AllFrames" text="All frames" class="btn btn--small grow" />
-                                </ui:VisualElement>
-                                <ui:Label text="CLOCK" class="cap cap--spaced" />
-                                <ui:VisualElement class="gate-clock">
-                                <ui:VisualElement class="field"><ui:Label text="Mode" class="field-label" />
-                                    <ui:VisualElement name="ClockModeSeg" class="seg seg--small"><ui:Button text="Internal" class="seg-opt" /><ui:Button text="Send" class="seg-opt" /><ui:Button text="Receive" class="seg-opt" /></ui:VisualElement>
-                                </ui:VisualElement>
-                                <ui:VisualElement class="field"><ui:Label text="Clock to" class="field-label" />
-                                    <ui:Button name="ClockTo" class="row-btn" style="margin: 0;"><ui:Label name="ClockToValue" class="row-value" /></ui:Button>
-                                </ui:VisualElement>
-                                <ui:VisualElement name="ClockFromField" class="field"><ui:Label text="Clock from" class="field-label" />
-                                    <ui:Button name="ClockFrom" class="row-btn" style="margin: 0;"><ui:Label name="ClockFromValue" class="row-value" /></ui:Button>
-                                </ui:VisualElement>
-                                <ui:VisualElement class="field"><ui:Label text="Start/Stop" class="field-label" />
-                                    <ui:VisualElement name="StartStopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
-                                </ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="CLOCK" class="cap" />
+                                    <ui:VisualElement class="gate-clock">
+                                    <ui:VisualElement class="field"><ui:Label text="Mode" class="field-label" />
+                                        <ui:VisualElement name="ClockModeSeg" class="seg seg--small"><ui:Button text="Internal" class="seg-opt" /><ui:Button text="Send" class="seg-opt" /><ui:Button text="Receive" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field"><ui:Label text="Clock to" class="field-label" />
+                                        <ui:Button name="ClockTo" class="row-btn" style="margin: 0;"><ui:Label name="ClockToValue" class="row-value" /></ui:Button>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="ClockFromField" class="field"><ui:Label text="Clock from" class="field-label" />
+                                        <ui:Button name="ClockFrom" class="row-btn" style="margin: 0;"><ui:Label name="ClockFromValue" class="row-value" /></ui:Button>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field field--last"><ui:Label text="Start/Stop" class="field-label" />
+                                        <ui:VisualElement name="StartStopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="width: 150px;">
-                                <ui:Label text="MUTE" class="cap" />
-                                <ui:VisualElement class="mute-grid">
-                                    <ui:VisualElement class="mute-row"><ui:Button name="MuteBlue" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button><ui:Button name="MuteRed" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button></ui:VisualElement>
-                                    <ui:VisualElement class="mute-row"><ui:Button name="MuteYellow" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button><ui:Button name="MuteGreen" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="MUTE" class="cap" />
+                                    <ui:VisualElement class="mute-grid">
+                                        <ui:VisualElement class="mute-row"><ui:Button name="MuteBlue" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button><ui:Button name="MuteRed" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button></ui:VisualElement>
+                                        <ui:VisualElement class="mute-row"><ui:Button name="MuteYellow" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button><ui:Button name="MuteGreen" class="emitter emitter--small"><ui:VisualElement class="mute-strike" /></ui:Button></ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="CANVAS" class="cap cap--spaced" />
-                                <ui:VisualElement class="bar-row gap6">
-                                    <ui:Button name="CanvasDown" text="−" class="btn btn--square" />
-                                    <ui:Label name="CanvasValue" text="-" class="valbox grow" />
-                                    <ui:Button name="CanvasUp" text="+" class="btn btn--square" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="CANVAS" class="cap" />
+                                    <ui:VisualElement class="bar-row gap6">
+                                        <ui:Button name="CanvasDown" text="−" class="btn btn--square" />
+                                        <ui:Label name="CanvasValue" text="-" class="valbox grow" />
+                                        <ui:Button name="CanvasUp" text="+" class="btn btn--square" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
@@ -219,72 +247,95 @@
                     <!-- Transform -->
                     <ui:VisualElement name="PageTransform" class="page">
                         <ui:VisualElement class="cols">
-                            <ui:VisualElement class="col gate-transform" style="flex-grow: 1; flex-basis: 0;">
-                                <ui:Label text="TRANSFORM" class="cap" />
-                                <ui:VisualElement name="TransformTypeSeg" class="seg seg--small" style="height: 36px;">
-                                    <ui:Button text="Shift" class="seg-opt" /><ui:Button text="Random" class="seg-opt" /><ui:Button text="Flip" class="seg-opt" /><ui:Button text="Rotate" class="seg-opt" /><ui:Button text="Swap" class="seg-opt" />
+                            <ui:VisualElement class="col" style="flex-grow: 1; flex-basis: 0;">
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="TRANSFORM" class="cap" />
+                                    <ui:VisualElement class="gate-transform"><ui:VisualElement name="TransformTypeSeg" class="seg seg--small" style="height: 36px;">
+                                        <ui:Button text="Shift" class="seg-opt" /><ui:Button text="Random" class="seg-opt" /><ui:Button text="Flip" class="seg-opt" /><ui:Button text="Rotate" class="seg-opt" /><ui:Button text="Swap" class="seg-opt" />
+                                    </ui:VisualElement></ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="COLOURS TAKING PART" class="cap cap--spaced" />
-                                <ui:VisualElement class="bar-row" style="justify-content: space-around; margin-bottom: 14px;">
-                                    <ui:Button name="TransformBlue" class="emitter emitter--small" />
-                                    <ui:Button name="TransformRed" class="emitter emitter--small" />
-                                    <ui:Button name="TransformYellow" class="emitter emitter--small" />
-                                    <ui:Button name="TransformGreen" class="emitter emitter--small" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="COLOURS TAKING PART" class="cap" />
+                                    <ui:VisualElement class="bar-row gate-transform" style="justify-content: space-around;">
+                                        <ui:Button name="TransformBlue" class="emitter emitter--small" />
+                                        <ui:Button name="TransformRed" class="emitter emitter--small" />
+                                        <ui:Button name="TransformYellow" class="emitter emitter--small" />
+                                        <ui:Button name="TransformGreen" class="emitter emitter--small" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="field"><ui:Label text="Mode" class="field-label" />
-                                    <ui:VisualElement name="TransformModeSeg" class="seg"><ui:Button text="Simple" class="seg-opt" /><ui:Button text="Individual" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="SETTINGS" class="cap" />
+                                    <ui:VisualElement class="gate-transform">
+                                    <ui:VisualElement class="field"><ui:Label text="Mode" class="field-label" />
+                                        <ui:VisualElement name="TransformModeSeg" class="seg"><ui:Button text="Simple" class="seg-opt" /><ui:Button text="Individual" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field"><ui:Label text="Rate" class="field-label" />
+                                        <ui:VisualElement name="RateSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="16" class="seg-opt" /><ui:Button text="8" class="seg-opt" /><ui:Button text="4" class="seg-opt" /><ui:Button text="2" class="seg-opt" /><ui:Button text="Beat" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:Label name="TransformHint" class="hint" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="field"><ui:Label text="Rate" class="field-label" />
-                                    <ui:VisualElement name="RateSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="16" class="seg-opt" /><ui:Button text="8" class="seg-opt" /><ui:Button text="4" class="seg-opt" /><ui:Button text="2" class="seg-opt" /><ui:Button text="Beat" class="seg-opt" /></ui:VisualElement>
-                                </ui:VisualElement>
-                                <ui:Label name="TransformHint" class="hint" />
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="width: 300px;">
-                                <ui:Label text="DIRECTION" class="cap" />
-                                <ui:VisualElement name="DirectionPad" class="pad gate-direction">
-                                    <ui:VisualElement class="pad-row"><ui:VisualElement class="pad-gap" /><ui:Button name="DirUp" text="Up" class="btn pad-btn" /><ui:VisualElement class="pad-gap" /></ui:VisualElement>
-                                    <ui:VisualElement class="pad-row"><ui:Button name="DirLeft" text="Left" class="btn pad-btn" /><ui:VisualElement class="pad-gap" /><ui:Button name="DirRight" text="Right" class="btn pad-btn" /></ui:VisualElement>
-                                    <ui:VisualElement class="pad-row"><ui:VisualElement class="pad-gap" /><ui:Button name="DirDown" text="Down" class="btn pad-btn" /><ui:VisualElement class="pad-gap" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="DIRECTION" class="cap" />
+                                    <ui:VisualElement name="DirectionPad" class="pad gate-direction">
+                                        <ui:VisualElement class="pad-row"><ui:VisualElement class="pad-gap" /><ui:Button name="DirUp" text="Up" class="btn pad-btn" /><ui:VisualElement class="pad-gap" /></ui:VisualElement>
+                                        <ui:VisualElement class="pad-row"><ui:Button name="DirLeft" text="Left" class="btn pad-btn" /><ui:VisualElement class="pad-gap" /><ui:Button name="DirRight" text="Right" class="btn pad-btn" /></ui:VisualElement>
+                                        <ui:VisualElement class="pad-row"><ui:VisualElement class="pad-gap" /><ui:Button name="DirDown" text="Down" class="btn pad-btn" /><ui:VisualElement class="pad-gap" /></ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="RANDOM COUNT" class="cap cap--spaced" />
-                                <ui:VisualElement class="bar-row gap gate-transform">
-                                    <ui:SliderInt name="RandomCount" low-value="0" high-value="64" class="slider" />
-                                    <ui:Label name="RandomCountValue" text="0" class="valbox" style="width: 50px; height: 30px; font-size: 13px;" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="RANDOM COUNT" class="cap" />
+                                    <ui:VisualElement class="bar-row gap gate-transform">
+                                        <ui:SliderInt name="RandomCount" low-value="0" high-value="64" class="slider" />
+                                        <ui:Label name="RandomCountValue" text="0" class="valbox" style="width: 50px; height: 30px; font-size: 13px;" />
+                                    </ui:VisualElement>
+                                    <ui:Button name="TransformReset" text="Reset all" class="btn gate-transform" style="margin-top: 12px;" />
                                 </ui:VisualElement>
-                                <ui:Button name="TransformReset" text="Reset all" class="btn gate-transform" style="margin-top: 16px;" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <!-- Record -->
                     <ui:VisualElement name="PageRecord" class="page">
-                        <ui:VisualElement class="cols">
+                        <ui:VisualElement class="cols cols--fill">
                             <ui:VisualElement class="col" style="width: 300px;">
-                                <ui:Button name="RecordBig" text="Record" class="record-big gate-record" />
-                                <ui:Label name="RecordHint" class="hint" style="margin-bottom: 8px;" />
-                                <ui:VisualElement class="check"><ui:Label name="CheckInMark" text="✓" class="check-mark" /><ui:Label name="CheckInText" text="In is the Tempera" class="check-text" /></ui:VisualElement>
-                                <ui:VisualElement class="check"><ui:Label name="CheckControlMark" text="✓" class="check-mark" /><ui:Label name="CheckControlText" text="Control channel 16" class="check-text" /></ui:VisualElement>
-                                <ui:Label text="TIMING" class="cap cap--spaced" />
-                                <ui:VisualElement class="field"><ui:Label text="Count-in" class="field-label" />
-                                    <ui:VisualElement name="CountInSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="1 bar" class="seg-opt" /><ui:Button text="2 bars" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Button name="RecordBig" text="Record" class="record-big gate-record" />
+                                    <ui:Label name="RecordHint" class="hint" style="margin-bottom: 8px;" />
+                                    <ui:VisualElement class="check"><ui:Label name="CheckInMark" text="✓" class="check-mark" /><ui:Label name="CheckInText" text="In is the Tempera" class="check-text" /></ui:VisualElement>
+                                    <ui:VisualElement class="check" style="margin-bottom: 0;"><ui:Label name="CheckControlMark" text="✓" class="check-mark" /><ui:Label name="CheckControlText" text="Control channel 16" class="check-text" /></ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:VisualElement class="field"><ui:Label text="Quantise" class="field-label" />
-                                    <ui:VisualElement name="QuantiseSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="1/32" class="seg-opt" /><ui:Button text="1/16" class="seg-opt" /><ui:Button text="1/8" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="TIMING" class="cap" />
+                                    <ui:VisualElement class="field"><ui:Label text="Count-in" class="field-label" />
+                                        <ui:VisualElement name="CountInSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="1 bar" class="seg-opt" /><ui:Button text="2 bars" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field field--last"><ui:Label text="Quantise" class="field-label" />
+                                        <ui:VisualElement name="QuantiseSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="1/32" class="seg-opt" /><ui:Button text="1/16" class="seg-opt" /><ui:Button text="1/8" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="OVERDUB" class="cap cap--spaced" />
-                                <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" />
-                                    <ui:VisualElement name="LoopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="OVERDUB" class="cap" />
+                                    <ui:VisualElement class="field field--last gate-playback"><ui:Label text="Loop" class="field-label" />
+                                        <ui:VisualElement name="LoopSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="flex-grow: 1; flex-basis: 0;">
-                                <ui:VisualElement class="bar-row gap6" style="margin-bottom: 8px;">
-                                    <ui:Label text="TAKES" class="cap grow" style="margin-bottom: 0;" />
-                                    <ui:Button name="TakesEarlier" text="◀" class="btn btn--small btn--square" />
-                                    <ui:Button name="TakesLater" text="▶" class="btn btn--small btn--square" />
+                                <ui:VisualElement class="section section--grow">
+                                    <ui:VisualElement class="bar-row gap6" style="margin-bottom: 8px;">
+                                        <ui:Label text="TAKES" class="cap grow" style="margin-bottom: 0;" />
+                                        <ui:Button name="TakesEarlier" text="◀" class="btn btn--small btn--square" />
+                                        <ui:Button name="TakesLater" text="▶" class="btn btn--small btn--square" />
+                                    </ui:VisualElement>
+                                    <ui:ScrollView name="TakeList" style="flex-grow: 1;" />
                                 </ui:VisualElement>
-                                <ui:ScrollView name="TakeList" style="flex-grow: 1;" />
-                                <ui:Label text="KEEP IT" class="cap cap--spaced" />
-                                <ui:Button name="Save" text="Save…" class="btn gate-file" />
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="KEEP IT" class="cap" />
+                                    <ui:Button name="Save" text="Save…" class="btn gate-file" />
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -296,7 +347,7 @@
                             <ui:Label name="SoundSubtitle" class="sound-subtitle" />
                             <ui:VisualElement name="SoundSectionSeg" class="seg seg--small" style="width: 280px;"><ui:Button text="Emitters" class="seg-opt" /><ui:Button text="Effects" class="seg-opt" /><ui:Button text="Tracks" class="seg-opt" /></ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement name="SoundEmitters" class="sound-section" />
+                        <ui:VisualElement name="SoundEmitters" class="sound-section section" />
                         <ui:VisualElement name="SoundEffects" class="sound-section" />
                         <ui:VisualElement name="SoundTracks" class="sound-section" />
                     </ui:VisualElement>
@@ -307,7 +358,7 @@
                             <ui:Label text="Setup" class="sound-title" />
                             <ui:VisualElement name="SetupSectionSeg" class="seg seg--small" style="width: 300px;"><ui:Button text="Settings" class="seg-opt" /><ui:Button text="Keys" class="seg-opt" /><ui:Button text="Log" class="seg-opt" /></ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:VisualElement name="SetupSettings" class="sound-section" style="flex-direction: column;">
+                        <ui:VisualElement name="SetupSettings" class="sound-section section setup-settings" style="flex-direction: column;">
                             <ui:VisualElement class="setup-row"><ui:Label text="MIDI channel" class="setup-name" />
                                 <ui:VisualElement class="setup-control gap6"><ui:Button name="ChannelMinus" text="−" class="btn btn--square" /><ui:Label name="ChannelValue" text="1" class="valbox" style="width: 64px;" /><ui:Button name="ChannelPlus" text="+" class="btn btn--square" /></ui:VisualElement>
                                 <ui:Label text="The channel the Tempera listens on for the app's CCs and notes." class="setup-note" />
@@ -346,7 +397,7 @@
                                 <ui:Button name="ShowMidiLog" text="Show MIDI log file" class="btn btn--small" />
                                 <ui:Button name="ClearLog" text="Clear" class="btn btn--small" />
                             </ui:VisualElement>
-                            <ui:ScrollView name="LogList" class="log-list" />
+                            <ui:VisualElement class="section section--grow" style="margin-top: 8px;"><ui:ScrollView name="LogList" class="log-list" style="margin-top: 0;" /></ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
