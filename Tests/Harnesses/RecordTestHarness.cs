@@ -411,9 +411,11 @@ public static class RecordTestHarness
     {
         var sb = new StringBuilder();
         var ui = Find<TemperaMental.UI.State.UIStateManager>();
-        var panels = (List<UnityEngine.CanvasGroup>)typeof(TemperaMental.UI.State.UIStateManager).GetField("panels", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(ui);
+        // each state's controls carry its gate class (Main.uxml); + when they're enabled
+        var root = TemperaMental.UI.Toolkit.UiRoot.Instance.Root;
         string[] names = { "Device", "File", "Frame", "Transform", "Direction", "Record", "Playback", "Create", "Select", "Clock" };
-        string Panels() => string.Join(" ", panels.Select((p, i) => names[i] + (p.interactable ? "+" : "-")));
+        string[] gates = { "gate-device", "gate-file", "gate-frame", "gate-transform", "gate-direction", "gate-record", "gate-playback", "gate-create", "gate-select", "gate-clock" };
+        string Panels() => string.Join(" ", names.Select((n, i) => n + (UnityEngine.UIElements.UQueryExtensions.Query(root, null, gates[i]).ToList().All(e => e.enabledSelf) ? "+" : "-")));
 
         ui.ActionOnPlaybackStateChanged(PlaybackState.Playing);
         sb.AppendLine("playing:            " + Panels());
@@ -425,8 +427,8 @@ public static class RecordTestHarness
 
         var settings = Find<RecordSettingsManager>();
         // the Record page's row (each button shows its setting's value)
-        var group = UnityEngine.GameObject.Find("Canvas/MainPanel/DisplayPanel/ButtonPanel/RecordGroup").transform;
-        string Texts() => string.Join(" | ", new[] { "Mode", "Length", "Trigger", "Start" }.Select(n => n + " " + group.Find(n + "/Value").GetComponent<TMPro.TextMeshProUGUI>().text));
+        string Texts() => string.Join(" | ", new[] { "Mode", "Length", "Trigger", "Start" }.Select(n =>
+            n + " " + ((UnityEngine.UIElements.TextElement)UnityEngine.UIElements.UQueryExtensions.Q(root, "Record" + n + "Value")).text));
         sb.AppendLine("buttons: " + Texts());
         settings.StepTrigger(); settings.StepMode(); settings.StepStartState(); settings.StepLength(); settings.StepLength();
         sb.AppendLine("stepped: " + Texts());

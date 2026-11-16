@@ -416,7 +416,7 @@ public static class NextRoundHarness
         sent = Drain();
         sb.Append(Check(string.Join(" ", sent) == "CC40=100 CC24=90", "send all: " + string.Join(" ", sent)));
 
-        parameters.SetFromFile(new List<Vector2Int> { new Vector2Int(17, 30), new Vector2Int(1, 64), new Vector2Int(109, 5) });
+        parameters.SetFromFile(new List<Vector2Int> { new Vector2Int(17, 30), new Vector2Int(2, 64), new Vector2Int(109, 5) });
         update.Invoke(parameters, null);
         Thread.Sleep(40);
         sent = Drain();

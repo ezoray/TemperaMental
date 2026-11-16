@@ -27,10 +27,9 @@ using TemperaMental.UI.Recording;
 using TemperaMental.UI.Setup;
 using TemperaMental.UI.Sound;
 using TemperaMental.Utils;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 // Play-mode tests for the third round: sound changes per frame (editing, what's sent while stopped and playing,
@@ -53,6 +52,10 @@ public static class ThirdRoundHarness
     static ConcurrentQueue<MidiMessageData> Captured => (ConcurrentQueue<MidiMessageData>)AppDomain.CurrentDomain.GetData("tm_tr_cap");
 
     static T Find<T>() where T : Object => Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
+
+    static VisualElement UiRootElement => TemperaMental.UI.Toolkit.UiRoot.Instance.Root;
+
+    static string UiText(string name) => UiRootElement.Q(name) is TextElement t ? t.text : "?";
 
     static object Get(object target, string field) => target.GetType().GetField(field, Any).GetValue(target);
 
@@ -202,9 +205,9 @@ public static class ThirdRoundHarness
 
         // the sheet has a control for each
         var ui = Find<SoundParameterUIManager>();
-        var sliders = (Slider[])Get(ui, "sliders");
-        var switches = (Button[])Get(ui, "switchButtons");
-        var values = (TextMeshProUGUI[])Get(ui, "valueTexts");
+        var sliders = (SliderInt[])Get(ui, "sliders");
+        var switches = (Button[])Get(ui, "switches");
+        var values = (Label[])Get(ui, "values");
         int missing = Enumerable.Range(0, all.Length).Count(i => (sliders.Length <= i || sliders[i] == null) && (switches.Length <= i || switches[i] == null));
         sb.Append(Check(sliders.Length == 101 && values.Length == 101 && missing == 0, $"sheet: {sliders.Length} sliders, {values.Length} values, {missing} missing"));
 
@@ -235,7 +238,7 @@ public static class ThirdRoundHarness
         var frames = Find<FrameManager>();
         var parameters = Find<SoundParameterManager>();
         var ui = Find<SoundParameterUIManager>();
-        var values = (TextMeshProUGUI[])Get(ui, "valueTexts");
+        var values = (Label[])Get(ui, "values");
         var sb = new StringBuilder();
         int cutoff = SoundParameterManager.IndexOf(24);
 
@@ -258,7 +261,7 @@ public static class ThirdRoundHarness
         SoundUpdate();
         sb.Append(Check(Controls(frames.PublishedSequence[1]) == "cc24=90", "frame 2 keeps it: " + Controls(frames.PublishedSequence[1])));
         sb.Append(Check(Sent(24) == "90", "and it's heard"));
-        sb.Append(Check(Shown(cutoff) == (90, SoundParameterManager.ValueKind.ThisFrame) && values[cutoff].text.Contains("<mark"),
+        sb.Append(Check(Shown(cutoff) == (90, SoundParameterManager.ValueKind.ThisFrame) && values[cutoff].ClassListContains("sound-value--this"),
             "shown as this frame's, highlighted: " + Shown(cutoff) + " " + values[cutoff].text));
         sb.Append(Check(parameters.GetValue(cutoff) == 50, "the sequence's own value is untouched"));
 
@@ -383,8 +386,8 @@ public static class ThirdRoundHarness
         Thread.Sleep(30);
         string sent = string.Join(", ", Drain());
         sb.Append(Check(sent == $"Off ch{channel} 60, On ch{channel} 61 v100", "note up while holding moves the note: " + sent));
-        sb.Append(Check(PlayerPrefs.GetInt("HoldNote") == 61 && ((TextMeshProUGUI)Get(ui, "holdNoteValue")).text == "C#4",
-            "remembered, shown as C#4: " + ((TextMeshProUGUI)Get(ui, "holdNoteValue")).text));
+        sb.Append(Check(PlayerPrefs.GetInt("HoldNote") == 61 && UiText("HoldNoteValue") == "C#4",
+            "remembered, shown as C#4: " + UiText("HoldNoteValue")));
 
         hold.StepVelocity(-1);
         Thread.Sleep(30);
@@ -415,7 +418,6 @@ public static class ThirdRoundHarness
         var arm = Find<TrackArmManager>();
         var decoder = Find<TemperaControlDecoder>();
         var ui = Find<SoundUIManager>();
-        var images = (Image[])Get(ui, "armImages");
         var sb = new StringBuilder();
         int control = PlayerPrefs.GetInt("TemperaControlChannel", 16);
 
@@ -424,7 +426,7 @@ public static class ThirdRoundHarness
         Thread.Sleep(30);
         string sent = string.Join(", ", Drain());
         sb.Append(Check(sent == $"On ch{control} 102 v127, Off ch{control} 102", "Arm track 3 sends note 102 on the Control channel: " + sent));
-        sb.Append(Check(arm.IsArmed(2) && images[2].color == ConfigRegistry.UI.RedColor, "lit"));
+        sb.Append(Check(arm.IsArmed(2) && UiRootElement.Q("Arm3").ClassListContains("arm--on"), "lit"));
 
         // the Tempera's echo straight after is ignored
         decoder.Decode(MidiMessageData.FromEvent(new NoteOnEvent((SevenBitNumber)102, (SevenBitNumber)127) { Channel = (FourBitNumber)(control - 1) }, Stopwatch.GetTimestamp()));
@@ -433,7 +435,7 @@ public static class ThirdRoundHarness
         // later, the Tempera disarms it
         Thread.Sleep(350);
         decoder.Decode(MidiMessageData.FromEvent(new NoteOnEvent((SevenBitNumber)102, (SevenBitNumber)127) { Channel = (FourBitNumber)(control - 1) }, Stopwatch.GetTimestamp()));
-        sb.Append(Check(!arm.IsArmed(2) && images[2].color == ConfigRegistry.UI.DefaultColor, "an arm note from the Tempera switches it"));
+        sb.Append(Check(!arm.IsArmed(2) && !UiRootElement.Q("Arm3").ClassListContains("arm--on"), "an arm note from the Tempera switches it"));
 
         // arming track 8 on the Tempera lights it here
         decoder.Decode(MidiMessageData.FromEvent(new NoteOnEvent((SevenBitNumber)107, (SevenBitNumber)127) { Channel = (FourBitNumber)(control - 1) }, Stopwatch.GetTimestamp()));
@@ -477,7 +479,14 @@ public static class ThirdRoundHarness
         takes.ActionOnTakeFinished("Replace, 1 frame");
         string second = Sequence();
 
-        string Shown() => ((TextMeshProUGUI)Get(takeUi, "takeValue")).text + " " + ((TextMeshProUGUI)Get(takeUi, "takeCaption")).text;
+        // the lit row of the Record page's take list, as "shown/count description"
+        string Shown()
+        {
+            var row = UiRootElement.Q("TakeList").Query(className: "take--shown").First();
+            if (row == null) return "none";
+            string number = row.Q<Label>(className: "take-number").text;
+            return number + "/" + takes.Count + " " + row.Q<Label>(className: "take-detail").text;
+        }
 
         sb.Append(Check(takes.Count == 2 && Shown() == "2/2 Replace, 1 frame", "two takes, showing the second: " + Shown()));
 
@@ -520,7 +529,10 @@ public static class ThirdRoundHarness
     public static string Log()
     {
         var logUi = Find<LogListUIManager>();
-        var text = (TextMeshProUGUI)Get(logUi, "logText");
+        // the Log section's rows, each "time text" (the text's class says warning or error)
+        string LogText() => string.Join("\n", UiRootElement.Q("LogList").Query(className: "log-entry").ToList()
+            .Select(r => r.Q<Label>(className: "log-text")).Select(t => (t.ClassListContains("log-text--warning") ? "[warning] " : "") + t.text))
+            + string.Join("", UiRootElement.Q("LogList").Query<Label>(className: "log-time").ToList().Where(l => l.text == "Nothing yet").Select(l => l.text));
         var sb = new StringBuilder();
 
         LogMan.ClearHistory();
@@ -542,13 +554,13 @@ public static class ThirdRoundHarness
         var sections = SetupSections();
         sections.OnClickSection(2);
         Call(logUi, "LateUpdate");
-        sb.Append(Check(text.text.Contains("line 119") && text.text.Split('\n').Length == 100, "drawn, 100 lines"));
+        sb.Append(Check(LogText().Contains("line 119") && LogText().Split('\n').Length == 100, "drawn, 100 lines"));
 
         LogMan.ClearHistory();
         LogMan.Log("alpha <none>");
         LogMan.LogWarning("beta");
         Call(logUi, "LateUpdate");
-        sb.Append(Check(text.text.Contains("<noparse>alpha <none></noparse>") && text.text.Contains("#F2C86C><noparse>beta"),
+        sb.Append(Check(LogText().Contains("alpha <none>") && LogText().Contains("[warning] beta"),
             "text kept as it is, warnings amber"));
 
         // Copy all, keeping whatever was on the clipboard
@@ -560,7 +572,7 @@ public static class ThirdRoundHarness
 
         logUi.OnClickClear();
         Call(logUi, "LateUpdate");
-        sb.Append(Check(LogMan.History.Count == 0 && text.text.Contains("Nothing yet"), "cleared"));
+        sb.Append(Check(LogMan.History.Count == 0 && LogText().Contains("Nothing yet"), "cleared"));
         return sb.ToString();
     }
 
@@ -574,22 +586,23 @@ public static class ThirdRoundHarness
         var keybinds = KeybindManager.Instance;
         var sb = new StringBuilder();
 
-        var rows = (List<KeyListRow>)Get(list, "rows");
+        var rows = ((System.Collections.IList)Get(list, "rows")).Cast<object>().ToList();
         sb.Append(Check(rows.Count == 61, "61 keys listed: " + rows.Count));
 
-        string KeyOf(string name) => ((TextMeshProUGUI)Get(rows.First(r => r.DisplayName == name), "keyText")).text;
-        Color ColourOf(string name) => ((TextMeshProUGUI)Get(rows.First(r => r.DisplayName == name), "keyText")).color;
+        object RowOf(string name) => rows.First(r => (string)Get(r, "DisplayName") == name);
+        string KeyOf(string name) => ((Button)Get(RowOf(name), "Key")).text;
+        bool IsAmber(string name) => ((Button)Get(RowOf(name), "Key")).ClassListContains("key--changed");
 
-        sb.Append(Check(KeyOf("Play / pause") == "Space" && KeyOf("Undo") == "Ctrl+Z" && KeyOf("Delete") == "Bksp" && KeyOf("Earlier take") == "-",
+        sb.Append(Check(KeyOf("Play / pause") == "Space" && KeyOf("Undo") == "Ctrl+Z" && KeyOf("Delete") == "Backspace" && KeyOf("Earlier take") == "-",
             $"keys shown: {KeyOf("Play / pause")}, {KeyOf("Undo")}, {KeyOf("Delete")}, {KeyOf("Earlier take")}, {KeyOf("Later take")}"));
 
-        // a changed key shows in cyan; right-click puts it back
+        // a changed key shows in amber; right-click puts it back
         var tap = keybinds.Asset.FindAction("Playback/Tap");
         tap.ApplyBindingOverride("<Keyboard>/i");
         typeof(KeybindManager).GetMethod("SaveBindings", Any).Invoke(keybinds, null);
-        sb.Append(Check(KeyOf("Tap") == "I" && ColourOf("Tap") != Color.white && KeybindManager.IsChanged(tap), "changed: " + KeyOf("Tap")));
+        sb.Append(Check(KeyOf("Tap") == "I" && IsAmber("Tap") && KeybindManager.IsChanged(tap), "changed: " + KeyOf("Tap")));
 
-        list.GetType().GetMethod("OnRowRightClicked", Any).Invoke(list, new object[] { rows.First(r => r.DisplayName == "Tap") });
+        list.GetType().GetMethod("OnRowRightClicked", Any).Invoke(list, new object[] { RowOf("Tap") });
         sb.Append(Check(KeyOf("Tap") == "P" && !KeybindManager.IsChanged(tap), "right-click: back to " + KeyOf("Tap")));
 
         // put the saved keys back as they were
@@ -616,7 +629,7 @@ public static class ThirdRoundHarness
         sb.Append(Check(sound.Section == 0, "and round to Emitters"));
         sb.Append(Check(setup.Section == SetupSections().Section, "the Setup sections don't move with Sound's"));
 
-        var shown = ((GameObject[])Get(sound, "sections")).Select(s => s.activeSelf ? "on" : "off");
+        var shown = ((string[])Get(sound, "sectionNames")).Select(n => UiRootElement.Q(n).ClassListContains("sound-section--shown") ? "on" : "off");
         sb.Append(Check(string.Join(" ", shown) == "on off off", "only Emitters shown: " + string.Join(" ", shown)));
 
         pages.OnClickPage((int)AppPage.Setup);

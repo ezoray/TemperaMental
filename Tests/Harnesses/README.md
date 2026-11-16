@@ -21,8 +21,9 @@ unity command editor.playmode stop --project-path="$PWD"
 ```
 
 `run.sh <Harness> <Entry> [argument]` prints what the entry returns (the argument is one word: `run.sh EventsTestHarness Play internal`). `run-all.sh [log]` runs every harness, each in a fresh play mode, into `Logs/harness-suite.log`; it saves and restores the settings and stops play mode at the end. Run a harness's `Setup` first (it installs the
-fake output) and `Cleanup` at the end. `screenshot.sh <out.png>` saves the Game view without importing it into
-`Assets/`.
+fake output) and `Cleanup` at the end. `screenshot.sh <out.png>` saves the Game view, UI included, without importing it into
+`Assets/` (play mode only; since 2.0 it uses `ScreenCapture`, as `game_view` captures leave out UI Toolkit). Set the
+Game view's size first with `UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1440, 900, "TM")`.
 
 ## Rules
 
@@ -33,8 +34,9 @@ fake output) and `Cleanup` at the end. `screenshot.sh <out.png>` saves the Game 
 - **Don't refresh assets in play mode with script changes pending.** `AssetDatabase.Refresh`/`DeleteAsset`, or a
   `game_view --save_path` screenshot, makes Unity recompile mid-play, which the app doesn't survive. Leave play mode
   first.
-- **Take screenshots in play mode only.** In edit mode the Game view render leaves a changed Main Camera rect in
-  memory, and the next scene save writes it.
+- **Take screenshots in play mode only** (`ScreenCapture` writes nothing in edit mode).
+- **Don't edit the scene file on disk while the Editor has it open.** The Editor then shows "The open scene(s) have
+  been modified externally" (Ignore / Reload), and every command waits behind the dialog until someone answers it.
 - Settings buttons save as soon as they're pressed, and so do page tabs (`AppPage`). Run `UiHarness Prefs` first and
   hand its output to `UiHarness RestorePrefs` afterwards; also delete device names a session saved
   (`MidiOutputDevice`, `MidiInputDevice`).
@@ -63,7 +65,7 @@ fake output) and `Cleanup` at the end. `screenshot.sh <out.png>` saves the Game 
 | `VoiceTestHarness` | Notes, canvas recall and Hold | `Setup`, `PlayNotes`, `StartInside`, `PauseResume`, `Loop`, `CanvasStep` then `CanvasCheck` (Unity must run between them), `CanvasFile`, `Hold`, `QuitRelease`, `Transforms`, `Cleanup` |
 | `NextRoundHarness` | Undo / redo, the edit tools, mute, loop range and direction, count-in, Tap, Sound parameters, what files keep (prints PASS / FAIL) | `Setup`, `Undo`, `EditTools`, `Mute`, `Loop`, `CountIn`, `Tap`, `Sound`, `Files`, `Cleanup` |
 | `ThirdRoundHarness` | Sound changes per frame (editing, what's sent stopped and playing, files), the 101 Sound parameters, Hold note and velocity, Arm, takes, the Setup page's Log and Keys, the sheet sections (prints PASS / FAIL) | `Setup`, `Parameters`, `PerFrame`, `Files`, `Hold`, `Arm`, `Takes`, `Log`, `Keys`, `Sections`, `Demo` (a state to take screenshots of), `Cleanup` |
-| `UiHarness` | Pages, their buttons, status line, panel locking, shortcuts | `State`, `Page <Compose\|Play\|Transform\|Record\|Sound\|Setup>`, `Press <path under MainPanel>` (e.g. `DisplayPanel/ButtonPanel/ClockGroup/ClockTo`, `SetupSheet/SettingsSection/ChannelPlus`, `RecordPanel/Record`), `Key <InputSystem key, e.g. Y, or keys held in order, e.g. LeftShift+Digit1>` (reports the draw colour), `Draw` / `Frame` (place and read emitters), `Record` (the Record page's button), `Play`, `StopPlayback`, `Pulses <seconds>`, `RecordColour`, `Prefs` / `RestorePrefs <Prefs output>` (buttons save settings) |
+| `UiHarness` | Pages, their buttons, status line, state locking, shortcuts, the grid | `State` (the shown row and page: buttons, which are on or locked, switches, readouts, transport, status line), `Page <Compose\|Play\|Transform\|Record\|Sound\|Setup>`, `Press <element name in Main.uxml>` (e.g. `ClockTo`, `ChannelPlus`, `RecordBig`; `ClockModeSeg:2` presses option 2 of a switch), `Key <InputSystem key, e.g. Y, or keys held in order, e.g. LeftShift+Digit1>` (reports the draw colour), `Draw` / `Frame` / `Grid` (place emitters, read the frame, read the grid as drawn), `ClickCell x,y` (a click through the screen-to-cell path), `Record`, `Play`, `StopPlayback`, `Pulses <seconds>`, `RecordColour`, `Prefs` / `RestorePrefs <Prefs output>` (buttons save settings) |
 
 In `TemperaTestHarness`, `play` reaches the frame manager through `Update`, so put `play` and the next step in
 separate runs.

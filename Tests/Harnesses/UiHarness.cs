@@ -3,13 +3,16 @@ using System.Text;
 using TemperaMental.Core;
 using TemperaMental.Recording;
 using TemperaMental.UI.Pages;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
-// switches pages, presses UI buttons by path and reports the page groups, their texts and the status line
+// switches pages, presses UI buttons by name (Main.uxml) and reports the shown row and page, the readouts and the
+// status line
 public static class UiHarness
 {
-    static Transform MainPanel => GameObject.Find("Canvas/MainPanel").transform;
+    static VisualElement Root => UiRoot.Instance.Root;
 
     // the settings the UI buttons save, so a test can put them back
     static readonly string[] IntPrefs =
@@ -24,23 +27,37 @@ public static class UiHarness
     // Compose, Play, Transform, Record, Sound or Setup, pressed on its tab
     public static string Page(string name)
     {
-        var tab = MainPanel.Find("TitlePanel/PageTabs/Tab" + name);
-        if (tab == null) return "no tab " + name;
-        tab.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        if (!UiRoot.Instance.Press("Tab" + name)) return "no tab " + name;
         return "page " + name + "\n" + State();
     }
 
-    // a button by its path under MainPanel, e.g. DisplayPanel/ButtonPanel/ClockGroup/ClockMode or SetupSheet/SettingsSection/ChannelPlus
-    public static string Press(string path)
+    // a button by its name in Main.uxml (e.g. ClockTo, ChannelPlus, RecordBig), or option i of a segmented control as
+    // "ClockModeSeg:2". A path (the old form) is taken by its last part.
+    public static string Press(string name)
     {
-        var t = MainPanel.Find(path);
-        if (t == null) return "no " + path;
-        t.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-        return "pressed " + path + "\n" + State();
+        name = name.Contains("/") ? name.Substring(name.LastIndexOf('/') + 1) : name;
+
+        if (name.Contains(":"))
+        {
+            string seg = name.Split(':')[0];
+            int index = int.Parse(name.Split(':')[1]);
+            var control = Root.Q(seg);
+            if (control == null || index >= control.childCount) return "no " + name;
+            if (!(control[index] is Button option) || !option.enabledInHierarchy) return "can't press " + name;
+            using (var click = NavigationSubmitEvent.GetPooled())
+            {
+                click.target = option;
+                option.SendEvent(click);
+            }
+            return "pressed " + name + "\n" + State();
+        }
+
+        if (!UiRoot.Instance.Press(name)) return "no (or locked) " + name;
+        return "pressed " + name + "\n" + State();
     }
 
     // presses and releases a key (an InputSystem Key name, e.g. N or Space) through the input system, so it reaches
-    // the buttons' key handlers in whatever mode is shown; reports the loop and playback state
+    // the key bindings whatever page is shown; reports the loop and playback state
     public static string Key(string name)
     {
         var keyboard = UnityEngine.InputSystem.Keyboard.current;
@@ -72,7 +89,7 @@ public static class UiHarness
         frames.AddEmitter(new Vector2Int(2, 2));
         frames.SetEmitterType(0);
         frames.AddEmitter(new Vector2Int(0, 7));
-        return "drew: " + Frame();
+        return "drew: " + Frame() + "\ngrid: " + Grid();
     }
 
     // the current frame's emitters, one 64-bit mask per colour (Blue, Red, Yellow, Green)
@@ -80,6 +97,42 @@ public static class UiHarness
     {
         var frame = Object.FindAnyObjectByType<TemperaMental.Frames.FrameManager>().PublishedCurrentFrame;
         return string.Join(" ", frame.StartGroups.Select(g => g.ToString("X16")));
+    }
+
+    // the grid as drawn, top row first: . for an empty cell, B R Y G for a colour (lower case when muted)
+    public static string Grid()
+    {
+        var grid = Root.Q("Grid");
+        var sb = new StringBuilder();
+        int i = 0;
+        foreach (var cell in grid.Children())
+        {
+            Color c = cell.resolvedStyle.unityBackgroundImageTintColor;
+            char ch = c.b > 0.9f && c.r < 0.1f ? 'B' : c.r > 0.9f && c.g < 0.1f ? 'R' : c.r > 0.9f && c.g > 0.8f ? 'Y' : c.g > 0.9f && c.r < 0.1f ? 'G' : '.';
+            if (ch != '.' && c.a < 0.5f) ch = char.ToLower(ch);
+            sb.Append(ch);
+            if (++i % 8 == 0) sb.Append(' ');
+        }
+        return sb.ToString().Trim();
+    }
+
+    // clicks a grid cell through the same path a mouse click takes (screen position → cell → frame)
+    public static string ClickCell(string xy)
+    {
+        int x = int.Parse(xy.Split(',')[0]), y = int.Parse(xy.Split(',')[1]);
+        var cell = Root.Q($"Cell{x}{y}");
+        if (cell == null) return "no cell";
+        Rect bounds = cell.worldBound;
+        Vector2 panelCentre = bounds.center;
+        // panel → screen: the inverse of RuntimePanelUtils.ScreenToPanel, found by probing the scale
+        Vector2 origin = RuntimePanelUtils.ScreenToPanel(cell.panel, Vector2.zero);
+        Vector2 unit = RuntimePanelUtils.ScreenToPanel(cell.panel, Vector2.one) - origin;
+        Vector2 screenTopDown = new Vector2((panelCentre.x - origin.x) / unit.x, (panelCentre.y - origin.y) / unit.y);
+        Vector2 screen = new Vector2(screenTopDown.x, Screen.height - screenTopDown.y);
+
+        var frames = Object.FindAnyObjectByType<TemperaMental.Frames.FrameEventController>();
+        frames.OnMouseLeftClick(screen);
+        return $"clicked cell {x},{y} at screen {screen}: " + Frame() + "\ngrid: " + Grid();
     }
 
     public static string Record()
@@ -121,11 +174,12 @@ public static class UiHarness
         return "stopped, " + seq.State;
     }
 
+    // what Record and Rec results show (their state classes)
     public static string RecordColour()
     {
-        var b = MainPanel.Find("RecordPanel/Record").GetComponent<UnityEngine.UI.Button>();
-        var results = MainPanel.Find("DisplayPanel/ButtonPanel/TransformRowGroup/RecResults").GetComponent<UnityEngine.UI.Button>();
-        return "record button colour " + b.image.color + ", rec results colour " + results.image.color;
+        string Classes(string n) => string.Join(" ", Root.Query(n).ToList().SelectMany(e => e.GetClasses()).Where(c => c.Contains("--")).Distinct());
+        return $"record [{Classes("RecordBig")}] transport [{Classes("RecordTransport")}] text {((TextElement)Root.Q("RecordBig")).text}, " +
+               $"rec results [{Classes("RecResults")}] {Text("RecResultsValue")}";
     }
 
     // the saved settings, as "Key=value;..." to hand back to RestorePrefs
@@ -150,28 +204,38 @@ public static class UiHarness
         return "restored: " + Prefs();
     }
 
+    public static string Text(string name) => Root.Q(name) is TextElement t ? t.text : "?";
+
+    // one element as "Name:text [on] (locked)"
+    static string Describe(VisualElement e)
+    {
+        string text = e is TextElement t && !string.IsNullOrEmpty(t.text) ? t.text
+            : string.Join(" ", e.Query<Label>().ToList().Select(l => l.text));
+        bool isOn = e.GetClasses().Any(c => c.EndsWith("--on") || c.EndsWith("--rec") || c.EndsWith("--selected"));
+        return $"{e.name}:{text.Trim()}{(isOn ? " [on]" : "")}{(e.enabledInHierarchy ? "" : " (locked)")}";
+    }
+
     public static string State()
     {
         var sb = new StringBuilder();
         var pages = Object.FindAnyObjectByType<PageUIManager>();
-        sb.AppendLine("page " + pages.Page);
+        string page = pages.Page.ToString();
+        sb.AppendLine("page " + page);
 
-        foreach (var group in MainPanel.GetComponentsInChildren<PageGroup>(true))
-        {
-            var cg = group.GetComponent<CanvasGroup>();
-            if (cg.alpha < 0.5f) continue;
+        var row = Root.Q("Row" + page);
+        sb.AppendLine("row: " + string.Join(" | ", row.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name)).Select(Describe)));
 
-            var texts = group.GetComponentsInChildren<UnityEngine.UI.Button>(true).Select(b =>
-                b.name + ":" + string.Join(" ", b.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true).Select(t => t.text.Trim())));
-            var boxes = group.GetComponentsInChildren<UnityEngine.UI.Image>(true).Where(i => i.GetComponent<UnityEngine.UI.Button>() == null)
-                .SelectMany(i => i.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true).Where(t => t.transform.parent == i.transform))
-                .Select(t => t.transform.parent.name + "=" + t.text);
-            sb.AppendLine($"{group.name} [{(cg.interactable ? "on" : "locked")}, raycasts {cg.blocksRaycasts}] " +
-                string.Join(" | ", texts.Concat(boxes)));
-        }
+        var body = Root.Q("Page" + page);
+        var buttons = body.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name) && b.resolvedStyle.display != DisplayStyle.None && b.layout.width > 0);
+        sb.AppendLine("page: " + string.Join(" | ", buttons.Take(40).Select(Describe)));
 
-        var display = MainPanel.Find("DisplayPanel/MainView/DisplayCanvas");
-        string Text(string n) => display.Find(n).GetComponent<TMPro.TextMeshProUGUI>().text;
+        var segs = body.Query(className: "seg").ToList().Where(s => !string.IsNullOrEmpty(s.name) && s.layout.width > 0);
+        sb.AppendLine("switches: " + string.Join(" | ", segs.Select(s =>
+            s.name + "=" + string.Join("/", s.Children().Where(o => o.ClassListContains("seg-opt--on")).Select(o => ((TextElement)o).text))
+            + (s.enabledInHierarchy ? "" : " (locked)"))));
+
+        sb.AppendLine("readouts: " + string.Join(" | ", Enumerable.Range(0, 4).Select(i => Text("ReadoutLabel" + i) + " " + Text("ReadoutValue" + i))));
+        sb.AppendLine("transport: " + string.Join(" | ", new[] { "PlayPause", "Stop", "RecordTransport", "Hold" }.Select(n => Describe(Root.Q(n)))));
         sb.AppendLine("status: [" + Text("ClockStatus") + "] [" + Text("SoundStatus") + "] [" + Text("RecordStatus") + "]  message: " + Text("Message"));
         return sb.ToString();
     }

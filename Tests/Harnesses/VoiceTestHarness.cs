@@ -172,7 +172,7 @@ public static class VoiceTestHarness
     public static string CanvasCheck()
     {
         long start = (long)AppDomain.CurrentDomain.GetData("tm_voice_t");
-        var status = UnityEngine.GameObject.Find("Canvas/MainPanel/DisplayPanel/MainView/DisplayCanvas/SoundStatus").GetComponent<TMPro.TextMeshProUGUI>().text;
+        var status = ((UnityEngine.UIElements.TextElement)UnityEngine.UIElements.UQueryExtensions.Q(TemperaMental.UI.Toolkit.UiRoot.Instance.Root, "SoundStatus")).text;
         return "sent after the steps:\n" + Sent(start, false) + "status: [" + status + "]";
     }
 

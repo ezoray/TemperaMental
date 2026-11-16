@@ -116,12 +116,15 @@ for e in Setup Parameters PerFrame Files Hold Arm Takes Log Keys Sections Cleanu
 fresh
 echo "===== UiHarness" >> $LOG
 for p in Compose Play Transform Record Sound Setup; do run UiHarness Page $p; run UiHarness State; done
-run UiHarness Press DisplayPanel/ButtonPanel/ClockGroup/ClockTo
-run UiHarness Press DisplayPanel/ButtonPanel/ClockGroup/ClockTo
-run UiHarness Press SetupSheet/SettingsSection/ChannelPlus
-run UiHarness Press SetupSheet/SettingsSection/ChannelMinus
+run UiHarness Press ClockTo
+run UiHarness Press ClockTo
+run UiHarness Press ChannelPlus
+run UiHarness Press ChannelMinus
+run UiHarness Press ClockModeSeg:1
+run UiHarness Press ClockModeSeg:0
 for k in F1 F2 F3 F4 F5 F6 Digit2 LeftShift+Digit1 LeftCtrl+Z Y; do run UiHarness Key $k; done
 run UiHarness Draw
+run UiHarness ClickCell 3,4
 run UiHarness Frame
 run UiHarness Record
 run UiHarness Record
