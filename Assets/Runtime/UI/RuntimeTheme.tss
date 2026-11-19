@@ -13,3 +13,31 @@
 .unity-base-dropdown__item:hover:enabled { background-color: #383A3F; }    /* --btn-hover */
 .unity-base-dropdown__label { color: #ECECED; font-size: 12px; }           /* --text */
 .unity-base-dropdown__checkmark { -unity-background-image-tint-color: #F0A330; }  /* --on */
+
+/* Scroll bars (the Keys list, the log, a long device list) as 1.2's: 10 px wide, a dark rounded track and a grey
+   rounded handle, no arrow buttons. Here rather than in Studio.uss so a dropdown's open list gets them too. */
+.unity-scroller--vertical { width: 10px; min-width: 10px; margin-left: 4px; }
+.unity-scroller--vertical > .unity-scroller__low-button,
+.unity-scroller--vertical > .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical > .unity-scroller__slider { flex-grow: 1; width: 10px; min-width: 10px; margin: 0; padding: 0; }
+.unity-scroller--vertical > .unity-scroller__slider .unity-base-slider__input { width: 10px; margin: 0; padding: 0; }
+.unity-scroller--vertical > .unity-scroller__slider .unity-base-slider__tracker {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    margin: 0;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: #282828;
+}
+.unity-scroller--vertical > .unity-scroller__slider .unity-base-slider__dragger {
+    left: 0;
+    width: 10px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: #656060;
+}
+.unity-scroller--vertical > .unity-scroller__slider .unity-base-slider__dragger:hover { background-color: #7A7575; }

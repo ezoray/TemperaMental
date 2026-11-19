@@ -10,8 +10,12 @@ namespace TemperaMental.Applications.Config
         // app aspect ratio handling
         public float TargetRatio = 3f / 4f;
 
+        // window sizes in points (pixels on Windows): the smallest it can be made, and the size it opens at when it's
+        // smaller than that (AspectCorrectionService)
         public int MinWidth = 1280;
         public int MinHeight = 800;
+        public int DefaultWidth = 1440;
+        public int DefaultHeight = 900;
 
         // mouse drag settings
         public float DragDelay = 0.1f;

@@ -480,20 +480,13 @@
 .check-text { padding: 0; }
 
 /* ---------- Record ---------- */
+/* the big Record button: a raised button (.btn), taller, lit red with the transport's while armed (flashing) or
+   recording */
 .record-big {
     height: 64px;
-    border-width: 2px;
-    border-color: var(--btn-line);
-    border-radius: var(--radius);
-    background-color: var(--btn);
     font-size: 16px;
-    -unity-font-style: bold;
-    color: var(--text);
     margin: 0 0 8px 0;
 }
-.record-big--armed { border-color: var(--rec); background-color: var(--rec-dark); color: #FFD9D8; }
-.record-big--flash { background-color: #5A2427; }
-.record-big--recording { border-color: var(--rec); background-color: var(--rec); color: #FFFFFF; }
 .take {
     flex-direction: row;
     align-items: center;
@@ -515,7 +508,8 @@
 
 /* ---------- Sound: the Emitters table is one section, Effects one per column, Tracks the volumes, the modulators and
    Hold ---------- */
-.sound-head { flex-direction: row; align-items: center; margin-bottom: 10px; }
+/* the Sound and Setup headings don't shrink when a section (the Keys list) is taller than the page */
+.sound-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 10px; }
 .sound-title { font-size: 17px; -unity-font-style: bold; margin-right: 16px; padding: 0; }
 .sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 12px; white-space: normal; padding: 0; margin-right: 16px; }
 .sound-section { display: none; flex-grow: 1; }
@@ -565,7 +559,7 @@
 .slider #unity-dragger-border { display: none; }
 
 /* ---------- Setup ---------- */
-.setup-head { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.setup-head { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; margin-bottom: 8px; }
 .setup-settings { flex-grow: 0; }
 /* lines between rows in a section: a groove a little darker than its face */
 .setup-row {

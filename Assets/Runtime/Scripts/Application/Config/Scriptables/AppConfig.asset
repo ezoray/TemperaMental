@@ -16,6 +16,8 @@ MonoBehaviour:
   TargetRatio: 0.75
   MinWidth: 1280
   MinHeight: 800
+  DefaultWidth: 1440
+  DefaultHeight: 900
   DragDelay: 0.15
   DragDistanceThreshold: 10
   ProcessRate: 0.01

@@ -64,7 +64,7 @@ namespace TemperaMental.UI.Recording
             }
 
             if (temperaState == RecordState.Armed && isActiveAndEnabled) flashing = StartCoroutine(Flash());
-            else UiRoot.SetClass("RecordTransport", "btn--rec", temperaState == RecordState.Recording);
+            else SetRecordLit(temperaState == RecordState.Recording);
 
             ShowState();
         }
@@ -75,15 +75,20 @@ namespace TemperaMental.UI.Recording
             bool isRecording = temperaState == RecordState.Recording;
 
             UiRoot.SetText("RecordBig", isRecording ? "Recording" : isArmed ? "Armed" : "Record");
-            UiRoot.SetClass("RecordBig", "record-big--armed", isArmed);
-            UiRoot.SetClass("RecordBig", "record-big--recording", isRecording);
-            if (!isArmed) UiRoot.SetClass("RecordBig", "record-big--flash", false);
 
             UiRoot.SetText("RecordHint", isRecording
                 ? "Recording what you play on the Tempera. Press Record again to stop."
                 : isArmed
                     ? "Armed: it starts as the Trigger says (a touch on the Tempera, Play, or both). Press Record again to disarm."
                     : "Press Record (Y), then play the Tempera. Mode, Length, Trigger and Start are in the row above.");
+        }
+
+        // both Record buttons (the transport's and the Record page's big one) light red together: flashing while armed,
+        // steady while recording
+        private static void SetRecordLit(bool isLit)
+        {
+            UiRoot.SetClass("RecordTransport", "btn--rec", isLit);
+            UiRoot.SetClass("RecordBig", "btn--rec", isLit);
         }
 
         private IEnumerator Flash()
@@ -93,8 +98,7 @@ namespace TemperaMental.UI.Recording
 
             while (true)
             {
-                UiRoot.SetClass("RecordTransport", "btn--rec", isOn);
-                UiRoot.SetClass("RecordBig", "record-big--flash", isOn);
+                SetRecordLit(isOn);
                 isOn = !isOn;
                 yield return wait;
             }

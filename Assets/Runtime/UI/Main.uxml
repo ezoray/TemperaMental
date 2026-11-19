@@ -134,7 +134,7 @@
                                     <ui:Label text="MOVE FRAME" class="cap" />
                                     <ui:VisualElement class="bar-row gap gate-create">
                                         <ui:Button name="MoveEarlier" text="◀ Earlier" class="btn btn--small grow" />
-                                        <ui:Button name="MoveLater" text="Later ▶" class="btn btn--small grow" />
+                                        <ui:Button name="MoveLater" text="Later ►" class="btn btn--small grow" />
                                     </ui:VisualElement>
                                     <ui:Button name="DeleteAll" text="Delete all frames" class="btn btn--small btn--danger gate-create" style="margin-top: 12px;" />
                                 </ui:VisualElement>
@@ -302,7 +302,7 @@
                         <ui:VisualElement class="cols cols--fill">
                             <ui:VisualElement class="col" style="width: 300px;">
                                 <ui:VisualElement class="section">
-                                    <ui:Button name="RecordBig" text="Record" class="record-big gate-record" />
+                                    <ui:Button name="RecordBig" text="Record" class="btn record-big gate-record" />
                                     <ui:Label name="RecordHint" class="hint" style="margin-bottom: 8px;" />
                                     <ui:VisualElement class="check"><ui:Label name="CheckInMark" text="✓" class="check-mark" /><ui:Label name="CheckInText" text="In is the Tempera" class="check-text" /></ui:VisualElement>
                                     <ui:VisualElement class="check" style="margin-bottom: 0;"><ui:Label name="CheckControlMark" text="✓" class="check-mark" /><ui:Label name="CheckControlText" text="Control channel 16" class="check-text" /></ui:VisualElement>
@@ -328,7 +328,7 @@
                                     <ui:VisualElement class="bar-row gap6" style="margin-bottom: 8px;">
                                         <ui:Label text="TAKES" class="cap grow" style="margin-bottom: 0;" />
                                         <ui:Button name="TakesEarlier" text="◀" class="btn btn--small btn--square" />
-                                        <ui:Button name="TakesLater" text="▶" class="btn btn--small btn--square" />
+                                        <ui:Button name="TakesLater" text="►" class="btn btn--small btn--square" />
                                     </ui:VisualElement>
                                     <ui:ScrollView name="TakeList" style="flex-grow: 1;" />
                                 </ui:VisualElement>
