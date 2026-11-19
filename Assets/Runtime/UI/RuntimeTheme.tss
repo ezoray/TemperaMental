@@ -1,1 +1,15 @@
 @import url("unity-theme://default");
+
+/* A dropdown's open list (the In and Out devices) is put in the panel's root, outside the document, so Studio.uss
+   doesn't reach it: it's styled here, with Studio.uss's colours written out (its variables don't reach here either).
+   Slate like the panels, a dark outline, light text at the device fields' size, amber for the tick on the one chosen. */
+.unity-base-dropdown__container-inner {
+    background-color: #2E3238;          /* --slate */
+    border-width: 1px;
+    border-color: #0A0B0D;              /* --edge-shadow */
+    border-radius: 3px;
+}
+.unity-base-dropdown__item { height: 26px; }
+.unity-base-dropdown__item:hover:enabled { background-color: #383A3F; }    /* --btn-hover */
+.unity-base-dropdown__label { color: #ECECED; font-size: 12px; }           /* --text */
+.unity-base-dropdown__checkmark { -unity-background-image-tint-color: #F0A330; }  /* --on */

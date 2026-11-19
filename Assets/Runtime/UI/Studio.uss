@@ -34,6 +34,7 @@
     --on-text: #1C1405;
     --on-dark: #3A2E19;
     --rec: #E5484D;
+    --rec-hover: #E96266;
     --rec-dark: #3A1D1F;
     --radius: 6px;
     color: var(--text);
@@ -247,8 +248,9 @@
 }
 
 /* lit and recording: the neutral gradient (Textures/face.png) tinted amber / red, as amber over the blue-grey sprite
-   went olive. A lit button's edges are amber too */
-.btn--on, .row-btn--on, .seg-opt--on, .key--waiting, .btn--rec, .row-btn--rec, .arm--on {
+   went olive (a changed key's dark amber too, under Setup). A lit button's edges are amber too. Hovered, they stay
+   lit, a little brighter: these come after the hover and pressed rules above, which they'd otherwise lose to */
+.btn--on, .row-btn--on, .seg-opt--on, .key--waiting, .key--changed, .btn--rec, .row-btn--rec, .arm--on {
     background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
     -unity-slice-left: 0;
     -unity-slice-top: 0;
@@ -257,8 +259,9 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 .btn--on, .row-btn--on, .seg-opt--on, .key--waiting { -unity-background-image-tint-color: var(--on); }
-.btn--on:hover, .row-btn--on:hover { -unity-background-image-tint-color: var(--on-hover); }
+.btn--on:hover, .row-btn--on:hover, .key--waiting:hover { -unity-background-image-tint-color: var(--on-hover); }
 .btn--rec, .row-btn--rec, .arm--on { -unity-background-image-tint-color: var(--rec); }
+.btn--rec:hover, .row-btn--rec:hover, .arm--on:hover { -unity-background-image-tint-color: var(--rec-hover); }
 .btn--on, .row-btn--on {
     border-top-color: #FFD48C;
     border-left-color: #E8AE55;
@@ -502,7 +505,9 @@
     background-color: var(--inset);
 }
 .take:hover { border-color: var(--btn-line); background-color: var(--btn); }
-.take--shown { background-color: var(--on-dark); background-image: none; }
+/* the take that's shown: flat dark amber, outlined amber (no hover change, it's already shown) */
+.take--shown, .take--shown:hover { border-color: var(--on); background-color: var(--on-dark); }
+.take--shown { background-image: none; }
 .take-number { width: 28px; font-size: 14px; -unity-font-style: bold; color: var(--muted); padding: 0; }
 .take--shown > .take-number { color: var(--on); }
 .take-text { flex-grow: 1; -unity-font-style: bold; padding: 0; }
@@ -580,6 +585,9 @@
 .key-column { flex-grow: 1; flex-basis: 0; margin-right: 12px; margin-bottom: 0; padding-top: 2px; }
 .key-column.is-last { margin-right: 0; }
 .key-group { margin-bottom: 4px; }
+/* a gap above each group's heading but the column's first (these outrank .section > .cap) */
+.key-column > .key-group { margin-top: 10px; }
+.key-column > .key-group.is-first { margin-top: 0; }
 .key-row {
     flex-direction: row;
     align-items: center;
@@ -600,7 +608,10 @@
     font-size: 11px;
     -unity-font-style: bold;
 }
-.key--changed { background-color: var(--on-dark); color: var(--on); }
+/* a key changed from its default: raised like the others, its face dark amber (the shown take's colour at its middle)
+   and its letter amber */
+.key--changed { -unity-background-image-tint-color: #44361D; background-color: var(--on-dark); color: var(--on); }
+.key--changed:hover { -unity-background-image-tint-color: #554424; }
 .key--waiting { background-color: var(--on); color: var(--on-text); }
 
 /* Log */
