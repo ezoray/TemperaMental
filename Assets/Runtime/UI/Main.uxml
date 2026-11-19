@@ -397,7 +397,7 @@
                                 <ui:Button name="ShowMidiLog" text="Show MIDI log file" class="btn btn--small" />
                                 <ui:Button name="ClearLog" text="Clear" class="btn btn--small" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="section section--grow" style="margin-top: 8px;"><ui:ScrollView name="LogList" class="log-list" style="margin-top: 0;" /></ui:VisualElement>
+                            <ui:VisualElement class="section section--grow" style="margin-top: 8px;"><ui:ScrollView name="LogList" class="log-list" /></ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>

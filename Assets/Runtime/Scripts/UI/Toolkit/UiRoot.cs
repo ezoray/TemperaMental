@@ -88,41 +88,38 @@ namespace TemperaMental.UI.Toolkit
             if (Instance == this) Instance = null;
         }
 
-        // behind every panel's content: the faint block texture and the light at its edges; the grid also gets its
-        // inner shadow (a panel draws its own background first, so these are children under the content)
+        // behind every panel's content (a panel draws its own background first, so these are children under the
+        // content): the faint block texture and the raised edge. The grid and the readout screen are sunk instead,
+        // so they get the inner shadow in place of the texture, and the grid has no edge
         private void AddPanelLayers()
         {
-            VisualElement app = root.Q("App");
-            var appTexture = new VisualElement { pickingMode = PickingMode.Ignore };
-            appTexture.AddToClassList("panel-texture");
-            app.Insert(0, appTexture);
+            root.Q("App").Insert(0, Layer("panel-texture"));
 
-            root.Query(className: "panel").ToList().Concat(root.Query(className: "header").ToList()).ToList().ForEach(panel =>
+            foreach (VisualElement panel in root.Query(className: "panel").ToList().Concat(root.Query(className: "header").ToList()))
             {
-                int index = 0;
-                foreach (string layer in panel.ClassListContains("readouts")
-                             ? new[] { "panel-texture", "panel-glow", "panel-shadow", "panel-bevel" }
-                             : panel.ClassListContains("grid-panel")
-                             ? new[] { "panel-texture", "panel-glow", "panel-shadow", "panel-bevel" }
-                             : panel.ClassListContains("header") ? new[] { "panel-texture", "panel-glow", "panel-bevel" }
-                             : new[] { "panel-texture", "panel-glow", "panel-bevel" })
-                {
-                    var element = new VisualElement { pickingMode = PickingMode.Ignore };
-                    element.AddToClassList(layer);
-                    if (layer == "panel-shadow")
-                    {
-                        foreach (string strip in new[] { "shadow-top", "shadow-left" })
-                        {
-                            var part = new VisualElement { pickingMode = PickingMode.Ignore };
-                            part.AddToClassList(strip);
-                            element.Add(part);
-                        }
-                    }
-                    panel.Insert(index++, element);
-                }
-            });
+                bool isGrid = panel.ClassListContains("grid-panel");
+                bool isSunk = isGrid || panel.ClassListContains("readouts");
+                panel.Insert(0, isSunk ? Shadow() : Layer("panel-texture"));
+                if (!isGrid) panel.Insert(1, Layer("panel-bevel"));
+            }
 
             root.Query(className: "section").ForEach(AddSectionLayer);
+        }
+
+        private static VisualElement Layer(string className)
+        {
+            var layer = new VisualElement { pickingMode = PickingMode.Ignore };
+            layer.AddToClassList(className);
+            return layer;
+        }
+
+        // a sunk area's shadow: strips along its top and left (the theme gives it a light lip along the other two)
+        private static VisualElement Shadow()
+        {
+            VisualElement shadow = Layer("panel-shadow");
+            shadow.Add(Layer("shadow-top"));
+            shadow.Add(Layer("shadow-left"));
+            return shadow;
         }
 
         // UI Toolkit has no :first-child / :last-child, so the theme uses these classes instead: each element's first
@@ -144,25 +141,16 @@ namespace TemperaMental.UI.Toolkit
         }
 
         private static bool IsLayer(VisualElement element) =>
-            element.ClassListContains("panel-texture") || element.ClassListContains("panel-glow") ||
-            element.ClassListContains("panel-shadow") || element.ClassListContains("panel-bevel");
+            element.ClassListContains("panel-texture") || element.ClassListContains("panel-shadow") ||
+            element.ClassListContains("panel-bevel");
 
-        // an inner section (a recess in a panel), for sections built in code too
+        // an inner section (a recess in a panel), for sections built in code too: sunk like the grid, but shallower
         public static void AddSectionLayer(VisualElement section)
         {
-            // sunk like the grid: its shadow strips along the top and left, a light lip along the bottom and right
             section.AddToClassList("section");
             foreach (VisualElement child in section.Children())
                 if (child.ClassListContains("panel-shadow")) return;
-            var shadow = new VisualElement { pickingMode = PickingMode.Ignore };
-            shadow.AddToClassList("panel-shadow");
-            foreach (string strip in new[] { "shadow-top", "shadow-left" })
-            {
-                var part = new VisualElement { pickingMode = PickingMode.Ignore };
-                part.AddToClassList(strip);
-                shadow.Add(part);
-            }
-            section.Insert(0, shadow);
+            section.Insert(0, Shadow());
         }
 
         public bool IsReady => root != null;
