@@ -11,10 +11,10 @@ as `midi-monitor.prev.log`). Tempera notes are labelled, e.g. `Tempera: place tr
 ## Setup
 
 1. **Tempera**
-   - Main MIDI channel: the app's MIDI channel (app: **Setup** page, Tempera MIDI channel, default 1). This is how
+   - Main MIDI channel: the app's MIDI channel (app: **Setup** page, MIDI channel, default 1). This is how
      the app plays to the Tempera.
    - Control MIDI channel: **Out**, on a different channel. Use 16, or whatever the app's **Setup** page shows as the
-     Tempera Control channel.
+     Control channel.
    - Clock source: Internal (this test uses the app's own clock).
    - Load a canvas you know, and note its name: playback needs the same canvas loaded.
 2. **App**
@@ -40,10 +40,10 @@ Stopped and not recording for steps 1–5: Follow Tempera mirrors each change on
 
 | # | Do this | Expect |
 |---|---|---|
-| 7 | Place emitters of **all four colours** on the Tempera, then press **Record** on the app's Record page | The button flashes, the status line reads `Armed: Touch`, and the Tempera clears **every colour**. The monitor shows a single OUT `clear all` (the app now sends it once, not once per colour; if some colours stay, tell me) |
-| 8 | Play a phrase on the Tempera for about 8 beats: a few placements, a colour change, a drag and a removal | The first placement starts recording (button solid, `Rec Replace`). Frames appear as the playhead moves |
+| 7 | Place emitters of **all four colours** on the Tempera, then press **Record** on the app's Record page | Record flashes red, the status line reads `Armed: Touch`, and the Tempera clears **every colour**. The monitor shows a single OUT `clear all` (the app now sends it once, not once per colour; if some colours stay, tell me) |
+| 8 | Play a phrase on the Tempera for about 8 beats: a few placements, a colour change, a drag and a removal | The first placement starts recording (Record stays red, `Rec Replace`). Frames appear as the playhead moves |
 | 9 | Press **Record** to stop, then **Stop**. **Save** the frames to a file | The frame count matches the beats you played |
-| 10 | Clear the Tempera, then **Delete All** in the app, **Load** the file and press **Play** | The Tempera replays the phrase: same cells, colours and timing. Listen as well as watch |
+| 10 | Clear the Tempera, then **Delete all frames** in the app (Compose page), **Load** the file and press **Play** | The Tempera replays the phrase: same cells, colours and timing. Listen as well as watch |
 
 **Optional**, if those pass:
 - Overdub with Loop on: play over a looping recording. Your additions should come back on the next pass, and the app's
@@ -61,11 +61,11 @@ Tempera: Overlay Keyboard on, **Send MIDI notes** on, keyboard channel not the C
 | 11 | Play a few notes on the Overlay Keyboard | The monitor shows `NoteOn`/`NoteOff` on the keyboard's channel, with velocity |
 | 12 | Use the keyboard's **Hold**, then **Clear** | One Note On per held note, and a Note Off for each on Clear (note what arrives) |
 | 13 | Record (Replace) while holding a note and placing emitters, stop, save, reload, play | The replay sounds: the held note starts with frame 1 and the emitters move as played |
-| 14 | On the **Compose** or **Play** page, step **Canvas** (− +, left column) to a number and wait | After a moment the Tempera loads that canvas (the nth in its current folder) |
+| 14 | On the **Compose** or **Play** page, step **Canvas** (− +, on the right of the page) to a number and wait | After a moment the Tempera loads that canvas (the nth in its current folder) |
 | 15 | Save with a canvas set, load another canvas on the Tempera, then load the file | The file's canvas loads on the Tempera |
-| 16 | Turn **Hold** on (bottom-right, next to Play and Stop) with emitters placed | The Tempera sounds without touching it; Hold off silences it |
+| 16 | Turn **Hold** on (bottom right, with Play, Stop and Record) with emitters placed | The Tempera sounds without touching it; Hold off silences it |
 
-## Version 1.2 additions (if those pass)
+## Version 2.0 additions (if those pass)
 
 | # | Do this | Expect |
 |---|---|---|
@@ -75,7 +75,7 @@ Tempera: Overlay Keyboard on, **Send MIDI notes** on, keyboard channel not the C
 | 20 | Record with Trigger Now, Count-in 1 bar, Clock Send to the Tempera | Four clicks, then recording starts; the Tempera's own tempo display stays steady through the count-in |
 | 21 | Click on, play at 120 BPM alongside the Tempera's own metronome or a DAW | The clicks line up with the beats |
 
-## Third round additions (if those pass)
+## More 2.0 additions (if those pass)
 
 | # | Do this | Expect |
 |---|---|---|
@@ -85,7 +85,7 @@ Tempera: Overlay Keyboard on, **Send MIDI notes** on, keyboard channel not the C
 | 25 | On the Tempera, set the Control MIDI channel to receive as well as send (note what the setting is called). Press Arm on track 1 in the app | Track 1 arms on the Tempera. Note whether the Tempera sends the note back (the monitor's IN lines) |
 | 26 | Arm track 2 on the Tempera, then disarm it there | The app's track 2 Arm lights, then goes out. Note which notes arrive for arm and disarm (Note On only, or On and Off) |
 | 27 | Hold on, then change Hold note to C3 and Velocity to 60 | The held voice drops an octave and gets quieter |
-| 28 | Record three takes (Replace), then step through them with − and = while playing | Each take plays as it was recorded; 0 is what was there before |
+| 28 | Record three takes (Replace), then step through them with − and = while playing | Each take plays as it was recorded; "Before recording" is what was there before |
 | 29 | Setup page, Log: press Show MIDI log file | Finder (or Explorer) opens with `midi-monitor.log` selected |
 
 ## Report back

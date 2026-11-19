@@ -12,9 +12,13 @@ TemperaMental is a Windows and macOS application for composing and playing back 
 ## Features
 
 - **Real-time control** — place and remove emitters on the Tempera instantly via MIDI CC
+- **A page for each job** — Compose, Play, Transform, Record, Sound and Setup, in a resizable window with the grid on the left
 - **Transform tools** — shift, rotate, flip, swap and randomise emitter patterns on the grid; latch a direction to animate continuously in sync with the current BPM
-- **Sequencer** — play back sequences of frames with loop, reverse and seek support; BPM adjustable on the fly
-- **Recording** — capture transform output directly into a sequence, frame by frame
+- **Sequencer** — play back sequences of frames with loop ranges, reverse and ping-pong; mute colours, tap the tempo, turn on a click
+- **Recording** — record what you play on the Tempera (emitters and notes, with count-in, quantise and takes), or capture transform output frame by frame
+- **MIDI clock** — send clock to other gear, or follow another device's clock
+- **Sound** — set the Tempera's parameters over MIDI, for the whole sequence or frame by frame
+- **Undo and redo**, and every key can be changed
 - **MIDI file support** — save and load sequences as standard `.mid` files
 
 ---
