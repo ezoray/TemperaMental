@@ -74,7 +74,7 @@ public static class ThirdRoundHarness
             PlayerPrefs.GetInt("HoldNote", -1), PlayerPrefs.GetInt("HoldVelocity", -1),
             PlayerPrefs.GetInt("SoundSection", -1), PlayerPrefs.GetInt("SetupSection", -1), PlayerPrefs.GetInt("AppPage", -1)
         });
-        AppDomain.CurrentDomain.SetData("tm_tr_keys", PlayerPrefs.HasKey("KeybindOverrides") ? PlayerPrefs.GetString("KeybindOverrides") : null);
+        AppDomain.CurrentDomain.SetData("tm_tr_keys", PlayerPrefs.HasKey("KeyChords") ? PlayerPrefs.GetString("KeyChords") : null);
 
         Find<MidiOutputScheduler>().SetOutputDevice(new CapturingDevice(captured));
         Find<ClockEventController>().ActionOnClockRoutingChanged(new ClockRouting(null, ClockDestination.SameAsOut, null, true));
@@ -580,35 +580,121 @@ public static class ThirdRoundHarness
 
     static SheetSectionsUIManager SetupSections() => Object.FindObjectsByType<SheetSectionsUIManager>(FindObjectsInactive.Include).First(s => s.name.StartsWith("Setup"));
 
+    // presses keys through the input system, holding each down in order then letting go of them all
+    static void PressKeys(string keys)
+    {
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        var list = keys.Split('+').Select(k => (UnityEngine.InputSystem.Key)Enum.Parse(typeof(UnityEngine.InputSystem.Key), k)).ToArray();
+        for (int i = 1; i <= list.Length; i++)
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(list.Take(i).ToArray()));
+            UnityEngine.InputSystem.InputSystem.Update();
+        }
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+        UnityEngine.InputSystem.InputSystem.Update();
+    }
+
     public static string Keys()
     {
         var list = Find<KeyListUIManager>();
         var keybinds = KeybindManager.Instance;
         var sb = new StringBuilder();
+        bool isMac = ChordInteraction.IsMac;
+        string primaryKey = isMac ? "LeftMeta" : "LeftCtrl";
+        string primary = isMac ? "Cmd" : "Ctrl";
 
         var rows = ((System.Collections.IList)Get(list, "rows")).Cast<object>().ToList();
         sb.Append(Check(rows.Count == 61, "61 keys listed: " + rows.Count));
 
         object RowOf(string name) => rows.First(r => (string)Get(r, "DisplayName") == name);
-        string KeyOf(string name) => ((Button)Get(RowOf(name), "Key")).text;
-        bool IsAmber(string name) => ((Button)Get(RowOf(name), "Key")).ClassListContains("key--changed");
+        Button KeyButton(string name) => (Button)Get(RowOf(name), "Key");
+        string KeyOf(string name) => KeyButton(name).text;
+        bool IsAmber(string name) => KeyButton(name).ClassListContains("key--changed");
+        bool HasReset(string name) => ((Button)Get(RowOf(name), "Reset")).resolvedStyle.visibility == Visibility.Visible;
+        bool IsClashShown(string name) => ((VisualElement)Get(RowOf(name), "Clash")).ClassListContains("key-clash--shown");
+        void Click(string name) => list.GetType().GetMethod("OnRowClicked", Any).Invoke(list, new[] { RowOf(name) });
+        // a key while waiting: heard on the input update, handled on the manager's next Update
+        void Type(string keys)
+        {
+            PressKeys(keys);
+            Call(keybinds, "Update");
+        }
 
-        sb.Append(Check(KeyOf("Play / pause") == "Space" && KeyOf("Undo") == "Ctrl+Z" && KeyOf("Delete") == "Backspace" && KeyOf("Earlier take") == "-",
-            $"keys shown: {KeyOf("Play / pause")}, {KeyOf("Undo")}, {KeyOf("Delete")}, {KeyOf("Earlier take")}, {KeyOf("Later take")}"));
+        keybinds.ResetAllToDefaults();
+        sb.Append(Check(KeyOf("Play / pause") == "Space" && KeyOf("Undo") == primary + "+Z" && KeyOf("Redo") == primary + "+Shift+Z" &&
+                        KeyOf("Delete") == "Backspace" && KeyOf("Earlier take") == "-" && KeyOf("Blue") == "1",
+            $"keys shown: {KeyOf("Play / pause")}, {KeyOf("Undo")}, {KeyOf("Redo")}, {KeyOf("Delete")}, {KeyOf("Earlier take")}, {KeyOf("Later take")}"));
 
-        // a changed key shows in amber; right-click puts it back
+        // click a key: it waits, and nothing else fires
+        Click("Tap");
+        sb.Append(Check(KeyOf("Tap") == "Press a key…" && KeyButton("Tap").ClassListContains("key--waiting") && keybinds.IsRebinding,
+            "waiting: " + KeyOf("Tap")));
+        Type("I");
         var tap = keybinds.Asset.FindAction("Playback/Tap");
-        tap.ApplyBindingOverride("<Keyboard>/i");
-        typeof(KeybindManager).GetMethod("SaveBindings", Any).Invoke(keybinds, null);
-        sb.Append(Check(KeyOf("Tap") == "I" && IsAmber("Tap") && KeybindManager.IsChanged(tap), "changed: " + KeyOf("Tap")));
+        sb.Append(Check(KeyOf("Tap") == "I" && IsAmber("Tap") && HasReset("Tap") && KeybindManager.IsChanged(tap) && !keybinds.IsRebinding,
+            "changed: " + KeyOf("Tap") + (HasReset("Tap") ? ", with ↺" : "")));
+        sb.Append(Check(PlayerPrefs.GetString("KeyChords").Contains("Playback/Tap"), "saved: " + PlayerPrefs.GetString("KeyChords")));
 
-        list.GetType().GetMethod("OnRowRightClicked", Any).Invoke(list, new object[] { RowOf("Tap") });
-        sb.Append(Check(KeyOf("Tap") == "P" && !KeybindManager.IsChanged(tap), "right-click: back to " + KeyOf("Tap")));
+        // Escape cancels
+        Click("Tap");
+        Type("Escape");
+        sb.Append(Check(KeyOf("Tap") == "I" && !keybinds.IsRebinding, "Escape cancels: " + KeyOf("Tap")));
+
+        // a key another action has: the clash line, then Swap
+        Click("Tap");
+        Type("N");
+        var clashText = (Label)Get(RowOf("Tap"), "ClashText");
+        sb.Append(Check(IsClashShown("Tap") && KeyOf("Tap") == "N" && KeyButton("Tap").ClassListContains("key--clash") && clashText.text == "N is Loop's key",
+            "clash: " + clashText.text));
+        list.GetType().GetMethod("OnSwapClicked", Any).Invoke(list, new[] { RowOf("Tap") });
+        sb.Append(Check(!IsClashShown("Tap") && KeyOf("Tap") == "N" && KeyOf("Loop") == "I" && IsAmber("Loop"), $"swapped: Tap {KeyOf("Tap")}, Loop {KeyOf("Loop")}"));
+
+        // ↺ puts one back (swapping back if another has its key now)
+        list.GetType().GetMethod("OnResetClicked", Any).Invoke(list, new[] { RowOf("Loop") });
+        sb.Append(Check(KeyOf("Loop") == "N" && KeyOf("Tap") == "I" && !IsAmber("Loop"), $"↺ Loop: Loop {KeyOf("Loop")}, Tap {KeyOf("Tap")}"));
+        list.GetType().GetMethod("OnResetClicked", Any).Invoke(list, new[] { RowOf("Tap") });
+        sb.Append(Check(KeyOf("Tap") == "P" && !IsAmber("Tap") && !HasReset("Tap"), "↺ Tap: " + KeyOf("Tap")));
+
+        // a key with modifiers, and a name shared by several rows
+        Click("Tap");
+        Type("LeftShift+" + (isMac ? "LeftAlt" : "LeftAlt") + "+K");
+        string option = isMac ? "Option" : "Alt";
+        sb.Append(Check(KeyOf("Tap") == "Shift+" + option + "+K", "with modifiers: " + KeyOf("Tap")));
+        Click("Tap");
+        Type("LeftShift+Digit1");
+        sb.Append(Check(clashText.text == "Shift+1 is Transform Blue's key", "a shared name: " + clashText.text));
+        list.GetType().GetMethod("ClearClash", Any).Invoke(list, null);
+
+        // reserved keys are refused
+        Click("Tap");
+        Type(isMac ? "LeftMeta+Q" : "LeftAlt+F4");
+        sb.Append(Check(KeyOf("Tap") == "Shift+" + option + "+K" && !IsClashShown("Tap"), "reserved refused: " + KeyOf("Tap")));
+
+        // keys need exactly their modifiers: Undo not inside Redo, Next (C) not inside Copy
+        keybinds.ResetAllToDefaults();
+        var counts = new Dictionary<string, int>();
+        var watched = new[] { "Edit/Undo", "Edit/Redo", "Select/Next", "Create/Copy" };
+        var handlers = new List<(UnityEngine.InputSystem.InputAction, Action<UnityEngine.InputSystem.InputAction.CallbackContext>)>();
+        foreach (string path in watched)
+        {
+            counts[path] = 0;
+            var action = keybinds.Asset.FindAction(path);
+            Action<UnityEngine.InputSystem.InputAction.CallbackContext> handler = _ => counts[path]++;
+            action.performed += handler;
+            handlers.Add((action, handler));
+        }
+        PressKeys(primaryKey + "+Z");
+        PressKeys(primaryKey + "+LeftShift+Z");
+        PressKeys(primaryKey + "+C");
+        PressKeys("C");
+        foreach (var (action, handler) in handlers) action.performed -= handler;
+        sb.Append(Check(counts["Edit/Undo"] == 1 && counts["Edit/Redo"] == 1 && counts["Create/Copy"] == 1 && counts["Select/Next"] == 1,
+            $"exact modifiers: undo {counts["Edit/Undo"]}, redo {counts["Edit/Redo"]}, copy {counts["Create/Copy"]}, next {counts["Select/Next"]}"));
 
         // put the saved keys back as they were
         string saved = (string)AppDomain.CurrentDomain.GetData("tm_tr_keys");
-        if (saved == null) PlayerPrefs.DeleteKey("KeybindOverrides");
-        else PlayerPrefs.SetString("KeybindOverrides", saved);
+        if (saved == null) PlayerPrefs.DeleteKey("KeyChords");
+        else PlayerPrefs.SetString("KeyChords", saved);
         PlayerPrefs.Save();
         return sb.ToString();
     }
