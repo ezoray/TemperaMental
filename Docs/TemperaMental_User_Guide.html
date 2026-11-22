@@ -164,15 +164,15 @@
 <h2>What's New in 2.0</h2>
 
 <ul>
-  <li><strong>A new, roomier interface</strong>: the grid stays on the left, as before, and everything else is on the right of a wider window. Resize it (down to 1280 × 800) or make it full screen and everything scales to fit. The grid, the buttons and the colours are the ones you know from 1.1.</li>
+  <li><strong>A new, roomier interface</strong>: the grid stays on the left, as before, and everything else is on the right of a wider window. Resize it (down to 640 × 400) or make it full screen and everything scales to fit. The grid, the buttons and the colours are the ones you know from 1.1.</li>
   <li><strong>Pages</strong>: the controls are grouped by job on six pages, Compose, Play, Transform, Record, Sound and Setup, switched with the tabs at the top or F1 to F6.</li>
-  <li><strong>Keys at a glance</strong>: hover over a button to see its key, and right-click it to change the key.</li>
+  <li><strong>Keys at a glance</strong>: hover over a button to see its key, and change any key, with any modifiers, in Setup › Keys. On the Mac, shortcuts use Cmd, as Mac apps do.</li>
   <li><strong>Recording from the Tempera</strong>: what you play on the Tempera, emitters and notes, is recorded into frames with their timing, with a count-in and quantise if you want them.</li>
   <li><strong>MIDI clock</strong>: send clock to other gear, or follow another device's clock.</li>
   <li><strong>Undo and Redo</strong> for every change to the frames.</li>
   <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
   <li><strong>Playback</strong>: mute per colour, a loop range, and ping-pong.</li>
-  <li><strong>Tap tempo and a metronome click.</strong></li>
+  <li><strong>Tempo everywhere it's needed</strong>: − and +, a slider, tap tempo and a metronome click.</li>
   <li><strong>The Sound page</strong>: all of the Tempera's parameters that MIDI reaches (101: every emitter setting, the effects, envelope, track volumes and modulators), saved with your sequence, and able to change from frame to frame.</li>
   <li><strong>Takes</strong>: every recording is kept, so you can step back through them and keep the best.</li>
   <li><strong>Arm</strong>: arm the Tempera's tracks for audio recording from the app, and see which are armed.</li>
@@ -201,13 +201,13 @@
   <li>Connect the Tempera over USB and switch it on.</li>
   <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, and the app reconnects to the devices you last used.</li>
   <li>On the <strong>Setup</strong> page, check the MIDI channel matches the Tempera's MIDI channel (default 1).</li>
-  <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click to remove one, or Ctrl+drag to erase.</li>
+  <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click to remove one, or Ctrl+drag (Cmd+drag on the Mac) to erase.</li>
   <li>Press <strong>Hold</strong> to hear the result.</li>
 </ol>
 
 <h2>The Screen</h2>
 
-<p>The window can be resized (down to 1280 × 800) or made full screen; everything scales to fit. Every page keeps the same frame around it:</p>
+<p>The window can be resized (down to 640 × 400) or made full screen; everything scales to fit. It opens clear of the Dock or taskbar. Every page keeps the same frame around it:</p>
 <ul>
   <li><strong>Header</strong>: the page tabs, <strong>Undo</strong> and <strong>Redo</strong>, and the In and Out devices.</li>
   <li><strong>The grid</strong>, on the left, with the colour buttons above it. Under it is the <strong>frame bar</strong>: Loop start, Loop end, All frames and the loop range, then Start, Prev, the frame slider, Next and End.</li>
@@ -221,7 +221,7 @@
 
 <h2>Compose</h2>
 
-<p>For drawing frames by hand. The row holds <strong>Load</strong>, <strong>Append</strong>, <strong>Save</strong> and <strong>Follow Tempera</strong>. With Follow Tempera on, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera). <strong>Tempo</strong> and an audition <strong>Loop</strong> are on the right, so you can hear what you've drawn without leaving the page.</p>
+<p>For drawing frames by hand. The row holds <strong>Load</strong>, <strong>Append</strong>, <strong>Save</strong> and <strong>Follow Tempera</strong>. With Follow Tempera on, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera). <strong>Tempo</strong> (− and +, and a slider from 10 to Max BPM) and an audition <strong>Loop</strong> are on the right, so you can hear what you've drawn without leaving the page. Tempo is on the Play, Transform and Record pages too.</p>
 
 <h3>Frames</h3>
 <p>The <strong>Frames</strong> section makes and edits frames, and the frame bar under the grid moves between them. <strong>Delete all frames</strong> is under Move frame.</p>
@@ -252,7 +252,7 @@
 
 <h2>Play</h2>
 
-<p>Press Play (Space) to play from the current frame, one frame per beat. Pause and Play resume; Stop (B) returns to where playback started. <strong>Tempo</strong> is on the left, with − and +, <strong>Tap</strong> and <strong>Click</strong> below it.</p>
+<p>Press Play (Space) to play from the current frame, one frame per beat. Pause and Play resume; Stop (B) returns to where playback started. <strong>Tempo</strong> is on the left, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it.</p>
 
 <ul>
   <li><strong>Loop</strong> (N) repeats playback.</li>
@@ -301,7 +301,7 @@
 
 <p>Records what you play on the Tempera: emitters placed and removed, colour changes, and notes from the Overlay Keyboard, with their timing.</p>
 
-<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard. Under the Record button, the page shows whether In is the Tempera and which Control channel it listens on.</p>
+<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard. Under the Record button, the page shows whether In is the Tempera and which Control channel it listens on. Record won't arm while In is None.</p>
 
 <ol>
   <li>Choose the settings in the row and in Timing.</li>
@@ -381,13 +381,13 @@
 
 <ul>
   <li><strong>Settings</strong>: things you set once: the MIDI channel, the Control channel, 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour), and Max BPM (200 to 1000).</li>
-  <li><strong>Keys</strong>: every key in one list. Click a key, then press the new one (Escape cancels); a key that's already used is refused. Right-click a key to put back its default, or <strong>Reset all keys</strong> to put back all of them. Keys you've changed are amber.</li>
+  <li><strong>Keys</strong>: every key in one list, and the place to change them. Click a key, then press the new one, holding Shift, Ctrl or Alt (Cmd or Option on the Mac) if you want them; Escape or a click elsewhere cancels. If another action already has that key, a line under the row says which, with <strong>Swap</strong> (the other action takes your old key) and <strong>Cancel</strong>. Keys you've changed are amber, with ↺ beside them to put back the default; <strong>Reset all keys</strong> puts back all of them. Escape, and the system's own shortcuts (Cmd+Q on the Mac, Alt+F4 on Windows), can't be used.</li>
   <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time; warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
 </ul>
 
 <h2>Undo and Redo</h2>
 
-<p><strong>Undo</strong> (Ctrl+Z) and <strong>Redo</strong> (Ctrl+Shift+Z) are in the header, on every page. One step is one action: a drawn stroke, a frame command, a load or append, a transform press, a whole latched run, a whole recording, or changes made on the Tempera with Follow Tempera on. Up to 100 steps are kept. Undo isn't available while recording.</p>
+<p><strong>Undo</strong> (Ctrl+Z, Cmd+Z on the Mac) and <strong>Redo</strong> (Ctrl+Shift+Z, Cmd+Shift+Z on the Mac) are in the header, on every page. One step is one action: a drawn stroke, a frame command, a load or append, a transform press, a whole latched run, a whole recording, or changes made on the Tempera with Follow Tempera on. Up to 100 steps are kept. Undo isn't available while recording.</p>
 
 <h2>Saving and Loading</h2>
 
@@ -395,7 +395,7 @@
 
 <h2>Keybindings Reference</h2>
 
-<p>Hover over any button to see its key. Right-click the button to give it another key (Escape cancels), or change any key from the Keys section of the Setup page. For combinations such as Ctrl+C, the key can be changed but not the Ctrl.</p>
+<p>Hover over any button to see its key, and change keys in the Keys section of the Setup page. A key works only with exactly the modifiers shown, so C (next frame) doesn't fire inside Ctrl+C. <strong>On the Mac, Cmd takes the place of Ctrl in every shortcut below, and Alt is Option.</strong></p>
 
 <h3>Pages and editing</h3>
 <table>
