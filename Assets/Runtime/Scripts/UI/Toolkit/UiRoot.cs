@@ -14,8 +14,8 @@ namespace TemperaMental.UI.Toolkit
     // - Do(): runs now if the document is built, otherwise once it is (managers raise events from their Awake, before
     //   the document exists),
     // - Bind(): a click handler for every element with that name (pages repeat some controls, e.g. BPM), its key from
-    //   the input actions (works on every page, as long as one of those elements is enabled), hold-to-repeat, a
-    //   right-click to change the key, and a tooltip naming the key,
+    //   the input actions (works on every page, as long as one of those elements is enabled), hold-to-repeat and a
+    //   tooltip naming the key (keys are changed on the Setup page's Keys list),
     // - small setters for text, classes and segmented controls, applied to every element with the name.
     [DefaultExecutionOrder(-1000)]
     public class UiRoot : MonoBehaviour
@@ -280,11 +280,7 @@ namespace TemperaMental.UI.Toolkit
                 element.RegisterCallback<ClickEvent>(_ => binding.OnClick?.Invoke());
             }
 
-            element.RegisterCallback<PointerDownEvent>(evt =>
-            {
-                heldSince = Time.unscaledTime;
-                if (evt.button == 1 && binding.Action != null) StartRebind(binding);
-            }, TrickleDown.TrickleDown);
+            element.RegisterCallback<PointerDownEvent>(_ => heldSince = Time.unscaledTime, TrickleDown.TrickleDown);
 
             element.RegisterCallback<PointerEnterEvent>(_ =>
             {
@@ -333,6 +329,7 @@ namespace TemperaMental.UI.Toolkit
 
         private void OnKeyStarted(InputAction.CallbackContext context)
         {
+            if (KeybindManager.Instance != null && KeybindManager.Instance.IsRebinding) return;
             Binding binding = FindKeyBinding(context.action);
             if (binding == null || binding.IsRepeatSuppressed || !IsAnyEnabled(binding)) return;
             binding.NextRepeat = Time.unscaledTime + initialDelay;
@@ -405,7 +402,7 @@ namespace TemperaMental.UI.Toolkit
             if (binding.Action == null || KeybindManager.Instance == null) return name;
 
             string key = KeybindManager.Instance.GetBindingDisplayString(binding.Action);
-            return string.IsNullOrEmpty(key) ? name : $"{name}   ·   {key}  (right-click to change)";
+            return string.IsNullOrEmpty(key) ? name : $"{name}   ·   {key}";
         }
 
         private static string SplitName(string name)
@@ -417,23 +414,6 @@ namespace TemperaMental.UI.Toolkit
                 builder.Append(i > 0 && char.IsUpper(name[i]) ? char.ToLower(name[i]) : name[i]);
             }
             return builder.ToString();
-        }
-
-        // right-click a button to give its action another key, as before
-        private void StartRebind(Binding binding)
-        {
-            KeybindManager keybinds = KeybindManager.Instance;
-            if (keybinds == null || keybinds.IsRebinding) return;
-
-            string label = binding.Tip ?? SplitName(binding.Name);
-            LogMan.Log($"Press a key for {label} ({keybinds.GetBindingDisplayString(binding.Action)} now). Escape cancels");
-
-            keybinds.StartRebind(binding.Action,
-                action => LogMan.Log($"{label} is now {keybinds.GetBindingDisplayString(action)}"),
-                (action, conflict) => LogMan.Log(conflict == null
-                    ? $"{label} can't be changed"
-                    : $"That key is already used ({conflict}), so {label} stays as it was"),
-                () => LogMan.LogTemp("Key change cancelled"));
         }
 
         // lets the harnesses press a button by name as a click would

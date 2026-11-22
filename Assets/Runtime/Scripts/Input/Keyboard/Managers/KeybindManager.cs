@@ -1,51 +1,119 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.Utilities;
 
 namespace TemperaMental.Input
 {
-    // assumes keyboard actions are either single key or composite modifier and key
+    // A key and the modifiers held with it. Primary is Cmd on the Mac and Ctrl elsewhere.
+    public readonly struct KeyChord : IEquatable<KeyChord>
+    {
+        public readonly string Path;
+        public readonly bool Primary;
+        public readonly bool Shift;
+        public readonly bool Alt;
+
+        public KeyChord(string path, bool primary, bool shift, bool alt)
+        {
+            Path = path;
+            Primary = primary;
+            Shift = shift;
+            Alt = alt;
+        }
+
+        public bool IsValid => !string.IsNullOrEmpty(Path);
+
+        public string Interactions => $"Chord(primary={(Primary ? "true" : "false")},shift={(Shift ? "true" : "false")},alt={(Alt ? "true" : "false")})";
+
+        public bool Equals(KeyChord other) =>
+            string.Equals(Path, other.Path, StringComparison.OrdinalIgnoreCase) && Primary == other.Primary &&
+            Shift == other.Shift && Alt == other.Alt;
+
+        public override bool Equals(object obj) => obj is KeyChord other && Equals(other);
+
+        public override int GetHashCode() => (Path ?? "").ToLowerInvariant().GetHashCode() ^ (Primary ? 1 : 0) ^ (Shift ? 2 : 0) ^ (Alt ? 4 : 0);
+
+        // e.g. "Cmd+Shift+Z" on the Mac, "Ctrl+Shift+Z" elsewhere
+        public override string ToString()
+        {
+            if (!IsValid) return "";
+            bool isMac = ChordInteraction.IsMac;
+            string text = "";
+            if (Primary) text += isMac ? "Cmd+" : "Ctrl+";
+            if (Shift) text += "Shift+";
+            if (Alt) text += isMac ? "Option+" : "Alt+";
+            return text + KeyName(Path);
+        }
+
+        // the key's name on the keyboard in use (so a German layout shows its own letters), else from its path
+        public static string KeyName(string path)
+        {
+            string name = path;
+            int slash = path.LastIndexOf('/');
+            string controlName = slash >= 0 ? path.Substring(slash + 1) : path;
+
+            KeyControl key = Keyboard.current?.TryGetChildControl<KeyControl>(controlName);
+            if (key != null && !string.IsNullOrWhiteSpace(key.displayName)) name = key.displayName;
+            else name = InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
+
+            name = name.Replace("Left Bracket", "[").Replace("Right Bracket", "]").Replace("Control", "Ctrl");
+            return name.Length == 1 ? name.ToUpperInvariant() : name;
+        }
+    }
+
+    // Every keyboard action's key. The input actions asset defines the defaults (single keys, and composites for keys
+    // with modifiers); at start each action becomes one key with the Chord interaction, which needs exactly its
+    // modifiers held. Ctrl in the asset is Cmd on the Mac. Changed keys are saved in PlayerPrefs (KeyChords); the
+    // Setup page's Keys list changes them (StartCapture, then SetChord or Swap) and puts them back.
+    // Works on a copy of the asset, so nothing done in play mode reaches the asset in the Editor.
     public class KeybindManager : MonoBehaviour
     {
         [SerializeField] InputActionAsset inputActionAsset;
 
         public static KeybindManager Instance { get; private set; }
 
-        // after any key is changed or put back (the Setup page's key list follows it)
+        // after any key is changed or put back (the Setup page's key list and the tooltips follow it)
         public event Action BindingsChanged;
 
-        public InputActionAsset Asset => inputActionAsset;
+        public InputActionAsset Asset => asset;
 
-        public bool IsRebinding => currentRebindOperation != null;
+        // while waiting for a key, no action fires
+        public bool IsRebinding => captureAction != null;
 
-        const int BindingRootIndex = 0;
-        const int CompositeModifierIndex = 1;
-        const int CompositeBindingIndex = 2; 
-        const string PlayerPrefsKey = "KeybindOverrides";
+        const string PrefsKey = "KeyChords";
+        // the keys 2.0's first builds saved (Unity's binding overrides); read once, to carry them over
+        const string OldPrefsKey = "KeybindOverrides";
         const string MouseMapName = "Mouse";
-        const string ModifierLeftCtrl = "<Keyboard>/leftCtrl";
-        const string ModifierRightCtrl = "<Keyboard>/rightCtrl";
-        const string ModifierCtrl = "<Keyboard>/ctrl";
-        const string ModifierLeftShift = "<Keyboard>/leftShift";
-        const string ModifierRightShift = "<Keyboard>/rightShift";
-        const string ModifierShift = "<Keyboard>/shift";
-        const string ModifierLeftAlt = "<Keyboard>/leftAlt";
-        const string ModifierRightAlt = "<Keyboard>/rightAlt";
-        const string ModifierAlt = "<Keyboard>/alt";
-        private const string KeyboardPath = "<Keyboard>";
-        private const string BindingAnyKey = "<Keyboard>/anyKey";
 
-        InputActionRebindingExtensions.RebindingOperation currentRebindOperation;
-        InputAction currentRebindAction;
-        InputBinding[] previousBindings;
-        bool isComposite;
+        InputActionAsset asset;
+        readonly Dictionary<InputAction, KeyChord> defaults = new Dictionary<InputAction, KeyChord>();
+        readonly Dictionary<InputAction, KeyChord> current = new Dictionary<InputAction, KeyChord>();
 
-        Action<InputAction> onRebindComplete;
-        Action<InputAction, string> onRebindConflict;
-        Action onRebindCancelled;
-        EventSystem rebindEventSystem;
+        InputAction captureAction;
+        Action<KeyChord> onCaptured;
+        Action onCaptureCancelled;
+        IDisposable captureListener;
+        // what the listener heard, handled in Update (bindings can't change while the input system is in an update)
+        KeyChord heardChord;
+        bool isEscapeHeard;
+
+        [Serializable]
+        class Saved
+        {
+            public List<Entry> keys = new List<Entry>();
+        }
+
+        [Serializable]
+        class Entry
+        {
+            public string action;
+            public string path;
+            public bool primary;
+            public bool shift;
+            public bool alt;
+        }
 
         private void Awake()
         {
@@ -56,266 +124,310 @@ namespace TemperaMental.Input
             }
 
             Instance = this;
+            InputSystem.RegisterInteraction<ChordInteraction>("Chord");
 
-            LoadBindings();
-        }
+            asset = InputActionAsset.FromJson(inputActionAsset.ToJson());
+            asset.name = inputActionAsset.name;
 
-        public void StartRebind(InputAction action, Action<InputAction> onComplete, Action<InputAction, string> onConflict, Action onCancelled)
-        {
-            if (currentRebindOperation != null) CancelRebind();
-
-            if (action.bindings[BindingRootIndex].isPartOfComposite)
+            foreach (InputAction action in BindableActions())
             {
-                onConflict?.Invoke(action, null);
-                return;
+                KeyChord chord = ReadChord(action, false);
+                if (chord.IsValid) defaults[action] = chord;
             }
 
-            // store eventsystem as otherwise it's null when we try to re-enable
-            rebindEventSystem = EventSystem.current;
-            rebindEventSystem.enabled = false;
+            Dictionary<InputAction, KeyChord> saved = PlayerPrefs.HasKey(PrefsKey) ? Load() : CarryOverOldKeys();
 
-            isComposite = action.bindings[BindingRootIndex].isComposite;
-
-            currentRebindAction = action;
-
-            previousBindings = new InputBinding[action.bindings.Count];
-            for (int i = 0; i < action.bindings.Count; i++)
+            foreach (var pair in defaults)
             {
-                previousBindings[i] = action.bindings[i];
+                KeyChord chord = saved.TryGetValue(pair.Key, out KeyChord changed) ? changed : pair.Value;
+                Apply(pair.Key, chord);
             }
-
-            onRebindComplete = onComplete;
-            onRebindConflict = onConflict;
-            onRebindCancelled = onCancelled;
-
-            action.Disable();
-
-            var rebind = action.PerformInteractiveRebinding()
-                .WithCancelingThrough("<Keyboard>/escape")
-                .WithControlsExcluding("<Mouse>")
-                .OnMatchWaitForAnother(0.1f)
-                .OnComplete(op => CompleteRebind(action))
-                .OnCancel(op => CancelRebindInternal());
-
-            if (isComposite)
-            {
-                rebind = rebind
-                    .WithTargetBinding(GetCompositeKeyIndex(action))
-                    .WithControlsExcluding(BindingAnyKey)
-                    .WithControlsExcluding(ModifierCtrl)
-                    .WithControlsExcluding(ModifierLeftCtrl)
-                    .WithControlsExcluding(ModifierRightCtrl)
-                    .WithControlsExcluding(ModifierShift)
-                    .WithControlsExcluding(ModifierLeftShift)
-                    .WithControlsExcluding(ModifierRightShift)
-                    .WithControlsExcluding(ModifierAlt)
-                    .WithControlsExcluding(ModifierLeftAlt)
-                    .WithControlsExcluding(ModifierRightAlt)
-                    .WithControlsHavingToMatchPath(KeyboardPath)
-                    .WithControlsExcluding("<Mouse>");
-            }
-
-            currentRebindOperation = rebind.Start();
-        }
-
-        public void ResetAllToDefaults()
-        {
-            CancelRebind();
-
-            foreach (var map in GetBindableMaps())
-            {
-                foreach (var action in map.actions)
-                    action.RemoveAllBindingOverrides();
-            }
-
-            PlayerPrefs.DeleteKey(PlayerPrefsKey);
-            PlayerPrefs.Save();
-
-            BindingsChanged?.Invoke();
-        }
-
-        public void ResetToDefault(InputAction action)
-        {
-            action.RemoveAllBindingOverrides();
-            SaveBindings();
-        }
-
-        public IEnumerable<InputActionMap> GetBindableMaps()
-        {
-            foreach (var map in inputActionAsset.actionMaps)
-            {
-                if (map.name == MouseMapName) continue;
-
-                yield return map;
-            }
-        }
-
-        public string GetBindingDisplayString(InputAction action)
-        {
-            return action.GetBindingDisplayString(InputBinding.DisplayStringOptions.DontIncludeInteractions);
-        }
-
-        private void CompleteRebind(InputAction action)
-        {
-            currentRebindOperation.Dispose();
-            currentRebindOperation = null;
-
-            if (IsBindingInUse(action, out string conflictActionName))
-            {
-                for (int i = 0; i < previousBindings.Length; i++)
-                {
-                    action.ChangeBinding(i).To(previousBindings[i]);
-                }
-
-                action.Enable();
-                currentRebindAction = null;
-
-                onRebindConflict?.Invoke(action, conflictActionName);
-                ClearCallbacks();
-                return;
-            }
-
-            action.Enable();
-            currentRebindAction = null;
-
-            SaveBindings();
-
-            onRebindComplete?.Invoke(action);
-            ClearCallbacks();
-        }
-
-        private void CancelRebindInternal()
-        {
-            if (currentRebindOperation == null) return;
-
-            currentRebindOperation.Dispose();
-            currentRebindOperation = null;
-
-            currentRebindAction?.Enable();
-            currentRebindAction = null;
-
-            onRebindCancelled?.Invoke();
-            ClearCallbacks();
-        }
-
-        private void CancelRebind()
-        {
-            if (currentRebindOperation == null) return;
-            currentRebindOperation.Cancel();
-        }
-
-        private void ClearCallbacks()
-        {
-            rebindEventSystem.enabled = true;
-
-            onRebindComplete = null;
-            onRebindConflict = null;
-            onRebindCancelled = null;
-        }
-
-        private bool IsBindingInUse(InputAction reboundAction, out string conflictActionName)
-        {
-            var (newKey, newHasCtrl, newHasShift, newHasAlt) = GetBindingInfo(reboundAction);
-
-            foreach (var map in GetBindableMaps())
-            {
-                foreach (var action in map.actions)
-                {
-                    if (action == reboundAction) continue;
-
-                    var (key, hasCtrl, hasShift, hasAlt) = GetBindingInfo(action);
-
-                    if (!string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(newKey) && key == newKey)
-                    {
-                        if (hasCtrl == newHasCtrl &&
-                            hasShift == newHasShift &&
-                            hasAlt == newHasAlt)
-                        {
-                            conflictActionName = action.name;
-                            return true;
-                        }
-                    }
-                }
-            }
-
-            conflictActionName = null;
-            return false;
-        }
-
-        private (string key, bool ctrl, bool shift, bool alt) GetBindingInfo(InputAction action)
-        {
-            if (action.bindings.Count == 0)
-            {
-                return (null, false, false, false);
-            }
-
-            InputBinding binding = action.bindings[BindingRootIndex];
-
-            if (binding.isComposite)
-            {
-                // one modifier (OneModifier: "modifier") or two (TwoModifiers: "modifier1", "modifier2"), then the key
-                string key = action.bindings[GetCompositeKeyIndex(action)].effectivePath;
-                bool ctrl = false, shift = false, alt = false;
-
-                for (int i = BindingRootIndex + 1; i < action.bindings.Count && action.bindings[i].isPartOfComposite; i++)
-                {
-                    if (!action.bindings[i].name.StartsWith("modifier", StringComparison.OrdinalIgnoreCase)) continue;
-
-                    string modifierPath = action.bindings[i].effectivePath;
-                    ctrl |= modifierPath == ModifierLeftCtrl || modifierPath == ModifierRightCtrl || modifierPath == ModifierCtrl;
-                    shift |= modifierPath == ModifierLeftShift || modifierPath == ModifierRightShift || modifierPath == ModifierShift;
-                    alt |= modifierPath == ModifierLeftAlt || modifierPath == ModifierRightAlt || modifierPath == ModifierAlt;
-                }
-
-                return (key, ctrl, shift, alt);
-            }
-
-            return (binding.effectivePath, false, false, false);
-        }
-
-        // the key part of a composite (named "binding"), after its modifiers
-        private static int GetCompositeKeyIndex(InputAction action)
-        {
-            for (int i = BindingRootIndex + 1; i < action.bindings.Count && action.bindings[i].isPartOfComposite; i++)
-            {
-                if (string.Equals(action.bindings[i].name, "binding", StringComparison.OrdinalIgnoreCase)) return i;
-            }
-
-            return CompositeBindingIndex;
-        }
-
-        private void SaveBindings()
-        {
-            string json = inputActionAsset.SaveBindingOverridesAsJson();
-            PlayerPrefs.SetString(PlayerPrefsKey, json);
-            PlayerPrefs.Save();
-
-            BindingsChanged?.Invoke();
-        }
-
-        // whether the key differs from the one the app comes with
-        public static bool IsChanged(InputAction action)
-        {
-            foreach (InputBinding binding in action.bindings)
-            {
-                if (!string.IsNullOrEmpty(binding.overridePath)) return true;
-            }
-
-            return false;
-        }
-
-        private void LoadBindings()
-        {
-            if (!PlayerPrefs.HasKey(PlayerPrefsKey)) return;
-
-            string json = PlayerPrefs.GetString(PlayerPrefsKey);
-            inputActionAsset.LoadBindingOverridesFromJson(json);
         }
 
         private void OnDestroy()
         {
-            CancelRebind();
+            ClearCapture();
             if (Instance == this) Instance = null;
+            if (asset != null) Destroy(asset);
+        }
+
+        public IEnumerable<InputActionMap> GetBindableMaps()
+        {
+            foreach (var map in asset.actionMaps)
+            {
+                if (map.name == MouseMapName) continue;
+                yield return map;
+            }
+        }
+
+        private IEnumerable<InputAction> BindableActions()
+        {
+            foreach (InputActionMap map in GetBindableMaps())
+                foreach (InputAction action in map.actions)
+                    yield return action;
+        }
+
+        public KeyChord GetChord(InputAction action) => action != null && current.TryGetValue(action, out KeyChord chord) ? chord : default;
+
+        public KeyChord GetDefault(InputAction action) => action != null && defaults.TryGetValue(action, out KeyChord chord) ? chord : default;
+
+        public string GetBindingDisplayString(InputAction action) => GetChord(action).ToString();
+
+        // whether the key differs from the one the app comes with
+        public static bool IsChanged(InputAction action) =>
+            Instance != null && Instance.current.TryGetValue(action, out KeyChord chord) && !chord.Equals(Instance.GetDefault(action));
+
+        // the action that already has this key, or null
+        public InputAction FindClash(InputAction action, KeyChord chord)
+        {
+            foreach (var pair in current)
+            {
+                if (pair.Key != action && pair.Value.Equals(chord)) return pair.Key;
+            }
+            return null;
+        }
+
+        // keys the app or the system keeps: Escape (it cancels), and the window's own shortcuts
+        public static bool IsReserved(KeyChord chord, out string reason)
+        {
+            string key = chord.Path.Substring(chord.Path.LastIndexOf('/') + 1).ToLowerInvariant();
+            reason = null;
+
+            if (key == "escape") reason = "Escape cancels, so it can't be a key";
+            else if (ChordInteraction.IsMac && chord.Primary && !chord.Shift && !chord.Alt && (key == "q" || key == "h" || key == "m" || key == "tab"))
+                reason = $"{chord} belongs to macOS";
+            else if (!ChordInteraction.IsMac && chord.Alt && !chord.Primary && !chord.Shift && (key == "f4" || key == "enter" || key == "tab"))
+                reason = $"{chord} belongs to Windows";
+
+            return reason != null;
+        }
+
+        // waits for the next key (with any modifiers held), then calls onCaptured with it; Escape or CancelCapture
+        // calls onCancelled. Nothing fires while waiting
+        public void StartCapture(InputAction action, Action<KeyChord> onCaptured, Action onCancelled)
+        {
+            CancelCapture();
+            captureAction = action;
+            this.onCaptured = onCaptured;
+            onCaptureCancelled = onCancelled;
+            heardChord = default;
+            isEscapeHeard = false;
+            captureListener = InputSystem.onAnyButtonPress.Call(OnAnyButtonPress);
+        }
+
+        // on the input system's update, as each key goes down: the modifiers are those already held
+        private void OnAnyButtonPress(InputControl control)
+        {
+            if (captureAction == null || heardChord.IsValid || isEscapeHeard) return;
+            if (!(control is KeyControl key) || !(key.device is Keyboard keyboard) || IsModifier(key.keyCode)) return;
+
+            if (key.keyCode == Key.Escape)
+            {
+                isEscapeHeard = true;
+                return;
+            }
+
+            heardChord = new KeyChord("<Keyboard>/" + key.name, ChordInteraction.IsPrimaryHeld(keyboard),
+                keyboard.shiftKey.isPressed, keyboard.altKey.isPressed);
+        }
+
+        public void CancelCapture()
+        {
+            if (captureAction == null) return;
+            Action cancelled = onCaptureCancelled;
+            ClearCapture();
+            cancelled?.Invoke();
+        }
+
+        private void ClearCapture()
+        {
+            captureListener?.Dispose();
+            captureListener = null;
+            heardChord = default;
+            isEscapeHeard = false;
+            captureAction = null;
+            onCaptured = null;
+            onCaptureCancelled = null;
+        }
+
+        private void Update()
+        {
+            if (captureAction == null) return;
+
+            if (isEscapeHeard)
+            {
+                CancelCapture();
+                return;
+            }
+
+            if (!heardChord.IsValid) return;
+
+            KeyChord chord = heardChord;
+            Action<KeyChord> captured = onCaptured;
+            ClearCapture();
+            captured?.Invoke(chord);
+        }
+
+        private static bool IsModifier(Key key) =>
+            key == Key.LeftShift || key == Key.RightShift || key == Key.LeftCtrl || key == Key.RightCtrl ||
+            key == Key.LeftAlt || key == Key.RightAlt || key == Key.LeftMeta || key == Key.RightMeta ||
+            key == Key.CapsLock || key == Key.NumLock || key == Key.ContextMenu;
+
+        public void SetChord(InputAction action, KeyChord chord)
+        {
+            Apply(action, chord);
+            Save();
+        }
+
+        // gives `action` the key `chord` and the action that had it `action`'s old key
+        public void Swap(InputAction action, KeyChord chord, InputAction other)
+        {
+            KeyChord old = GetChord(action);
+            Apply(other, old);
+            Apply(action, chord);
+            Save();
+        }
+
+        public void ResetToDefault(InputAction action)
+        {
+            if (!defaults.TryGetValue(action, out KeyChord chord)) return;
+            Apply(action, chord);
+            Save();
+        }
+
+        public void ResetAllToDefaults()
+        {
+            CancelCapture();
+            foreach (var pair in defaults) Apply(pair.Key, pair.Value);
+            Save();
+        }
+
+        // the action's key from its bindings in the asset: a single key, or a composite's key and modifiers
+        private static KeyChord ReadChord(InputAction action, bool withOverrides)
+        {
+            if (action.bindings.Count == 0) return default;
+
+            InputBinding root = action.bindings[0];
+            string PathOf(InputBinding binding) => withOverrides ? binding.effectivePath : binding.path;
+
+            if (!root.isComposite)
+                return PathOf(root).StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase) ? new KeyChord(PathOf(root), false, false, false) : default;
+
+            string key = null;
+            bool primary = false, shift = false, alt = false;
+            for (int i = 1; i < action.bindings.Count && action.bindings[i].isPartOfComposite; i++)
+            {
+                InputBinding part = action.bindings[i];
+                string path = PathOf(part);
+                if (string.Equals(part.name, "binding", StringComparison.OrdinalIgnoreCase))
+                {
+                    key = path;
+                    continue;
+                }
+
+                string modifier = path.ToLowerInvariant();
+                primary |= modifier.Contains("ctrl") || modifier.Contains("meta");
+                shift |= modifier.Contains("shift");
+                alt |= modifier.Contains("alt");
+            }
+
+            return key != null && key.StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase) ? new KeyChord(key, primary, shift, alt) : default;
+        }
+
+        // makes the action's binding this one key; the map is disabled while its bindings change
+        private void Apply(InputAction action, KeyChord chord)
+        {
+            if (!chord.IsValid) return;
+
+            InputActionMap map = action.actionMap;
+            var enabled = new List<InputAction>();
+            foreach (InputAction other in map.actions)
+                if (other.enabled) enabled.Add(other);
+            map.Disable();
+
+            action.RemoveAllBindingOverrides();
+            while (action.bindings.Count > 0) action.ChangeBinding(0).Erase();
+            action.AddBinding(chord.Path, interactions: chord.Interactions);
+            current[action] = chord;
+
+            foreach (InputAction other in enabled) other.Enable();
+        }
+
+        private void Save()
+        {
+            var saved = new Saved();
+            foreach (var pair in current)
+            {
+                if (pair.Value.Equals(GetDefault(pair.Key))) continue;
+                saved.keys.Add(new Entry
+                {
+                    action = $"{pair.Key.actionMap.name}/{pair.Key.name}", path = pair.Value.Path,
+                    primary = pair.Value.Primary, shift = pair.Value.Shift, alt = pair.Value.Alt
+                });
+            }
+
+            PlayerPrefs.SetString(PrefsKey, JsonUtility.ToJson(saved));
+            PlayerPrefs.Save();
+
+            BindingsChanged?.Invoke();
+        }
+
+        private Dictionary<InputAction, KeyChord> Load()
+        {
+            var result = new Dictionary<InputAction, KeyChord>();
+            try
+            {
+                Saved saved = JsonUtility.FromJson<Saved>(PlayerPrefs.GetString(PrefsKey));
+                if (saved?.keys == null) return result;
+                foreach (Entry entry in saved.keys)
+                {
+                    InputAction action = asset.FindAction(entry.action);
+                    if (action == null || !defaults.ContainsKey(action) || string.IsNullOrEmpty(entry.path)) continue;
+                    result[action] = new KeyChord(entry.path, entry.primary, entry.shift, entry.alt);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"Saved keys couldn't be read, so the defaults apply: {ex.Message}");
+            }
+            return result;
+        }
+
+        // the keys saved as binding overrides by earlier builds, read on the asset before it's rebuilt; saved in the
+        // new form at once, so this happens only once (the old key is left as it is)
+        private Dictionary<InputAction, KeyChord> CarryOverOldKeys()
+        {
+            var result = new Dictionary<InputAction, KeyChord>();
+            if (!PlayerPrefs.HasKey(OldPrefsKey)) return result;
+
+            try
+            {
+                asset.LoadBindingOverridesFromJson(PlayerPrefs.GetString(OldPrefsKey));
+                foreach (var pair in defaults)
+                {
+                    KeyChord chord = ReadChord(pair.Key, true);
+                    if (chord.IsValid && !chord.Equals(pair.Value)) result[pair.Key] = chord;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"Keys saved by an earlier version couldn't be read: {ex.Message}");
+            }
+
+            foreach (var pair in defaults) pair.Key.RemoveAllBindingOverrides();
+
+            var saved = new Saved();
+            foreach (var pair in result)
+            {
+                saved.keys.Add(new Entry
+                {
+                    action = $"{pair.Key.actionMap.name}/{pair.Key.name}", path = pair.Value.Path,
+                    primary = pair.Value.Primary, shift = pair.Value.Shift, alt = pair.Value.Alt
+                });
+            }
+            PlayerPrefs.SetString(PrefsKey, JsonUtility.ToJson(saved));
+            PlayerPrefs.Save();
+            return result;
         }
     }
 }

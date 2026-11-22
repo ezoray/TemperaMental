@@ -250,7 +250,7 @@
 /* lit and recording: the neutral gradient (Textures/face.png) tinted amber / red, as amber over the blue-grey sprite
    went olive (a changed key's dark amber too, under Setup). A lit button's edges are amber too. Hovered, they stay
    lit, a little brighter: these come after the hover and pressed rules above, which they'd otherwise lose to */
-.btn--on, .row-btn--on, .seg-opt--on, .key--waiting, .key--changed, .btn--rec, .row-btn--rec, .arm--on {
+.btn--on, .row-btn--on, .seg-opt--on, .key--waiting, .key--changed, .key--clash, .btn--rec, .row-btn--rec, .arm--on {
     background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
     -unity-slice-left: 0;
     -unity-slice-top: 0;
@@ -515,6 +515,11 @@
 .sound-section { display: none; flex-grow: 1; }
 .sound-section--shown { display: flex; }
 .sound-section.section { margin-bottom: 0; }
+/* a Keys or Log section's top row keeps its height (and its buttons their width) however long the list under it is;
+   the list takes what's left and scrolls */
+.sound-section > .bar-row { flex-shrink: 0; }
+.sound-section > .bar-row > .btn { flex-shrink: 0; }
+#KeyScroll, #LogList, .log-box { flex-basis: 0; min-height: 0; }
 .sound-row { flex-direction: row; align-items: center; height: 25px; }
 .sound-name { width: 120px; padding: 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
 .sound-cell { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; margin-left: 18px; }
@@ -590,7 +595,25 @@
     border-bottom-width: 1px;
     border-bottom-color: #2A2D32;
 }
-.key-name { padding: 0; font-size: 12px; }
+.key-name { flex-grow: 1; padding: 0; font-size: 12px; }
+/* ↺ beside a changed key puts it back; hidden (keeping its place) when the key is its own */
+.key-reset {
+    width: 20px;
+    height: 20px;
+    margin: 0 0 0 4px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--on);
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+.key-reset:hover { color: var(--on-hover); background-color: rgba(0, 0, 0, 0); }
+/* under a row whose new key another action has: who has it, Swap, Cancel */
+.key-clash { display: none; flex-direction: row; align-items: center; padding: 4px 0 5px 0; border-bottom-width: 1px; border-bottom-color: #2A2D32; }
+.key-clash--shown { display: flex; }
+.key-clash-text { flex-grow: 1; flex-shrink: 1; white-space: normal; padding: 0; font-size: 11px; color: #FF8A8D; }
+.btn--tiny { height: 20px; margin: 0 0 0 6px; padding: 0 8px; font-size: 11px; border-radius: 5px; }
 .key {
     min-width: 54px;
     height: 20px;
@@ -607,6 +630,8 @@
 .key--changed { -unity-background-image-tint-color: #44361D; background-color: var(--on-dark); color: var(--on); }
 .key--changed:hover { -unity-background-image-tint-color: #554424; }
 .key--waiting { background-color: var(--on); color: var(--on-text); }
+.key--clash { -unity-background-image-tint-color: #4A2224; background-color: var(--rec-dark); color: #FF8A8D; }
+.key--clash:hover { -unity-background-image-tint-color: #5A2A2C; }
 
 /* Log */
 .log-list { flex-grow: 1; background-color: var(--inset); border-radius: var(--radius); border-width: 1px; }

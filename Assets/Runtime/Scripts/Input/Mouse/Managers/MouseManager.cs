@@ -76,8 +76,10 @@ namespace TemperaMental.Input.Mouse
 
                 if (isLeftDragging && Time.time >= nextLeftProcessTime)
                 {
-                    bool isCtrlHeld = Keyboard.current.ctrlKey.isPressed;
-                    HandleDrag(isCtrlHeld ? onRightClick : onLeftClick, ref lastLeftDragPos);
+                    // Ctrl-drag erases (Cmd-drag on the Mac, where Ctrl works too)
+                    Keyboard keyboard = Keyboard.current;
+                    bool isEraseHeld = keyboard != null && (keyboard.ctrlKey.isPressed || TemperaMental.Input.ChordInteraction.IsPrimaryHeld(keyboard));
+                    HandleDrag(isEraseHeld ? onRightClick : onLeftClick, ref lastLeftDragPos);
                     nextLeftProcessTime = Time.time + processRate;
                 }
             }

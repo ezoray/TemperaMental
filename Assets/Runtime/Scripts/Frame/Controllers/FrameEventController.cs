@@ -29,13 +29,8 @@ namespace TemperaMental.Frames
 
         public void OnClickNewFrame() => frameManager.InsertFrame();
 
-        // Ctrl+Z also fires inside Ctrl+Shift+Z, so a held Shift leaves the key to Redo
-        public void OnClickUndo()
-        {
-            if (UnityEngine.InputSystem.Keyboard.current?.shiftKey.isPressed == true) return;
-
-            frameManager.Undo();
-        }
+        // keys need exactly their modifiers (ChordInteraction), so Undo's key doesn't fire inside Redo's
+        public void OnClickUndo() => frameManager.Undo();
 
         public void OnClickRedo() => frameManager.Redo();
 

@@ -8,7 +8,8 @@ namespace TemperaMental.Applications.Core
     // Keeps a windowed app a usable size. Since 2.0 the window can be any shape (the UI scales to fit, the grid takes
     // the left column's height); this opens it at DefaultWidth × DefaultHeight if it's smaller than the minimum (the
     // first run, or a size saved by an earlier version) and doesn't let it be made smaller than MinWidth × MinHeight,
-    // once a resize has settled.
+    // once a resize has settled. At start it also keeps the window inside the screen's work area (clear of the menu
+    // bar and the Dock or taskbar): macOS lets a window run under the Dock, which hid the bottom of the app.
     // The sizes are in points, what the user sees. Unity sizes a macOS window in pixels, so on a Retina screen (2
     // pixels a point) its 1440 × 900 is a window half as wide and high as meant, with the UI drawn at half size; the
     // sizes are multiplied by the window's pixels per point there. Windows sizes stay in pixels, as before 2.0.
@@ -46,9 +47,117 @@ namespace TemperaMental.Applications.Core
             Debug.Log($"Window {Screen.width} × {Screen.height} pixels, {pixelsPerPoint} a point, " +
                       $"display {Screen.currentResolution.width} × {Screen.currentResolution.height}, full screen {Screen.fullScreen}");
 
-            if (Screen.fullScreen || IsLargeEnough()) return;
+            if (Screen.fullScreen) return;
 
-            Resize(InPixels(defaultWidth), InPixels(defaultHeight));
+            Vector2Int area = WorkAreaInPoints();
+            Debug.Log($"Work area {area.x} × {area.y} points");
+
+            int width = Screen.width, height = Screen.height;
+            if (!IsLargeEnough())
+            {
+                width = InPixels(defaultWidth);
+                height = InPixels(defaultHeight);
+            }
+
+            // the window's content inside the work area, leaving room for the title bar
+            if (area.x > 0 && area.y > 0)
+            {
+                width = Mathf.Min(width, InPixels(Mathf.Max(minWidth, area.x)));
+                height = Mathf.Min(height, InPixels(Mathf.Max(minHeight, area.y - TitleBarPoints)));
+            }
+
+            if (width != Screen.width || height != Screen.height) Resize(width, height);
+            StartCoroutine(KeepInWorkArea());
+        }
+
+        // a window remembered low on the screen can still reach under the Dock or taskbar: once the size has settled,
+        // move it up so its bottom is inside the work area
+        System.Collections.IEnumerator KeepInWorkArea()
+        {
+            for (int i = 0; i < 10; i++) yield return null;
+            if (Screen.fullScreen) yield break;
+
+            try
+            {
+                if (Application.platform == RuntimePlatform.OSXPlayer) MacKeepInVisibleFrame();
+                else KeepInWorkAreaElsewhere();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"Couldn't keep the window inside the work area: {ex.Message}");
+            }
+        }
+
+        // Windows: Unity's work area and window position, both in pixels from the display's top left
+        static void KeepInWorkAreaElsewhere()
+        {
+            DisplayInfo display = Screen.mainWindowDisplayInfo;
+            RectInt area = display.workArea;
+            Vector2Int position = Screen.mainWindowPosition;
+            int windowHeight = Screen.height + TitleBarPoints;
+            if (area.height <= 0 || position.y + windowHeight <= area.yMax) return;
+
+            var target = new Vector2Int(position.x, Mathf.Max(area.y, area.yMax - windowHeight));
+            Debug.Log($"Window moved from {position.x}, {position.y} to {target.x}, {target.y}, clear of the taskbar");
+            Screen.MoveMainWindowTo(display, target);
+        }
+
+        // macOS: the window's frame and its screen's visible frame, both in points from the bottom left (Cocoa's
+        // coordinates); a window whose bottom is below the visible frame (under the Dock) is raised to sit on it
+        static void MacKeepInVisibleFrame()
+        {
+            IntPtr window = MacWindow();
+            IntPtr screen = window == IntPtr.Zero ? IntPtr.Zero : SendMessage(window, Selector("screen"));
+            if (window == IntPtr.Zero || screen == IntPtr.Zero) return;
+
+            NSRect frame = GetRect(window, "frame");
+            NSRect visible = GetRect(screen, "visibleFrame");
+            Debug.Log($"Window frame {frame.X}, {frame.Y}, {frame.Width} × {frame.Height}; visible {visible.X}, {visible.Y}, " +
+                      $"{visible.Width} × {visible.Height} (points, from the bottom left)");
+            if (visible.Height < 1 || frame.Y >= visible.Y - 0.5) return;
+
+            double top = Math.Min(visible.Y + frame.Height, visible.Y + visible.Height);
+            var origin = new NSPoint { X = frame.X, Y = top - frame.Height };
+            SendMessagePoint(window, Selector("setFrameOrigin:"), origin);
+            Debug.Log($"Window moved up to {origin.X}, {origin.Y}, clear of the Dock");
+        }
+
+        static IntPtr MacWindow()
+        {
+            IntPtr application = SendMessage(GetClass("NSApplication"), Selector("sharedApplication"));
+            if (application == IntPtr.Zero) return IntPtr.Zero;
+            IntPtr window = SendMessage(application, Selector("keyWindow"));
+            return window != IntPtr.Zero ? window : SendMessage(application, Selector("mainWindow"));
+        }
+
+        // an NSRect (four doubles) comes back in registers on arm64, through a hidden pointer (_stret) on x86-64
+        static NSRect GetRect(IntPtr receiver, string selector) =>
+            RuntimeInformation.ProcessArchitecture == Architecture.X64
+                ? SendMessageRectStret(receiver, Selector(selector))
+                : SendMessageRect(receiver, Selector(selector));
+
+        // the title bar and frame: 28 points on macOS; about 40 pixels on Windows at 100 %
+        static int TitleBarPoints => Application.platform == RuntimePlatform.OSXPlayer ? 28 : 40;
+
+        // the usable part of the window's screen (without the menu bar and the Dock, or the taskbar), in points
+        Vector2Int WorkAreaInPoints()
+        {
+            try
+            {
+                if (Application.platform == RuntimePlatform.OSXPlayer)
+                {
+                    Vector2Int visible = MacVisibleFrame();
+                    if (visible.x > 0) return visible;
+                }
+
+                RectInt workArea = Screen.mainWindowDisplayInfo.workArea;
+                return new Vector2Int(Mathf.RoundToInt(workArea.width / pixelsPerPoint), Mathf.RoundToInt(workArea.height / pixelsPerPoint));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"Couldn't read the screen's work area: {ex.Message}");
+                return Vector2Int.zero;
+            }
         }
 
         private void Update()
@@ -118,6 +227,35 @@ namespace TemperaMental.Applications.Core
             }
         }
 
+        // macOS: the visible frame of the window's screen (NSScreen visibleFrame, in points), or zero
+        static Vector2Int MacVisibleFrame()
+        {
+            IntPtr window = MacWindow();
+            IntPtr screen = window == IntPtr.Zero ? IntPtr.Zero : SendMessage(window, Selector("screen"));
+            if (screen == IntPtr.Zero)
+            {
+                IntPtr screenClass = GetClass("NSScreen");
+                if (screenClass != IntPtr.Zero) screen = SendMessage(screenClass, Selector("mainScreen"));
+            }
+            if (screen == IntPtr.Zero) return Vector2Int.zero;
+
+            NSRect frame = GetRect(screen, "visibleFrame");
+            if (frame.Width < 1 || frame.Height < 1 || frame.Width > 100000 || frame.Height > 100000) return Vector2Int.zero;
+            return new Vector2Int((int)frame.Width, (int)frame.Height);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct NSRect
+        {
+            public double X, Y, Width, Height;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct NSPoint
+        {
+            public double X, Y;
+        }
+
         // macOS (native libraries are only loaded when first called, so these are safe to declare everywhere)
 
         const string ObjCLibrary = "/usr/lib/libobjc.A.dylib";
@@ -134,5 +272,15 @@ namespace TemperaMental.Applications.Core
         // a CGFloat return: objc_msgSend returns a double in a register on both arm64 and x86-64
         [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
         static extern double SendMessageDouble(IntPtr receiver, IntPtr selector);
+
+        [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+        static extern NSRect SendMessageRect(IntPtr receiver, IntPtr selector);
+
+        // an NSPoint (two doubles) goes in floating-point registers on both arm64 and x86-64
+        [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+        static extern void SendMessagePoint(IntPtr receiver, IntPtr selector, NSPoint point);
+
+        [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend_stret")]
+        static extern NSRect SendMessageRectStret(IntPtr receiver, IntPtr selector);
     }
 }

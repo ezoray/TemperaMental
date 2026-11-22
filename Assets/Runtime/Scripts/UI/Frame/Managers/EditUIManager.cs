@@ -33,6 +33,8 @@ namespace TemperaMental.UI.Frames
             UiRoot.BindSeg("ToolSeg", index => { if ((index == 1) != isErasing) frames.OnClickEraseTool(); });
             UiRoot.BindKey("Edit/Erase", () => frames.OnClickEraseTool(), "ToolSeg");
             UiRoot.SetSeg("ToolSeg", 0);
+            if (TemperaMental.Input.ChordInteraction.IsMac)
+                UiRoot.SetText("DrawHint", "Pick a colour above the grid and click or drag on it. Cmd-drag erases; right-click removes one.");
             ActionOnEmitterTypeChanged(Applications.Config.ConfigRegistry.Grid.DefaultEmitterId);
             // nothing to undo yet; the frame manager says when there is
             ActionOnUndoAvailabilityChanged(false, false);

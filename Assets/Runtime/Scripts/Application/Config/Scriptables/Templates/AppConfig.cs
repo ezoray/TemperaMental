@@ -12,8 +12,8 @@ namespace TemperaMental.Applications.Config
 
         // window sizes in points (pixels on Windows): the smallest it can be made, and the size it opens at when it's
         // smaller than that (AspectCorrectionService)
-        public int MinWidth = 1280;
-        public int MinHeight = 800;
+        public int MinWidth = 640;
+        public int MinHeight = 400;
         public int DefaultWidth = 1440;
         public int DefaultHeight = 900;
 

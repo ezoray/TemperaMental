@@ -12,8 +12,24 @@ namespace TemperaMental.Recording
         // the Record page's Takes < > (keys - and =): -1 an earlier take, +1 a later one
         public void OnClickTake(int direction) => takeManager.Step(direction);
 
-        // the Record page's Record: arms, disarms or stops a recording from the Tempera
-        public void OnClickRecordTempera() => recorder.ToggleRecordTempera();
+        MidiInputRouter inputRouter;
+
+        // the Record page's Record: arms, disarms or stops a recording from the Tempera. It won't arm with no In, as
+        // nothing could be heard (disarming and stopping always work)
+        public void OnClickRecordTempera()
+        {
+            if (recorder.State == RecordState.Idle)
+            {
+                if (inputRouter == null) inputRouter = FindAnyObjectByType<MidiInputRouter>();
+                if (inputRouter != null && !inputRouter.IsListening)
+                {
+                    Logs.LogMan.Log("Choose the Tempera as In (top right) to record");
+                    return;
+                }
+            }
+
+            recorder.ToggleRecordTempera();
+        }
 
         // the Transform page's Rec results: toggles recording transform results as new frames
         public void OnClickRecordTransforms() => recorder.ToggleRecordTransforms();

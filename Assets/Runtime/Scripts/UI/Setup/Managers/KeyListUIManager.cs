@@ -8,8 +8,10 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Setup
 {
-    // Setup, Keys: every key in three columns of groups. Click a key, then press the new one (Escape cancels);
-    // right-click puts it back; changed keys are amber. Rebinding from a button's right-click shows here too.
+    // Setup, Keys: every key in three columns of groups, the one place keys are changed. Click a key and it waits
+    // ("Press a key…") for the next key, with any modifiers held (Shift, Cmd / Ctrl, Option / Alt); Escape or a click
+    // elsewhere cancels. A key another action has shows a line under the row naming it, with Swap and Cancel. A
+    // changed key is amber, with ↺ beside it to put it back; Reset all keys puts every one back.
     public class KeyListUIManager : MonoBehaviour
     {
         readonly struct Item
@@ -71,11 +73,18 @@ namespace TemperaMental.UI.Setup
         {
             public InputAction Action;
             public string DisplayName;
+            public string GroupName;
             public Button Key;
+            public Button Reset;
+            public VisualElement Clash;
+            public Label ClashText;
         }
 
         readonly List<Row> rows = new List<Row>();
         Row waitingRow;
+        Row clashRow;
+        KeyChord clashChord;
+        InputAction clashWith;
         KeybindManager keybinds;
 
         private void Start()
@@ -83,12 +92,18 @@ namespace TemperaMental.UI.Setup
             keybinds = KeybindManager.Instance;
             UiRoot.Bind("ResetAllKeys", OnClickResetAll, tip: "Every key back to its default");
             UiRoot.Do(Build);
+            UiRoot.SetText("KeysHelp", ChordInteraction.IsMac
+                ? "Click a key, then press the new one, with Shift, Cmd or Option if you like. Escape cancels; ↺ puts a key back. Changed keys are amber."
+                : "Click a key, then press the new one, with Shift, Ctrl or Alt if you like. Escape cancels; ↺ puts a key back. Changed keys are amber.");
             keybinds.BindingsChanged += Refresh;
         }
 
         public void ActionOnSectionChanged(int section)
         {
-            if (keybinds != null) Refresh();
+            if (keybinds == null) return;
+            StopWaiting();
+            ClearClash();
+            Refresh();
         }
 
         private void OnDestroy()
@@ -100,6 +115,7 @@ namespace TemperaMental.UI.Setup
         {
             VisualElement container = root.Q("KeyColumns");
             container.Clear();
+            rows.Clear();
 
             var columns = new VisualElement[3];
             for (int i = 0; i < columns.Length; i++)
@@ -126,24 +142,55 @@ namespace TemperaMental.UI.Setup
                         continue;
                     }
 
-                    var row = new Row { Action = action, DisplayName = item.Name };
+                    var row = new Row { Action = action, DisplayName = item.Name, GroupName = group.Heading };
                     var line = new VisualElement { name = $"{item.Map}{item.Action}Key" };
                     line.AddToClassList("key-row");
                     var name = new Label(item.Name);
                     name.AddToClassList("key-name");
+
                     row.Key = new Button { name = $"{item.Map}{item.Action}KeyButton" };
                     row.Key.AddToClassList("key");
+                    row.Key.focusable = false;
                     row.Key.clicked += () => OnRowClicked(row);
-                    row.Key.RegisterCallback<PointerDownEvent>(evt =>
-                    {
-                        if (evt.button == 1) OnRowRightClicked(row);
-                    }, TrickleDown.TrickleDown);
+
+                    // ↺ keeps its place when hidden, so the keys line up whether changed or not
+                    row.Reset = new Button { name = $"{item.Map}{item.Action}KeyReset", text = "↺" };
+                    row.Reset.AddToClassList("key-reset");
+                    row.Reset.focusable = false;
+                    row.Reset.clicked += () => OnResetClicked(row);
+
                     line.Add(name);
                     line.Add(row.Key);
+                    line.Add(row.Reset);
                     columns[group.Column].Add(line);
+
+                    // under the row while its new key is another's: who has it, Swap, Cancel
+                    row.Clash = new VisualElement();
+                    row.Clash.AddToClassList("key-clash");
+                    row.ClashText = new Label();
+                    row.ClashText.AddToClassList("key-clash-text");
+                    var swap = new Button(() => OnSwapClicked(row)) { text = "Swap" };
+                    swap.AddToClassList("btn");
+                    swap.AddToClassList("btn--tiny");
+                    swap.focusable = false;
+                    var cancel = new Button(() => { ClearClash(); Refresh(); LogMan.LogTemp("Key change cancelled"); }) { text = "Cancel" };
+                    cancel.AddToClassList("btn");
+                    cancel.AddToClassList("btn--tiny");
+                    cancel.focusable = false;
+                    row.Clash.Add(row.ClashText);
+                    row.Clash.Add(swap);
+                    row.Clash.Add(cancel);
+                    columns[group.Column].Add(row.Clash);
+
                     rows.Add(row);
                 }
             }
+
+            // a click anywhere but the waiting key stops waiting (a click on another key then starts on that one)
+            root.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                if (waitingRow != null && evt.target != waitingRow.Key) StopWaiting();
+            }, TrickleDown.TrickleDown);
 
             UiRoot.MarkEnds(container);
             Refresh();
@@ -154,64 +201,141 @@ namespace TemperaMental.UI.Setup
             foreach (Row row in rows)
             {
                 bool isWaiting = row == waitingRow;
-                row.Key.text = isWaiting ? "Press a key" : ShortKeyName(keybinds.GetBindingDisplayString(row.Action));
-                row.Key.EnableInClassList("key--waiting", isWaiting);
-                row.Key.EnableInClassList("key--changed", !isWaiting && KeybindManager.IsChanged(row.Action));
-            }
-        }
+                bool isClash = row == clashRow;
+                bool isChanged = KeybindManager.IsChanged(row.Action);
 
-        private static string ShortKeyName(string key)
-        {
-            return key.Replace("Control", "Ctrl").Replace("Left Bracket", "[").Replace("Right Bracket", "]");
+                row.Key.text = isWaiting ? "Press a key…" : isClash ? clashChord.ToString() : keybinds.GetBindingDisplayString(row.Action);
+                row.Key.EnableInClassList("key--waiting", isWaiting);
+                row.Key.EnableInClassList("key--clash", isClash);
+                row.Key.EnableInClassList("key--changed", !isWaiting && !isClash && isChanged);
+                row.Reset.style.visibility = isChanged && !isWaiting && !isClash ? Visibility.Visible : Visibility.Hidden;
+                row.Clash.EnableInClassList("key-clash--shown", isClash);
+            }
         }
 
         private void OnRowClicked(Row row)
         {
-            if (keybinds.IsRebinding) return;
+            ClearClash();
+
+            if (row == waitingRow)
+            {
+                StopWaiting();
+                return;
+            }
 
             waitingRow = row;
             Refresh();
             LogMan.LogTemp($"Press a key for {row.DisplayName}. Escape cancels");
-
-            keybinds.StartRebind(row.Action,
-                action =>
-                {
-                    waitingRow = null;
-                    Refresh();
-                    LogMan.Log($"{row.DisplayName} is now {ShortKeyName(keybinds.GetBindingDisplayString(action))}");
-                },
-                (action, conflict) =>
-                {
-                    waitingRow = null;
-                    Refresh();
-                    LogMan.Log(conflict == null
-                        ? $"{row.DisplayName} can't be changed"
-                        : $"That key is already used ({conflict}), so {row.DisplayName} stays as it was");
-                },
-                () =>
-                {
-                    waitingRow = null;
-                    Refresh();
-                    LogMan.LogTemp("Key change cancelled");
-                });
+            keybinds.StartCapture(row.Action, chord => OnCaptured(row, chord), () =>
+            {
+                if (waitingRow == row) waitingRow = null;
+                Refresh();
+            });
         }
 
-        private void OnRowRightClicked(Row row)
+        private void StopWaiting()
         {
-            if (keybinds.IsRebinding) return;
+            if (waitingRow == null) return;
+            waitingRow = null;
+            keybinds.CancelCapture();
+            Refresh();
+        }
 
-            if (!KeybindManager.IsChanged(row.Action))
+        // the key pressed while waiting: kept, refused, or (if another action has it) offered as a swap
+        private void OnCaptured(Row row, KeyChord chord)
+        {
+            waitingRow = null;
+
+            if (KeybindManager.IsReserved(chord, out string reason))
             {
-                LogMan.LogTemp($"{row.DisplayName} already has its own key");
-                return;
+                LogMan.Log($"{reason}, so {row.DisplayName} stays {keybinds.GetBindingDisplayString(row.Action)}");
+            }
+            else if (chord.Equals(keybinds.GetChord(row.Action)))
+            {
+                LogMan.LogTemp($"{row.DisplayName} is already {chord}");
+            }
+            else
+            {
+                InputAction other = keybinds.FindClash(row.Action, chord);
+                if (other == null)
+                {
+                    keybinds.SetChord(row.Action, chord);
+                    LogMan.Log($"{row.DisplayName} is now {chord}");
+                }
+                else
+                {
+                    clashRow = row;
+                    clashChord = chord;
+                    clashWith = other;
+                    row.ClashText.text = $"{chord} is {NameOf(other)}'s key";
+                }
             }
 
-            keybinds.ResetToDefault(row.Action);
-            LogMan.Log($"{row.DisplayName} is back to {ShortKeyName(keybinds.GetBindingDisplayString(row.Action))}");
+            Refresh();
+        }
+
+        private void OnSwapClicked(Row row)
+        {
+            if (row != clashRow || clashWith == null) return;
+
+            InputAction other = clashWith;
+            KeyChord chord = clashChord;
+            string oldKey = keybinds.GetBindingDisplayString(row.Action);
+            ClearClash();
+            keybinds.Swap(row.Action, chord, other);
+            LogMan.Log($"{row.DisplayName} is now {chord}, and {NameOf(other)} is {oldKey}");
+            Refresh();
+        }
+
+        private void ClearClash()
+        {
+            clashRow = null;
+            clashWith = null;
+            clashChord = default;
+        }
+
+        private void OnResetClicked(Row row)
+        {
+            if (!KeybindManager.IsChanged(row.Action)) return;
+
+            ClearClash();
+            KeyChord chord = keybinds.GetDefault(row.Action);
+            InputAction other = keybinds.FindClash(row.Action, chord);
+            if (other != null)
+            {
+                // its own key went to another action since: swap them back
+                keybinds.Swap(row.Action, chord, other);
+                LogMan.Log($"{row.DisplayName} is back to {chord}, and {NameOf(other)} is {keybinds.GetBindingDisplayString(other)}");
+            }
+            else
+            {
+                keybinds.ResetToDefault(row.Action);
+                LogMan.Log($"{row.DisplayName} is back to {chord}");
+            }
+            Refresh();
+        }
+
+        // "Loop", or "Mute Blue" where the name alone is shared
+        private string NameOf(InputAction action)
+        {
+            Row found = null;
+            int count = 0;
+            foreach (Row row in rows)
+            {
+                if (row.Action == action) found = row;
+            }
+            if (found == null) return action.name;
+            foreach (Row row in rows)
+            {
+                if (row.DisplayName == found.DisplayName) count++;
+            }
+            return count > 1 ? $"{found.GroupName} {found.DisplayName}" : found.DisplayName;
         }
 
         public void OnClickResetAll()
         {
+            StopWaiting();
+            ClearClash();
             keybinds.ResetAllToDefaults();
             LogMan.Log("Every key is back to its default");
         }

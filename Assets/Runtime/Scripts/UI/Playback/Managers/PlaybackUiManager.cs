@@ -5,10 +5,12 @@ using TemperaMental.Midi.Core;
 using TemperaMental.Midi.Playbacks;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Playbacks
 {
-    // Transport (Play / Stop), tempo (the BPM value, − +, Tap), Click, Loop and Direction, wherever they're shown.
+    // Transport (Play / Stop), tempo (the BPM value, − +, its slider, Tap), Click, Loop and Direction, wherever
+    // they're shown. Tempo is on Compose, Play, Transform and Record.
     public class PlaybackUIManager : MonoBehaviour
     {
         int minBpm;
@@ -40,6 +42,21 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.Bind("Tap", OnClickTap, "Playback/Tap", tip: "Tap the tempo");
             UiRoot.Bind("Click", () => metronome.ToggleClick(), "Playback/Click", tip: "Click on each beat");
 
+            // the slider runs from the lowest BPM to Max BPM (Setup); it doesn't take keys, so arrows never move it
+            UiRoot.ForEach("BpmSlider", element =>
+            {
+                if (!(element is SliderInt slider)) return;
+                slider.focusable = false;
+                slider.lowValue = minBpm;
+                slider.highValue = Mathf.Max(minBpm + 1, maxBpm);
+                slider.SetValueWithoutNotify(bpm);
+                slider.RegisterValueChangedCallback(evt =>
+                {
+                    if (isBpmLocked || evt.newValue == bpm) return;
+                    tempo.ActionOnBpmValueChanged(evt.newValue);
+                });
+            });
+
             UiRoot.BindSeg("LoopSeg", index => { if ((index == 1) != isLooped) sequence.OnClickChangeLoopState(); });
             UiRoot.BindKey("Playback/Loop", () => sequence.OnClickChangeLoopState(), "LoopSeg");
 
@@ -56,6 +73,7 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.SetEnabled("BpmMinus", !isBpmLocked);
             UiRoot.SetEnabled("BpmPlus", !isBpmLocked);
             UiRoot.SetEnabled("Tap", !isBpmLocked);
+            UiRoot.SetEnabled("BpmSlider", !isBpmLocked);
         }
 
         public void OnClickIncrementBpm()
@@ -105,6 +123,12 @@ namespace TemperaMental.UI.Playbacks
         public void ActionOnMaxBpmChanged(int newMaxBpm)
         {
             maxBpm = newMaxBpm;
+            UiRoot.ForEach("BpmSlider", element =>
+            {
+                if (!(element is SliderInt slider)) return;
+                slider.highValue = Mathf.Max(minBpm + 1, maxBpm);
+                slider.SetValueWithoutNotify(bpm);
+            });
         }
 
         public void ActionOnClickChanged(bool isOn)
@@ -131,6 +155,7 @@ namespace TemperaMental.UI.Playbacks
         {
             bpm = newBpm;
             UiRoot.SetText("BpmValue", newBpm.ToString());
+            UiRoot.ForEach("BpmSlider", element => { if (element is SliderInt slider) slider.SetValueWithoutNotify(newBpm); });
         }
 
         public void ActionOnPlaybackStateChanged(PlaybackState playbackState)

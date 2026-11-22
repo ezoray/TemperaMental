@@ -148,16 +148,19 @@
                                     <ui:VisualElement class="field gate-create"><ui:Label text="Clear colour" class="field-label" />
                                         <ui:Button name="ClearColour" text="Clear Blue" class="btn" />
                                     </ui:VisualElement>
-                                    <ui:Label text="Pick a colour above the grid and click or drag on it. Ctrl-drag erases; right-click removes one." class="hint" />
+                                    <ui:Label name="DrawHint" text="Pick a colour above the grid and click or drag on it. Ctrl-drag erases; right-click removes one." class="hint" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="width: 200px;">
                                 <ui:VisualElement class="section">
                                     <ui:Label text="TEMPO" class="cap" />
-                                    <ui:VisualElement class="bar-row gap6 gate-playback">
-                                        <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
-                                        <ui:Label name="BpmValue" text="128" class="valbox grow" />
-                                        <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                    <ui:VisualElement class="stack gate-playback">
+                                        <ui:VisualElement class="bar-row gap6">
+                                            <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
+                                            <ui:Label name="BpmValue" text="128" class="valbox grow" />
+                                            <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                        </ui:VisualElement>
+                                        <ui:SliderInt name="BpmSlider" low-value="10" high-value="1000" value="128" class="slider bpm-slider" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
@@ -185,8 +188,12 @@
                                 <ui:VisualElement class="section">
                                     <ui:Label text="TEMPO" class="cap" />
                                     <ui:VisualElement class="stack gate-playback">
-                                        <ui:Label name="BpmValue" text="128" class="valbox valbox--big" />
-                                        <ui:VisualElement class="bar-row gap"><ui:Button name="BpmMinus" text="−" class="btn grow" /><ui:Button name="BpmPlus" text="+" class="btn grow" /></ui:VisualElement>
+                                        <ui:VisualElement class="bar-row gap6">
+                                            <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
+                                            <ui:Label name="BpmValue" text="128" class="valbox grow" />
+                                            <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                        </ui:VisualElement>
+                                        <ui:SliderInt name="BpmSlider" low-value="10" high-value="1000" value="128" class="slider bpm-slider" />
                                         <ui:VisualElement class="bar-row gap"><ui:Button name="Tap" text="Tap" class="btn grow" /><ui:Button name="Click" text="Click" class="btn grow" /></ui:VisualElement>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
@@ -293,6 +300,17 @@
                                     </ui:VisualElement>
                                     <ui:Button name="TransformReset" text="Reset all" class="btn gate-transform" style="margin-top: 12px;" />
                                 </ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="TEMPO" class="cap" />
+                                    <ui:VisualElement class="stack gate-playback">
+                                        <ui:VisualElement class="bar-row gap6">
+                                            <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
+                                            <ui:Label name="BpmValue" text="128" class="valbox grow" />
+                                            <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                        </ui:VisualElement>
+                                        <ui:SliderInt name="BpmSlider" low-value="10" high-value="1000" value="128" class="slider bpm-slider" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -331,6 +349,17 @@
                                         <ui:Button name="TakesLater" text="►" class="btn btn--small btn--square" />
                                     </ui:VisualElement>
                                     <ui:ScrollView name="TakeList" style="flex-grow: 1;" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="TEMPO" class="cap" />
+                                    <ui:VisualElement class="stack gate-playback">
+                                        <ui:VisualElement class="bar-row gap6">
+                                            <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
+                                            <ui:Label name="BpmValue" text="128" class="valbox grow" />
+                                            <ui:Button name="BpmPlus" text="+" class="btn btn--square" />
+                                        </ui:VisualElement>
+                                        <ui:SliderInt name="BpmSlider" low-value="10" high-value="1000" value="128" class="slider bpm-slider" />
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="KEEP IT" class="cap" />
@@ -383,7 +412,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="SetupKeys" class="sound-section" style="flex-direction: column;">
                             <ui:VisualElement class="bar-row">
-                                <ui:Label text="Click a key, then press the new one; Escape cancels. Right-click puts it back. Changed keys are in amber. Right-click any button to change its key too." class="sound-subtitle" />
+                                <ui:Label name="KeysHelp" text="Click a key, then press the new one, with Shift, Ctrl or Alt if you like. Escape cancels; ↺ puts a key back. Changed keys are amber." class="sound-subtitle" />
                                 <ui:Button name="ResetAllKeys" text="Reset all keys" class="btn btn--small" />
                             </ui:VisualElement>
                             <ui:ScrollView name="KeyScroll" style="flex-grow: 1; margin-top: 4px;">
@@ -397,7 +426,7 @@
                                 <ui:Button name="ShowMidiLog" text="Show MIDI log file" class="btn btn--small" />
                                 <ui:Button name="ClearLog" text="Clear" class="btn btn--small" />
                             </ui:VisualElement>
-                            <ui:VisualElement class="section section--grow" style="margin-top: 8px;"><ui:ScrollView name="LogList" class="log-list" /></ui:VisualElement>
+                            <ui:VisualElement class="section section--grow log-box" style="margin-top: 8px;"><ui:ScrollView name="LogList" class="log-list" /></ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
