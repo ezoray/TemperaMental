@@ -167,7 +167,7 @@
   <li><strong>A new, roomier interface</strong>: the grid stays on the left, as before, and everything else is on the right of a wider window. Resize it (down to 640 × 400) or make it full screen and everything scales to fit. The grid, the buttons and the colours are the ones you know from 1.1.</li>
   <li><strong>Pages</strong>: the controls are grouped by job on six pages, Compose, Play, Transform, Record, Sound and Setup, switched with the tabs at the top or F1 to F6.</li>
   <li><strong>Keys at a glance</strong>: hover over a button to see its key, and change any key, with any modifiers, in Setup › Keys. On the Mac, shortcuts use Cmd, as Mac apps do.</li>
-  <li><strong>Recording from the Tempera</strong>: what you play on the Tempera, emitters and notes, is recorded into frames with their timing, with a count-in and quantise if you want them.</li>
+  <li><strong>Recording from the Tempera</strong>: what you play on the Tempera, emitters and notes, is recorded into frames with their timing, with a count-in and quantise if you want them. A voice to hear while you record: Hold kept in the take, or a keyboard played through the app, with a click while armed and touches that start on the beat.</li>
   <li><strong>MIDI clock</strong>: send clock to other gear, or follow another device's clock.</li>
   <li><strong>Undo and Redo</strong> for every change to the frames.</li>
   <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
@@ -193,7 +193,7 @@
 <p>A sequence is an ordered list of frames. Build one frame by frame, generate it with the transform tools, record it from the Tempera, or load it from a MIDI file. Sequences are saved as standard MIDI files (.mid), so a DAW can play them to the Tempera too.</p>
 
 <h3>Sound needs a note</h3>
-<p>The Tempera only makes sound while a note is held. Use <strong>Hold</strong> (bottom right) to keep a note on while you draw, play or transform, or play notes on the Tempera's Overlay Keyboard.</p>
+<p>The Tempera only makes sound while a note is held. Use <strong>Hold</strong> (bottom right) to keep a note on while you draw, play or transform, play notes on the Tempera's Overlay Keyboard, or play a keyboard through the app (Record › Voice › <strong>Keys from</strong>).</p>
 
 <h2>Getting Started</h2>
 
@@ -262,7 +262,7 @@
   <li><strong>Loop start</strong> (comma) and <strong>Loop end</strong> (full stop) set a loop range at the current frame; <strong>All frames</strong> (slash) clears it. They're in the frame bar under the grid. With Loop on, playback wraps inside the range; from outside it, playback runs into the range. The frame bar shows the range ("Loop 2 – 5 of 8"), and it's saved with the file.</li>
   <li><strong>Mute</strong> (the circles in Mute, or Alt+1 to Alt+4): a muted colour is taken off the Tempera and dimmed on the grid. The frames keep it, and unmuting puts it back.</li>
   <li><strong>Tap</strong> (P): tap a few times to set the BPM.</li>
-  <li><strong>Click</strong> (Shift+P): a metronome through your computer's speakers while playing, accented every 4 beats.</li>
+  <li><strong>Click</strong> (Shift+P): a metronome through your computer's speakers while playing, accented every 4 beats. It also ticks while a recording is armed.</li>
 </ul>
 
 <h3>Syncing with other gear</h3>
@@ -301,9 +301,9 @@
 
 <h2>Record</h2>
 
-<p>Records what you play on the Tempera: emitters placed and removed, colour changes, and notes from the Overlay Keyboard, with their timing.</p>
+<p>Records what you play on the Tempera: emitters placed and removed, colour changes, and notes from the Overlay Keyboard or a keyboard played through the app, with their timing.</p>
 
-<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard. <strong>Status</strong>, at the top of the page, says whether you're ready (In set, the Control channel it listens on), then what's happening: armed and what it's waiting for, or which beat it's recording. Record won't arm while In is None.</p>
+<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard. <strong>Status</strong>, at the top of the page, says whether you're ready (In set, the Control channel it listens on), then what's happening: armed and what it's waiting for, or which beat it's recording. Its last line checks the voice: which notes are sounding (Hold, the keyboard, the Tempera's or the frames'), or that none is, so the Tempera would be silent. Record won't arm while In is None.</p>
 
 <ol>
   <li>Choose the settings in Recording and Timing.</li>
@@ -315,17 +315,30 @@
 <ul>
   <li><strong>Mode</strong>: <em>Replace</em> records new frames from the current one; <em>Overdub</em> adds what you play to the frames as they play (with <strong>Loop</strong> on, in Recording, each pass adds more).</li>
   <li><strong>Length</strong>: Off, or 1 to 64 beats, after which recording stops by itself.</li>
-  <li><strong>Trigger</strong>: <em>Start</em> (pressing Play, or another device's Start), <em>Touch</em> (your first placement on the Tempera), <em>Either</em>, or <em>Now</em>.</li>
+  <li><strong>Trigger</strong>: <em>Start</em> (pressing Play, or another device's Start), <em>Touch</em> (your first placement on the Tempera, or the first note you play there or on the keyboard; Hold doesn't count), <em>Either</em>, or <em>Now</em>.</li>
   <li><strong>Start from</strong>: what the Tempera shows when a Replace recording is armed: <em>Clear</em>, <em>Send</em> (the current frame) or <em>Keep</em> (what's on it now).</li>
-  <li><strong>Count-in</strong>: Off, 1 bar or 2 bars before a recording started by Play or Now. The display counts down and Click sounds during it.</li>
+  <li><strong>Count-in</strong>: Off, 1 bar or 2 bars before a recording started by Play or Now (it's dimmed when the Trigger is Touch). The display counts down and Click sounds during it.</li>
+  <li><strong>Touch starts</strong> (Touch and Either): <em>On the beat</em> starts the recording on the beat nearest your first touch, in time with the click, so a touch a little early or late still starts the take on the beat; <em>At the press</em> starts it at the moment you touch. When sending clock, a touch after a beat starts on the next one unless it's very close, so the gear following the clock never falls behind.</li>
   <li><strong>Quantise</strong>: Off, 1/32, 1/16 or 1/8. Moves what you record to the nearest step as it's recorded. Notes keep their length.</li>
 </ul>
 
 <p class="note">A whole recording is one undo step, so Undo takes back a take.</p>
 
+<h3>Voice</h3>
+
+<p>The Tempera only sounds while a note plays, so to hear the emitters you place while recording you need a voice. The <strong>Voice</strong> section, top right of the Record page, has three ways:</p>
+
+<ul>
+  <li><strong>Hold</strong>: keeps a note on (the same as Hold at the bottom of the page), with its <strong>Note</strong> beside it. With <strong>Keep in take</strong> On (the default), Hold's note is written into the take, from where the recording starts until Hold goes off or the recording ends, so playback sounds without Hold.</li>
+  <li><strong>Keys from</strong>: a keyboard or sequencer connected to the computer. Its notes go on to the Tempera on the app's MIDI channel and are recorded with the emitters. The device can't also be In. A keyboard plugged into the Tempera itself isn't seen by the app: the Tempera only passes notes on through its TRS jack.</li>
+  <li><strong>The Overlay Keyboard</strong>: with <em>Send MIDI notes</em> on (in the Tempera's MIDI settings), the notes you play on it are recorded too. If playing and placing at once is too much, record the notes first, then switch to Overdub and place emitters while they play back.</li>
+</ul>
+
+<p><strong>Click</strong>, in the Tempo section, ticks while a recording is armed as well as while playing, with four lights that follow the beat, so you can find the tempo before your first touch.</p>
+
 <h3>Takes</h3>
 
-<p>Every recording is kept as a take: the whole sequence as it was when the recording ended. <strong>Takes</strong> lists them with what each was ("Overdub, 12 events"); the one showing is outlined in amber, and "Before recording" is the sequence before the first take. Click a take to show it, or step with the arrows (keys − and =). Play with Loop on while you step to hear each one, then Save the one you want (<strong>Save</strong> is in Keep it, below the takes).</p>
+<p>Every recording is kept as a take: the whole sequence as it was when the recording ended. <strong>Takes</strong> lists them with what each was ("Overdub, 12 events"); the one showing is outlined in amber, and "Before recording" is the sequence before the first take. Click a take to show it, or step with the arrows (keys − and =). Play with Loop on while you step to hear each one, then Save the one you want (<strong>Save…</strong> is in the Takes header, beside the arrows).</p>
 
 <ul>
   <li>Showing a take is one undo step, so Undo gets back what you had.</li>
@@ -371,7 +384,7 @@
 
 <h3>What Hold plays</h3>
 
-<p><strong>Hold plays</strong> and <strong>Velocity</strong>, at the bottom of the Tracks section, choose the note Hold keeps on (C4 at 100 to start with). A change while Hold is on is heard at once. They're remembered between runs.</p>
+<p><strong>Hold plays</strong> and <strong>Velocity</strong>, at the bottom of the Tracks section, choose the note Hold keeps on (C4 at 100 to start with). A change while Hold is on is heard at once. They're remembered between runs. The note is also in Record › Voice.</p>
 
 <h3>Arm</h3>
 
