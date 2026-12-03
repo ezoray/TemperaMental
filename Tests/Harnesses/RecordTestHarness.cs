@@ -76,8 +76,11 @@ public static class RecordTestHarness
     static readonly MethodInfo sequencerUpdate = typeof(FrameSequenceManager).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
     static readonly MethodInfo clockUpdate = typeof(ClockEngine).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
 
+    static readonly MethodInfo keysUpdate = typeof(KeysThruManager).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+
     static void PumpOnce()
     {
+        keysUpdate.Invoke(Find<KeysThruManager>(), null);
         recorderUpdate.Invoke(Find<MidiRecorder>(), null);
         sequencerUpdate.Invoke(Find<FrameSequenceManager>(), null);
         clockUpdate.Invoke(Find<ClockEngine>(), null);
@@ -135,9 +138,13 @@ public static class RecordTestHarness
         Find<FrameManager>().SetFrames(content.Select(c => new Frame(c)).ToList());
     }
 
-    static void Begin(string title, RecordMode mode, RecordTrigger trigger, RecordStartState start, int length)
+    // Touch starts At the press unless a scenario asks for On the beat (the app's default), so the older scenarios'
+    // ticks stay where the touch was
+    static void Begin(string title, RecordMode mode, RecordTrigger trigger, RecordStartState start, int length, bool isOnBeat = false)
     {
         var recorder = Find<MidiRecorder>();
+        recorder.SetTouchOnBeat(isOnBeat);
+        recorder.SetKeepHold(true);
         recorder.SetSource(RecordSource.Tempera);
         recorder.SetMode(mode);
         recorder.SetTrigger(trigger);
@@ -148,7 +155,7 @@ public static class RecordTestHarness
         StateEvent.AddListener(stateListener);
 
         report = new StringBuilder();
-        report.AppendLine($"== {title} ({mode}, {trigger}, start {start}, length {(length == 0 ? "off" : length.ToString())})");
+        report.AppendLine($"== {title} ({mode}, {trigger}, start {start}, length {(length == 0 ? "off" : length.ToString())}{(isOnBeat ? ", on the beat" : "")})");
 
         for (int i = 0; i < 10; i++) { Thread.Sleep(5); PumpOnce(); }
         Drain();
@@ -347,8 +354,8 @@ public static class RecordTestHarness
         return result;
     }
 
-    // notes: a note held before arming and one played while armed start at the trigger; notes played are recorded at
-    // their ticks; notes still held when Record stops are ended there
+    // notes: a note played while armed is the touch (since the voice round), and a note held from before arming
+    // starts with it; notes played are recorded at their ticks; notes still held when Record stops are ended there
     public static string Notes()
     {
         SetFrames(new FrameSnapshot(Groups(), null));
@@ -356,8 +363,8 @@ public static class RecordTestHarness
         Begin("notes, replace by touch", RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0);
 
         PressRecord();
-        At(100); Played(true, 1, 64, 90);       // while armed, before the trigger
-        At(150); Place(10);                     // trigger: frame 1 tick 0
+        At(100); Played(true, 1, 64, 90);       // the touch: frame 1 tick 0
+        At(150); Place(10);                     // frame 1, tick ~10
         At(400); Played(false, 1, 64);          // frame 1, tick ~48
         At(700); Played(true, 2, 67, 80);       // frame 2, tick ~10
         At(1100); PressRecord();                // C4 and G4 still held: ended at ~tick 86 of frame 2
@@ -388,6 +395,134 @@ public static class RecordTestHarness
         StopAll();
         if (IsLooped()) sequencer.ToggleLooping();
         return result;
+    }
+
+    // --- the voice round: On the beat, Hold kept in a take, notes as touches, Keys from ---
+
+    // the clock's next beat after now (Internal mode runs its beats while stopped)
+    static long NextBeat()
+    {
+        Find<ClockEngine>().TryGetBeatTimes(Stopwatch.GetTimestamp(), out _, out long after);
+        return after;
+    }
+
+    static long Ticks(double ms) => (long)(ms * Stopwatch.Frequency / 1000);
+
+    // the recording's start against the beat it was meant for
+    static void MarkStart(long beat)
+    {
+        var started = Find<FrameSequenceManager>().RecordingSession;
+        Mark(started == null ? "no recording started" : $"recording starts {Ms(started.StartTimestamp - beat):F1} ms from the beat, frame {started.StartFrame} tick {started.StartTick}");
+    }
+
+    // Touch starts On the beat: a touch 100 ms after a beat starts the take on that beat (the place lands at tick 0
+    // of frame 1, the next place ~19 ticks into frame 2); a touch 350 ms after one waits for the next beat, and the
+    // touch and what followed it go at its tick 0
+    public static string TouchOnBeat()
+    {
+        SetFrames(new FrameSnapshot(Groups(), null));
+        Begin("touch, on the beat (before)", RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0, true);
+        PressRecord();
+        long beat = NextBeat();
+        origin = beat;
+        At(100); Place(10);
+        At(105); MarkStart(beat);
+        At(600); Place(20);                     // frame 2, tick ~19
+        At(700); PressRecord();
+        At(750);
+        string first = Finish();
+        StopAll();
+
+        SetFrames(new FrameSnapshot(Groups(), null));
+        Begin("touch, on the beat (after)", RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0, true);
+        PressRecord();
+        beat = NextBeat();
+        origin = beat;
+        At(350); Place(10);
+        At(360); Mark("record state " + Find<MidiRecorder>().State + " (waiting for the beat)");
+        At(400); Place(11);                     // before the beat: also tick 0
+        At(520); MarkStart(beat + Ticks(500));
+        At(800); Place(20);                     // frame 1, tick ~58
+        At(900); PressRecord();
+        At(950);
+        string second = Finish();
+        StopAll();
+
+        Find<MidiRecorder>().SetTouchOnBeat(false);
+        return first + second;
+    }
+
+    // Hold with Keep in take: its note is in the take from the start, and ends with it; turning Hold off while
+    // recording ends it there. With Keep in take off, Hold's note isn't recorded (it still sounds)
+    public static string HoldInTake()
+    {
+        var hold = Find<HoldNoteManager>();
+        SetFrames(new FrameSnapshot(Groups(), null));
+        hold.SetHold(true);
+        Begin("Hold kept in the take", RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0);
+        PressRecord();
+        At(100); Place(10);                     // trigger: C4 held from tick 0
+        At(400); Mark("Hold off"); hold.SetHold(false);   // frame 1, tick ~58
+        At(600); Mark("Hold on"); hold.SetHold(true);     // frame 2, tick ~19
+        At(800); PressRecord();                 // ended at ~tick 67 of frame 2
+        At(850);
+        string kept = Finish();
+        StopAll();
+
+        SetFrames(new FrameSnapshot(Groups(), null));
+        Begin("Hold not kept", RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0);
+        Find<MidiRecorder>().SetKeepHold(false);
+        PressRecord();
+        At(100); Place(10);
+        At(300); PressRecord();
+        At(350);
+        string notKept = Finish();
+        StopAll();
+
+        hold.SetHold(false);
+        Find<MidiRecorder>().SetKeepHold(true);
+        return kept + notKept;
+    }
+
+    // a played note counts as a touch: from Keys from (sent on to the Tempera on the MIDI channel, and recorded) or
+    // from the Overlay Keyboard; turning Hold on while armed doesn't start anything
+    public static string NoteTouch()
+    {
+        var keys = Find<KeysThruManager>();
+        var hold = Find<HoldNoteManager>();
+        int channel = Find<MidiOutputScheduler>().MidiChannel + 1;
+
+        SetFrames(new FrameSnapshot(Groups(), null));
+        Begin($"Keys from note as the touch (MIDI channel {channel})", RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0);
+        PressRecord();
+        At(100); Mark("Hold on"); hold.SetHold(true);
+        At(150); Mark("record state " + Find<MidiRecorder>().State + " (Hold doesn't touch)");
+        At(200); Mark("Keys from note on E4"); keys.Play(true, 64, 90, Stopwatch.GetTimestamp());
+        At(250); Mark("record state " + Find<MidiRecorder>().State);
+        At(300); Place(10);                     // frame 1, tick ~19
+        At(450); Mark("Keys from note off E4"); keys.Play(false, 64, 0, Stopwatch.GetTimestamp());
+        At(500); Mark("Keys from note on E4 twice"); keys.Play(true, 64, 90, Stopwatch.GetTimestamp()); keys.Play(true, 64, 90, Stopwatch.GetTimestamp());
+        At(700); PressRecord();
+        At(750);
+        Mark("Keys from held: " + string.Join(" ", keys.HeldNotes.Select(n => FrameEvent.NoteName(n))));
+        keys.Play(false, 64, 0, Stopwatch.GetTimestamp());
+        hold.SetHold(false);
+        At(800);
+        Mark("Keys from held after its Note Off: " + string.Join(" ", keys.HeldNotes.Select(n => FrameEvent.NoteName(n))));
+        string fromKeys = Finish();
+        StopAll();
+
+        SetFrames(new FrameSnapshot(Groups(), null));
+        Begin("Overlay Keyboard note as the touch", RecordMode.Replace, RecordTrigger.Either, RecordStartState.Clear, 0);
+        PressRecord();
+        At(100); Played(true, 1, 72);
+        At(150); Mark("record state " + Find<MidiRecorder>().State);
+        At(300); Played(false, 1, 72);
+        At(400); PressRecord();
+        At(450);
+        string fromOverlay = Finish();
+        StopAll();
+        return fromKeys + fromOverlay;
     }
 
     // the Transform page's Rec results records transform results (the old Record button's job)

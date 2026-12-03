@@ -94,7 +94,7 @@ run RecordTestHarness Setup
 for e in ReplaceTouch ReplaceStartLength OverdubNow PunchIn; do run RecordTestHarness $e; done
 run RecordTestHarness Receive start
 run RecordTestHarness Receive touch
-for e in Notes OverdubNotes Transforms UiStates; do run RecordTestHarness $e; done
+for e in Notes OverdubNotes TouchOnBeat HoldInTake NoteTouch Transforms UiStates; do run RecordTestHarness $e; done
 run RecordTestHarness Cleanup
 
 fresh
@@ -112,6 +112,17 @@ for e in Setup Undo EditTools Mute Loop CountIn Tap Sound Files Cleanup; do run 
 fresh
 echo "===== ThirdRoundHarness" >> $LOG
 for e in Setup Parameters PerFrame Files Hold Arm Takes Log Keys Sections Cleanup; do run ThirdRoundHarness $e; done
+
+fresh
+echo "===== VoiceHarness" >> $LOG
+run RecordTestHarness Setup
+run VoiceHarness Switches
+run VoiceHarness KeyOn; pause 1; run VoiceHarness Check
+run VoiceHarness HoldOff; pause 1; run VoiceHarness Check
+run VoiceHarness KeyOff; pause 1; run VoiceHarness Check
+run VoiceHarness Arm; pause 2; run VoiceHarness Beats; pause 1.3; run VoiceHarness Beats
+run VoiceHarness Disarm
+run RecordTestHarness Cleanup
 
 fresh
 echo "===== UiHarness" >> $LOG
