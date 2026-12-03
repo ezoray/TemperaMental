@@ -122,6 +122,7 @@ run UiHarness Press ChannelPlus
 run UiHarness Press ChannelMinus
 run UiHarness Press ClockModeSeg:1
 run UiHarness Press ClockModeSeg:0
+for s in RecordLengthSeg:3 RecordLengthSeg:6 FollowSeg:0 FollowSeg:1 LatchSeg:1 LatchSeg:0; do run UiHarness Press $s; done
 for k in F1 F2 F3 F4 F5 F6 Digit2 LeftShift+Digit1 LeftMeta+Z Y; do run UiHarness Key $k; done
 run UiHarness Draw
 run UiHarness ClickCell 3,4

@@ -426,9 +426,10 @@ public static class RecordTestHarness
         sb.AppendLine("stopped:            " + Panels());
 
         var settings = Find<RecordSettingsManager>();
-        // the Record page's row (each button shows its setting's value)
+        // the Record page's Recording switches (the chosen option of each)
         string Texts() => string.Join(" | ", new[] { "Mode", "Length", "Trigger", "Start" }.Select(n =>
-            n + " " + ((UnityEngine.UIElements.TextElement)UnityEngine.UIElements.UQueryExtensions.Q(root, "Record" + n + "Value")).text));
+            n + " " + (UnityEngine.UIElements.UQueryExtensions.Q(root, "Record" + n + "Seg").Children()
+                .FirstOrDefault(o => o.ClassListContains("seg-opt--on")) is UnityEngine.UIElements.TextElement t ? t.text : "none")));
         sb.AppendLine("buttons: " + Texts());
         settings.StepTrigger(); settings.StepMode(); settings.StepStartState(); settings.StepLength(); settings.StepLength();
         sb.AppendLine("stepped: " + Texts());

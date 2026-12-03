@@ -31,7 +31,7 @@ public static class UiHarness
         return "page " + name + "\n" + State();
     }
 
-    // a button by its name in Main.uxml (e.g. ClockTo, ChannelPlus, RecordBig), or option i of a segmented control as
+    // a button by its name in Main.uxml (e.g. ClockTo, ChannelPlus, RecordTransport), or option i of a segmented control as
     // "ClockModeSeg:2". A path (the old form) is taken by its last part.
     public static string Press(string name)
     {
@@ -174,12 +174,12 @@ public static class UiHarness
         return "stopped, " + seq.State;
     }
 
-    // what Record and Rec results show (their state classes)
+    // what Record (the transport's), the Record page's Status and Rec results show
     public static string RecordColour()
     {
         string Classes(string n) => string.Join(" ", Root.Query(n).ToList().SelectMany(e => e.GetClasses()).Where(c => c.Contains("--")).Distinct());
-        return $"record [{Classes("RecordBig")}] transport [{Classes("RecordTransport")}] text {((TextElement)Root.Q("RecordBig")).text}, " +
-               $"rec results [{Classes("RecResults")}] {Text("RecResultsValue")}";
+        string Chosen(string n) => Root.Q(n)?.Children().FirstOrDefault(o => o.ClassListContains("seg-opt--on")) is TextElement t ? t.text : "none";
+        return $"transport [{Classes("RecordTransport")}] status {Text("RecordStatusTitle")}, rec results {Chosen("RecResultsSeg")}";
     }
 
     // the saved settings, as "Key=value;..." to hand back to RestorePrefs
@@ -222,8 +222,9 @@ public static class UiHarness
         string page = pages.Page.ToString();
         sb.AppendLine("page " + page);
 
+        // Play, Transform and Record have no row: their settings are switches in their sections
         var row = Root.Q("Row" + page);
-        sb.AppendLine("row: " + string.Join(" | ", row.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name)).Select(Describe)));
+        sb.AppendLine("row: " + (row == null ? "none" : string.Join(" | ", row.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name)).Select(Describe))));
 
         var body = Root.Q("Page" + page);
         var buttons = body.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name) && b.resolvedStyle.display != DisplayStyle.None && b.layout.width > 0);
