@@ -40,6 +40,16 @@ namespace TemperaMental.Recording
         // notes played on the Tempera (any channel but the Control channel)
         public void ActionOnPlayedNote(TemperaNoteEvent noteEvent) => recorder.ActionOnPlayedNote(noteEvent);
 
+        // notes played through the app (Record › Voice › Keys from), as sent to the Tempera
+        public void ActionOnKeysNote(TemperaNoteEvent noteEvent) => recorder.ActionOnKeysNote(noteEvent);
+
+        // Hold's note going on and off
+        public void ActionOnHoldNote(TemperaNoteEvent noteEvent) => recorder.ActionOnHoldNote(noteEvent);
+
+        public void ActionOnKeepHoldChanged(bool isKept) => recorder.SetKeepHold(isKept);
+
+        public void ActionOnTouchOnBeatChanged(bool isOnBeat) => recorder.SetTouchOnBeat(isOnBeat);
+
         // Record settings
         public void ActionOnRecordTriggerChanged(RecordTrigger trigger) => recorder.SetTrigger(trigger);
 

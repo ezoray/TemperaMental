@@ -313,7 +313,7 @@
                                     <ui:Label name="RecordStatusTitle" text="Not ready" class="status-title" />
                                     <ui:VisualElement class="check"><ui:Label name="CheckInMark" text="✓" class="check-mark" /><ui:Label name="CheckInText" text="In is the Tempera" class="check-text" /></ui:VisualElement>
                                     <ui:VisualElement class="check"><ui:Label name="CheckControlMark" text="✓" class="check-mark" /><ui:Label name="CheckControlText" text="Control channel 16" class="check-text" /></ui:VisualElement>
-                                    <ui:Label name="RecordHint" class="hint" />
+                                    <ui:VisualElement class="check"><ui:Label name="CheckVoiceMark" text="!" class="check-mark check-mark--missing" /><ui:Label name="CheckVoiceText" text="No note is playing: the Tempera will be silent" class="check-text" /></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="RECORDING" class="cap" />
@@ -335,8 +335,11 @@
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="TIMING" class="cap" />
-                                    <ui:VisualElement class="field"><ui:Label text="Count-in" class="field-label" style="width: 82px;" />
+                                    <ui:VisualElement name="CountInField" class="field"><ui:Label text="Count-in" class="field-label" style="width: 82px;" />
                                         <ui:VisualElement name="CountInSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="1 bar" class="seg-opt" /><ui:Button text="2 bars" class="seg-opt" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement name="TouchStartField" class="field"><ui:Label text="Touch starts" class="field-label" style="width: 82px;" />
+                                        <ui:VisualElement name="TouchStartSeg" class="seg"><ui:Button text="On the beat" class="seg-opt" /><ui:Button text="At the press" class="seg-opt" /></ui:VisualElement>
                                     </ui:VisualElement>
                                     <ui:VisualElement class="field field--last"><ui:Label text="Quantise" class="field-label" style="width: 82px;" />
                                         <ui:VisualElement name="QuantiseSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="1/32" class="seg-opt" /><ui:Button text="1/16" class="seg-opt" /><ui:Button text="1/8" class="seg-opt" /></ui:VisualElement>
@@ -344,16 +347,37 @@
                                 </ui:VisualElement>
                             </ui:VisualElement>
                             <ui:VisualElement class="col" style="flex-grow: 1; flex-basis: 0;">
+                                <ui:VisualElement class="section">
+                                    <ui:Label text="VOICE" class="cap" />
+                                    <ui:Label text="The Tempera only sounds while a note plays." class="voice-note" />
+                                    <ui:VisualElement class="field"><ui:Label text="Hold" class="field-label" style="width: 96px;" />
+                                        <ui:VisualElement name="HoldSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field"><ui:Label text="Note" class="field-label" style="width: 96px;" />
+                                        <ui:VisualElement class="bar-row"><ui:Button name="HoldNoteDown" text="−" class="btn btn--square" /><ui:Label name="HoldNoteValue" text="C4" class="valbox" style="width: 60px; margin-left: 6px; margin-right: 6px;" /><ui:Button name="HoldNoteUp" text="+" class="btn btn--square" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field"><ui:Label text="Keep in take" class="field-label" style="width: 96px;" />
+                                        <ui:VisualElement name="KeepHoldSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement>
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="field"><ui:Label text="Keys from" class="field-label" style="width: 96px;" />
+                                        <ui:DropdownField name="KeysFrom" class="keys-from" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Overlay Keyboard: turn on Send MIDI notes on the Tempera and its notes are recorded too." class="hint" />
+                                </ui:VisualElement>
                                 <ui:VisualElement class="section section--grow">
                                     <ui:VisualElement class="bar-row gap6" style="margin-bottom: 8px;">
                                         <ui:Label text="TAKES" class="cap grow" style="margin-bottom: 0;" />
+                                        <ui:Button name="Save" text="Save…" class="btn btn--small gate-file" style="width: 72px;" />
                                         <ui:Button name="TakesEarlier" text="◀" class="btn btn--small btn--square" />
                                         <ui:Button name="TakesLater" text="►" class="btn btn--small btn--square" />
                                     </ui:VisualElement>
                                     <ui:ScrollView name="TakeList" style="flex-grow: 1;" />
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
-                                    <ui:Label text="TEMPO" class="cap" />
+                                    <ui:VisualElement class="bar-row cap-row">
+                                        <ui:Label text="TEMPO" class="cap grow" style="margin-bottom: 0;" />
+                                        <ui:VisualElement class="beat-dots"><ui:VisualElement name="BeatDot0" class="beat-dot" /><ui:VisualElement name="BeatDot1" class="beat-dot" /><ui:VisualElement name="BeatDot2" class="beat-dot" /><ui:VisualElement name="BeatDot3" class="beat-dot" /></ui:VisualElement>
+                                    </ui:VisualElement>
                                     <ui:VisualElement class="stack gate-playback">
                                         <ui:VisualElement class="bar-row gap6">
                                             <ui:Button name="BpmMinus" text="−" class="btn btn--square" />
@@ -362,10 +386,9 @@
                                         </ui:VisualElement>
                                         <ui:SliderInt name="BpmSlider" low-value="10" high-value="1000" value="128" class="slider bpm-slider" />
                                     </ui:VisualElement>
-                                </ui:VisualElement>
-                                <ui:VisualElement class="section">
-                                    <ui:Label text="KEEP IT" class="cap" />
-                                    <ui:Button name="Save" text="Save…" class="btn gate-file" />
+                                    <ui:VisualElement class="field field--last" style="margin-top: 10px;"><ui:Label text="Click" class="field-label" style="width: 96px;" />
+                                        <ui:VisualElement name="ClickSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement>
+                                    </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>

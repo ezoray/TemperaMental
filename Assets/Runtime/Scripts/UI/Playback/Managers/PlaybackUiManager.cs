@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 namespace TemperaMental.UI.Playbacks
 {
     // Transport (Play / Stop), tempo (the BPM value, − +, its slider, Tap), Click, Loop and Direction, wherever
-    // they're shown. Tempo is on Compose, Play, Transform and Record.
+    // they're shown. Tempo is on Compose, Play, Transform and Record; Record's has Click as a switch with a beat light.
     public class PlaybackUIManager : MonoBehaviour
     {
         int minBpm;
@@ -41,6 +41,8 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.Bind("BpmPlus", OnClickIncrementBpm, "Playback/PlusBpm", true, "BPM up");
             UiRoot.Bind("Tap", OnClickTap, "Playback/Tap", tip: "Tap the tempo");
             UiRoot.Bind("Click", () => metronome.ToggleClick(), "Playback/Click", tip: "Click on each beat");
+            UiRoot.BindSeg("ClickSeg", index => { if ((index == 1) != metronome.IsClickOn) metronome.ToggleClick(); });
+            UiRoot.SetSeg("ClickSeg", metronome.IsClickOn ? 1 : 0);
 
             // the slider runs from the lowest BPM to Max BPM (Setup); it doesn't take keys, so arrows never move it
             UiRoot.ForEach("BpmSlider", element =>
@@ -134,6 +136,23 @@ namespace TemperaMental.UI.Playbacks
         public void ActionOnClickChanged(bool isOn)
         {
             UiRoot.SetClass("Click", "btn--on", isOn);
+            UiRoot.SetSeg("ClickSeg", isOn ? 1 : 0);
+        }
+
+        int litDot = -1;
+
+        // Record's beat light: the dot of the beat in the bar, lit until a beat and a half has gone by without another
+        private void Update()
+        {
+            if (metronome == null) return;
+
+            float window = Mathf.Max(0.3f, 90f / Mathf.Max(1, bpm));
+            int dot = metronome.LastBeat >= 0 && Time.unscaledTime - metronome.LastBeatTime < window ? (int)(metronome.LastBeat % 4) : -1;
+
+            if (dot == litDot) return;
+
+            litDot = dot;
+            for (int i = 0; i < 4; i++) UiRoot.SetClass($"BeatDot{i}", "beat-dot--lit", i == dot);
         }
 
         public void ActionOnDirectionChanged(PlaybackDirection newDirection)
@@ -190,6 +209,7 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.SetEnabled("PlayPause", isReady);
             UiRoot.SetEnabled("Stop", isReady && isStopAllowed);
             UiRoot.SetEnabled("Hold", isReady);
+            UiRoot.SetEnabled("HoldSeg", isReady);
         }
     }
 }

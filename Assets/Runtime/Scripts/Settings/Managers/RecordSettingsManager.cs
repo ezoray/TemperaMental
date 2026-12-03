@@ -28,6 +28,12 @@ namespace TemperaMental.Settings
         int countInIndex;
         int quantiseIndex;
 
+        // Record › Voice › Keep in take (default on) and Timing › Touch starts On the beat (default on)
+        const string KeepHoldKey = "RecordKeepHold";
+        const string TouchOnBeatKey = "RecordTouchOnBeat";
+        bool isKeepHold;
+        bool isTouchOnBeat;
+
         RecordTrigger trigger;
         RecordMode mode;
         RecordStartState startState;
@@ -47,6 +53,9 @@ namespace TemperaMental.Settings
         // quantise in ticks (0 for off) and its label
         [SerializeField] UnityEvent<int> onQuantiseChanged = new UnityEvent<int>();
         [SerializeField] UnityEvent<string> onQuantiseLabelChanged = new UnityEvent<string>();
+
+        [SerializeField] UnityEvent<bool> onKeepHoldChanged = new UnityEvent<bool>();
+        [SerializeField] UnityEvent<bool> onTouchOnBeatChanged = new UnityEvent<bool>();
 
         private void Awake()
         {
@@ -71,6 +80,9 @@ namespace TemperaMental.Settings
             quantiseKey = config.RecordQuantisePrefsKey;
             countInIndex = Mathf.Clamp(PlayerPrefs.GetInt(countInKey, 0), 0, countIns.Length - 1);
             quantiseIndex = Mathf.Clamp(PlayerPrefs.GetInt(quantiseKey, 0), 0, quantises.Length - 1);
+
+            isKeepHold = PlayerPrefs.GetInt(KeepHoldKey, 1) == 1;
+            isTouchOnBeat = PlayerPrefs.GetInt(TouchOnBeatKey, 1) == 1;
         }
 
         // raised in Start rather than Awake so every listener has finished its own Awake
@@ -82,6 +94,20 @@ namespace TemperaMental.Settings
             onLengthChanged?.Invoke(lengths[lengthIndex]);
             RaiseCountIn();
             RaiseQuantise();
+            onKeepHoldChanged?.Invoke(isKeepHold);
+            onTouchOnBeatChanged?.Invoke(isTouchOnBeat);
+        }
+
+        public void ToggleKeepHold()
+        {
+            isKeepHold = !isKeepHold;
+            onKeepHoldChanged?.Invoke(isKeepHold);
+        }
+
+        public void ToggleTouchOnBeat()
+        {
+            isTouchOnBeat = !isTouchOnBeat;
+            onTouchOnBeatChanged?.Invoke(isTouchOnBeat);
         }
 
         public void StepCountIn()
@@ -149,6 +175,8 @@ namespace TemperaMental.Settings
             PlayerPrefs.SetInt(lengthKey, lengthIndex);
             PlayerPrefs.SetInt(countInKey, countInIndex);
             PlayerPrefs.SetInt(quantiseKey, quantiseIndex);
+            PlayerPrefs.SetInt(KeepHoldKey, isKeepHold ? 1 : 0);
+            PlayerPrefs.SetInt(TouchOnBeatKey, isTouchOnBeat ? 1 : 0);
             PlayerPrefs.Save();
 
             LogMan.LogTemp($"Record {trigger}, {mode}, {startState}");

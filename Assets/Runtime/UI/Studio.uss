@@ -422,6 +422,15 @@
 .beat-light { width: 8px; height: 8px; border-radius: 4px; margin-right: 10px; background-color: #1E2A30; }
 .beat-light--beat { background-color: #7FD6FF; }
 .beat-light--accent { background-color: #FFFFFF; }
+
+/* Record › Voice and Tempo: the line under Voice's caption, Keys from's menu, and Click's beat light (one dot a beat) */
+.voice-note { color: var(--muted); font-size: 12px; padding: 0; margin: 0 0 8px 0; white-space: normal; }
+.keys-from { flex-grow: 1; margin: 0; font-size: 13px; }
+.keys-from > .unity-base-popup-field__input { margin: 0; height: 32px; }  /* line up with the switches above */
+.cap-row { margin-bottom: 8px; }
+.beat-dots { flex-direction: row; align-items: center; }
+.beat-dot { width: 10px; height: 10px; border-radius: 5px; margin-left: 8px; background-color: #3A3E45; }
+.beat-dot--lit { background-color: var(--on); }
 .status { font-size: 12px; color: #6F7C83; margin-right: 14px; padding: 0; white-space: nowrap; }
 .message {
     flex-grow: 1;
@@ -450,7 +459,7 @@
 .section > .is-last { margin-bottom: 0; }
 .section > .cap { margin-top: 0; }  /* the default theme gives labels a top margin */
 .col > .section.is-last { flex-grow: 1; margin-bottom: 0; }
-.section--grow { flex-grow: 1; }
+.section--grow { flex-grow: 1; flex-shrink: 1; min-height: 0; }
 
 .cap {
     font-size: 11px;
@@ -526,7 +535,6 @@
 .check-text { padding: 0; }
 .status-title { font-size: 20px; -unity-font-style: bold; padding: 0; margin: 0 0 8px 0; }
 .status-title--rec { color: #FF8A8D; }
-#RecordHint { margin-top: 6px; }
 
 /* Play: Clock to None in Send, said once under it */
 .warning { display: none; color: var(--on); font-size: 12px; padding: 0; margin: -4px 0 10px 104px; }

@@ -9,7 +9,8 @@ using UnityEngine.Events;
 namespace TemperaMental.Midi.Playbacks
 {
     // Click: a metronome through the computer's speakers while playing (and always while counting in), accented every 4 beats from
-    // where playback started. Beats arrive on the clock thread; Update schedules the next click on the audio clock at
+    // where playback started. While a recording is armed and stopped it ticks on the clock's own beats, so the tempo
+    // can be found before the first touch (which starts on those beats with Touch starts On the beat). Beats arrive on the clock thread; Update schedules the next click on the audio clock at
     // the beat's predicted moment, so it's on time rather than a Unity frame late. Also raises every beat for the
     // display's beat light, whether or not Click is on.
     public class MetronomeManager : MonoBehaviour
@@ -31,6 +32,13 @@ namespace TemperaMental.Midi.Playbacks
         int nextSource;
 
         bool isClickOn;
+
+        // a recording is armed: the clock's beats are clicked while stopped too
+        volatile bool isArmed;
+
+        // for beat lights: the number of the last beat clicked (or that would have been), and when (unscaled time)
+        public long LastBeat { get; private set; } = -1;
+        public float LastBeatTime { get; private set; } = -1f;
 
         // the latest beat, written on the clock thread; beatSerial changes last so Update reads a whole beat
         long beatTimestamp;
@@ -87,10 +95,14 @@ namespace TemperaMental.Midi.Playbacks
 
         long playingBeat = -1;
 
-        // clock thread: only the beats of the current playback (or count-in)
+        public void ActionOnRecordStateChanged(RecordState state) => isArmed = state == RecordState.Armed;
+
+        private bool IsFree => isArmed && sequencer.State != PlaybackState.Playing;
+
+        // clock thread: only the beats of the current playback (or count-in), or any while armed and stopped
         private void HandleBeat(ClockBeat beat)
         {
-            if (sequencer.State != PlaybackState.Playing || beat.Epoch != sequencer.PlayEpoch) return;
+            if (!IsFree && (sequencer.State != PlaybackState.Playing || beat.Epoch != sequencer.PlayEpoch)) return;
 
             // a count-in hands over to playback with a restart at the same moment: that's one beat, not two
             long sameBeatTicks = Stopwatch.Frequency / 1000;
@@ -113,7 +125,7 @@ namespace TemperaMental.Midi.Playbacks
 
         private void Update()
         {
-            if (sequencer.State != PlaybackState.Playing)
+            if (sequencer.State != PlaybackState.Playing && !IsFree)
             {
                 if (scheduledSerial > handledSerial) StopScheduled();
                 handledSerial = beatSerial;
@@ -129,10 +141,12 @@ namespace TemperaMental.Midi.Playbacks
             long number = beatNumber;
             long interval = beatInterval;
             handledSerial = serial;
-            playingBeat = sequencer.IsCountingIn ? -1 : number;
+            playingBeat = sequencer.IsCountingIn || sequencer.State != PlaybackState.Playing ? -1 : number;
 
             bool isAccent = number % BeatsPerBar == 0;
             onBeat?.Invoke(isAccent);
+            LastBeat = number;
+            LastBeatTime = Time.unscaledTime;
 
             // a count-in always clicks, so the beats can be heard before recording starts
             if (!isClickOn && !sequencer.IsCountingIn) return;

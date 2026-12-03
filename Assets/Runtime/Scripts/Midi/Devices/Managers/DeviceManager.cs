@@ -41,6 +41,19 @@ namespace TemperaMental.Midi.Devices
         OutputDevice clockOutput;
         string clockOutputName;
 
+        // Keys from (Record › Voice): a keyboard or sequencer whose notes are passed on to the Tempera and recorded. ""
+        // for none. Never the In device, which is the Tempera's own
+        const string KeysPrefsKey = "KeysFromDevice";
+        string keysChoice = "";
+        InputDevice keysInput;
+        string keysInputName;
+
+        // the Keys from device was opened (or closed: null); listeners stop using it before it's disposed
+        public event Action<InputDevice, string> KeysInputChanged;
+
+        // the choices or the choice changed
+        public event Action KeysChoicesChanged;
+
         bool isInitialSync = true;
         volatile bool isDeviceChange;
 
@@ -68,6 +81,77 @@ namespace TemperaMental.Midi.Devices
             outputPrefsKey = ConfigRegistry.Midi.OutputDevicePrefsKey;
             inputPrefsKey = ConfigRegistry.Midi.InputDevicePrefsKey;
             clockToNone = ConfigRegistry.Midi.ClockToNoneValue;
+            keysChoice = PlayerPrefs.GetString(KeysPrefsKey, "");
+        }
+
+        // "" for none, else an input's name
+        public string KeysChoice => keysChoice;
+
+        // the inputs Keys from can be: every one but In
+        public List<string> KeysChoices => connectedInputs.Where(name => name != currentInputName).ToList();
+
+        public bool IsKeysInputOpen => keysInput != null;
+
+        public void SetKeysInput(string choice)
+        {
+            choice = choice ?? "";
+            if (choice == currentInputName && choice != "") return;
+
+            keysChoice = choice;
+            PlayerPrefs.SetString(KeysPrefsKey, keysChoice);
+            PlayerPrefs.Save();
+
+            LogMan.LogTemp(keysChoice == "" ? "Keys from: none" : $"Keys from '{keysChoice}'");
+            ApplyKeysRouting();
+        }
+
+        // opens or closes the Keys from device to match the choice (it may have come back, or gone)
+        private void ApplyKeysRouting()
+        {
+            string wanted = keysChoice == "" || keysChoice == currentInputName || !connectedInputs.Contains(keysChoice) ? null : keysChoice;
+
+            if (wanted != keysInputName)
+            {
+                CloseKeysInput();
+
+                if (wanted != null)
+                {
+                    try
+                    {
+                        keysInput = InputDevice.GetByName(wanted);
+                        keysInputName = wanted;
+                        KeysInputChanged?.Invoke(keysInput, keysInputName);
+                    }
+                    catch (Exception ex)
+                    {
+                        keysInput = null;
+                        keysInputName = null;
+                        LogMan.LogError($"Failed to open {wanted} for Keys from: {ex.Message}");
+                    }
+                }
+            }
+
+            KeysChoicesChanged?.Invoke();
+        }
+
+        private void CloseKeysInput()
+        {
+            if (keysInput == null) return;
+
+            InputDevice device = keysInput;
+            keysInput = null;
+            keysInputName = null;
+
+            KeysInputChanged?.Invoke(null, null);
+
+            try
+            {
+                device.Dispose();
+            }
+            catch (Exception ex)
+            {
+                LogMan.LogWarning($"Error closing Keys from: {ex.Message}");
+            }
         }
 
         public IReadOnlyList<string> ConnectedInputs => connectedInputs;
@@ -136,6 +220,11 @@ namespace TemperaMental.Midi.Devices
                 CloseClockOutput();
             }
 
+            if (keysInputName != null && removedInputs.Contains(keysInputName))
+            {
+                CloseKeysInput();
+            }
+
             connectedOutputs = outputs;
             connectedInputs = inputs;
 
@@ -154,6 +243,7 @@ namespace TemperaMental.Midi.Devices
 
             // reopens chosen clock devices that have (re)appeared
             ApplyClockRouting();
+            ApplyKeysRouting();
         }
 
         // "" for the same device as In, otherwise an input name
@@ -372,6 +462,15 @@ namespace TemperaMental.Midi.Devices
                 // the port is about to become the In device, so it no longer needs its own clock handle
                 if (clockInputName == deviceName) CloseClockInput();
 
+                // nor Keys from, which can't be the In device: its notes would go back to it
+                if (keysChoice == deviceName)
+                {
+                    CloseKeysInput();
+                    keysChoice = "";
+                    PlayerPrefs.SetString(KeysPrefsKey, "");
+                    LogMan.Log($"Keys from is now none: {deviceName} is In");
+                }
+
                 currentInput = InputDevice.GetByName(deviceName);
                 currentInputName = deviceName;
 
@@ -393,6 +492,7 @@ namespace TemperaMental.Midi.Devices
             }
 
             ApplyClockRouting();
+            ApplyKeysRouting();
         }
 
         private List<string> GetOutputNames()
@@ -555,6 +655,7 @@ namespace TemperaMental.Midi.Devices
                 isWatcherSubscribed = false;
             }
 #endif
+            CloseKeysInput();
             CloseClockInput();
             CloseClockOutput();
             CloseInput();
@@ -563,6 +664,7 @@ namespace TemperaMental.Midi.Devices
 
         private void OnDestroy()
         {
+            CloseKeysInput();
             CloseClockInput();
             CloseClockOutput();
             CloseInput();

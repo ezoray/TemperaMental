@@ -331,6 +331,28 @@ namespace TemperaMental.Midi.Clock
             }
         }
 
+        // any thread: the Stopwatch timestamps of the beats either side of a moment (before <= timestamp < after), worked
+        // out as the clock times its own steps, so 'before' is the exact timestamp that beat was raised with. Only for
+        // the clock's own timing (Internal and Send); false when following a clock or before the clock has a position
+        public bool TryGetBeatTimes(long timestamp, out long before, out long after)
+        {
+            before = after = 0;
+
+            if (clockMode == (int)ClockMode.Receive) return false;
+
+            lock (referenceLock)
+            {
+                if (referenceEpoch < 0 || referenceRate <= 0) return false;
+
+                double position = referenceTick + (timestamp - referenceTime) * referenceRate;
+                long beatTick = (long)Math.Floor(position / ticksPerBeat) * ticksPerBeat;
+
+                before = referenceTime + (long)Math.Round((beatTick - referenceTick) / referenceRate);
+                after = referenceTime + (long)Math.Round((beatTick + ticksPerBeat - referenceTick) / referenceRate);
+                return true;
+            }
+        }
+
         private void SetReference(double tick, long time, double rate, long limit)
         {
             lock (referenceLock)

@@ -171,6 +171,9 @@ namespace TemperaMental.Midi.Output
             wakeHandle = handle;
         }
 
+        // any thread: the app's MIDI channel, 0–15
+        public int MidiChannel => midiChannel;
+
         public void SetMidiChannel(int channel)
         {
             midiChannel = (byte)(channel - 1);

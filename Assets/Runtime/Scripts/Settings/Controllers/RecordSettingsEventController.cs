@@ -42,5 +42,17 @@ namespace TemperaMental.Settings
             settingsManager.StepQuantise();
             settingsManager.SaveRecordSettings();
         }
+
+        public void OnClickKeepHold()
+        {
+            settingsManager.ToggleKeepHold();
+            settingsManager.SaveRecordSettings();
+        }
+
+        public void OnClickTouchOnBeat()
+        {
+            settingsManager.ToggleTouchOnBeat();
+            settingsManager.SaveRecordSettings();
+        }
     }
 }

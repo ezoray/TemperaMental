@@ -1,16 +1,24 @@
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
+using TemperaMental.Frames;
+using TemperaMental.Midi.Core;
+using TemperaMental.Midi.Devices;
 using TemperaMental.Midi.Input;
+using TemperaMental.Midi.Playbacks;
 using TemperaMental.Recording;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Recording
 {
     // Record (the transport's): it flashes while armed and is red while recording. The Record page's Status says
-    // what's missing or what's happening, and Rec results (Transform › Settings) shows whether transform results
-    // become frames.
+    // what's missing or what's happening, including whether a note is playing (the Tempera is silent without one),
+    // Voice's Keys from menu lists the inputs a keyboard can be played through, and Rec results (Transform › Settings)
+    // shows whether transform results become frames.
     public class RecordUIManager : MonoBehaviour
     {
         float flashInterval;
@@ -20,6 +28,13 @@ namespace TemperaMental.UI.Recording
         MidiRecorder recorder;
         float nextCheck;
         bool isListening;
+
+        const string NoKeysText = "None";
+
+        HoldNoteManager hold;
+        KeysThruManager keys;
+        DeviceManager devices;
+        FrameSequenceManager sequencer;
 
         private void Awake()
         {
@@ -36,7 +51,76 @@ namespace TemperaMental.UI.Recording
             UiRoot.BindSeg("RecResultsSeg", index => { if ((index == 1) != isRecordingResults) record.OnClickRecordTransforms(); });
             UiRoot.SetSeg("RecResultsSeg", isRecordingResults ? 1 : 0);
 
+            hold = UiRoot.Find<HoldNoteManager>();
+            keys = UiRoot.Find<KeysThruManager>();
+            devices = UiRoot.Find<DeviceManager>();
+            sequencer = UiRoot.Find<FrameSequenceManager>();
+
+            if (devices != null)
+            {
+                devices.KeysChoicesChanged += ShowKeysChoices;
+
+                UiRoot.ForEach("KeysFrom", element =>
+                {
+                    if (element is DropdownField field)
+                        field.RegisterValueChangedCallback(evt => devices.SetKeysInput(evt.newValue == NoKeysText ? "" : evt.newValue));
+                });
+            }
+
+            ShowKeysChoices();
             ShowState();
+        }
+
+        private void OnDestroy()
+        {
+            if (devices != null) devices.KeysChoicesChanged -= ShowKeysChoices;
+        }
+
+        // None, then every input but In; a chosen device that isn't connected stays shown
+        private void ShowKeysChoices()
+        {
+            if (devices == null) return;
+
+            var choices = new List<string> { NoKeysText };
+            choices.AddRange(devices.KeysChoices);
+
+            string choice = devices.KeysChoice;
+            if (choice != "" && !choices.Contains(choice)) choices.Add(choice);
+
+            UiRoot.ForEach("KeysFrom", element =>
+            {
+                if (!(element is DropdownField field)) return;
+
+                field.choices = choices;
+                field.SetValueWithoutNotify(choice == "" ? NoKeysText : choice);
+            });
+        }
+
+        // the Status line about the voice: what's sounding, or that nothing is
+        private void ShowVoice()
+        {
+            var parts = new List<string>();
+
+            if (hold != null && hold.IsHolding) parts.Add("Hold " + FrameEvent.NoteName(hold.Note));
+
+            string keysName = keys != null ? keys.DeviceName : null;
+            if (keys != null && keys.HeldNotes.Count > 0)
+                parts.Add((keysName ?? "Keys") + " " + string.Join(" ", keys.HeldNotes.Take(4).Select(FrameEvent.NoteName)));
+
+            string tempera = recorder != null ? recorder.TemperaNoteNames : "";
+            if (tempera != "") parts.Add("Tempera " + tempera);
+
+            if (sequencer != null && sequencer.HasSoundingNotes) parts.Add("the frames' notes");
+
+            bool isSounding = parts.Count > 0;
+
+            UiRoot.SetText("CheckVoiceMark", isSounding ? "✓" : "!");
+            UiRoot.SetClass("CheckVoiceMark", "check-mark--missing", !isSounding);
+            UiRoot.SetText("CheckVoiceText", isSounding
+                ? "Notes: " + string.Join(", ", parts)
+                : keysName != null
+                    ? $"No note yet: play {keysName}, or turn on Hold"
+                    : "No note is playing: the Tempera will be silent");
         }
 
         private void Update()
@@ -49,6 +133,7 @@ namespace TemperaMental.UI.Recording
             UiRoot.SetClass("CheckInMark", "check-mark--missing", !isListening);
             UiRoot.SetText("CheckInText", isListening ? "In is set" : "Choose the Tempera as In (top right)");
 
+            ShowVoice();
             ShowState();
         }
 
@@ -102,14 +187,6 @@ namespace TemperaMental.UI.Recording
 
             UiRoot.SetText("RecordStatusTitle", title);
             UiRoot.SetClass("RecordStatusTitle", "status-title--rec", isArmed || isRecording);
-
-            UiRoot.SetText("RecordHint", isRecording
-                ? "Recording what you play on the Tempera. Press Record again to stop."
-                : isArmed
-                    ? "Press Record again to disarm."
-                    : isListening
-                        ? "Press Record (Y) and play the Tempera."
-                        : "Then press Record (Y) and play the Tempera.");
         }
 
         // the transport's Record lights red: flashing while armed, steady while recording

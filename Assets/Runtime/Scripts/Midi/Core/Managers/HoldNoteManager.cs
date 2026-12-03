@@ -1,12 +1,14 @@
 using TemperaMental.Applications.Config;
+using System.Diagnostics;
 using TemperaMental.Logs;
+using TemperaMental.Midi.Input;
 using TemperaMental.Midi.Output;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace TemperaMental.Midi.Core
 {
-    // Hold: keeps one note on (middle C at 100 unless changed on the Sound page, on the app's MIDI channel), so the
+    // Hold: keeps one note on (middle C at 100 unless changed on the Sound page or in Record › Voice, on the app's MIDI channel), so the
     // Tempera sounds whatever emitters are placed without a note being played on it: drawing, transforms, and playback
     // of frames without notes. The Tempera needs a voice playing to make sound. Hold itself isn't remembered between
     // runs (the output scheduler releases it when the app quits); the note and velocity are.
@@ -22,6 +24,9 @@ namespace TemperaMental.Midi.Core
         // 0–127, and 1–127
         [SerializeField] UnityEvent<int> onNoteChanged = new UnityEvent<int>();
         [SerializeField] UnityEvent<int> onVelocityChanged = new UnityEvent<int>();
+
+        // every Note On and Note Off Hold sends, for the recorder (Record › Voice › Keep in take)
+        [SerializeField] UnityEvent<TemperaNoteEvent> onNotePlayed = new UnityEvent<TemperaNoteEvent>();
 
         int note;
         int velocity;
@@ -59,11 +64,11 @@ namespace TemperaMental.Midi.Core
             newNote = Mathf.Clamp(newNote, 0, 127);
             if (newNote == note) return;
 
-            if (isHolding) outputScheduler.EnqueueNoteOff(channel, note);
+            if (isHolding) SendOff();
 
             note = newNote;
 
-            if (isHolding) outputScheduler.EnqueueNoteOn(channel, note, velocity);
+            if (isHolding) SendOn();
 
             PlayerPrefs.SetInt(NotePrefsKey, note);
             PlayerPrefs.Save();
@@ -87,8 +92,8 @@ namespace TemperaMental.Midi.Core
 
             if (isHolding)
             {
-                outputScheduler.EnqueueNoteOff(channel, note);
-                outputScheduler.EnqueueNoteOn(channel, note, velocity);
+                SendOff();
+                SendOn();
             }
 
             PlayerPrefs.SetInt(VelocityPrefsKey, velocity);
@@ -106,8 +111,8 @@ namespace TemperaMental.Midi.Core
 
             isHolding = hold;
 
-            if (isHolding) outputScheduler.EnqueueNoteOn(channel, note, velocity);
-            else outputScheduler.EnqueueNoteOff(channel, note);
+            if (isHolding) SendOn();
+            else SendOff();
 
             LogMan.LogTemp(isHolding ? $"Holding note {Frames.FrameEvent.NoteName(note)}" : "Hold off");
             onHoldChanged?.Invoke(isHolding);
@@ -120,11 +125,23 @@ namespace TemperaMental.Midi.Core
 
             if (zeroBased == channel) return;
 
-            if (isHolding) outputScheduler.EnqueueNoteOff(channel, note);
+            if (isHolding) SendOff();
 
             channel = zeroBased;
 
-            if (isHolding) outputScheduler.EnqueueNoteOn(channel, note, velocity);
+            if (isHolding) SendOn();
+        }
+
+        private void SendOn()
+        {
+            outputScheduler.EnqueueNoteOn(channel, note, velocity);
+            onNotePlayed?.Invoke(new TemperaNoteEvent(true, channel, note, velocity, Stopwatch.GetTimestamp()));
+        }
+
+        private void SendOff()
+        {
+            outputScheduler.EnqueueNoteOff(channel, note);
+            onNotePlayed?.Invoke(new TemperaNoteEvent(false, channel, note, 0, Stopwatch.GetTimestamp()));
         }
 
         // a newly selected output device gets the held note too

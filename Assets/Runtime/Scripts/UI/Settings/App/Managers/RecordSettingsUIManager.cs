@@ -7,7 +7,8 @@ using UnityEngine;
 namespace TemperaMental.UI.Settings.App
 {
     // Recording settings, all switches on the Record page: Mode, Trigger, Start from and Length in Recording,
-    // Count-in and Quantise in Timing. A pick steps the setting until it matches (each step is saved).
+    // Count-in, Touch starts and Quantise in Timing, Keep in take in Voice. A pick steps the setting until it matches
+    // (each step is saved). Count-in dims with the Touch trigger, Touch starts with Start and Now: neither applies.
     public class RecordSettingsUIManager : MonoBehaviour
     {
         string[] CountInLabels => ConfigRegistry.Midi.RecordCountInLabels;
@@ -19,6 +20,8 @@ namespace TemperaMental.UI.Settings.App
         RecordTrigger trigger;
         RecordStartState startState;
         int lengthIndex;
+        bool isKeepHold;
+        bool isTouchOnBeat;
 
         private void Start()
         {
@@ -33,12 +36,29 @@ namespace TemperaMental.UI.Settings.App
 
             UiRoot.BindSeg("CountInSeg", index => { for (int i = 0; i < CountInLabels.Length && countIn != index; i++) record.OnClickCountIn(); });
             UiRoot.BindSeg("QuantiseSeg", index => { for (int i = 0; i < QuantiseLabels.Length && quantise != index; i++) record.OnClickQuantise(); });
+            UiRoot.BindSeg("KeepHoldSeg", index => { if ((index == 1) != isKeepHold) record.OnClickKeepHold(); });
+            UiRoot.BindSeg("TouchStartSeg", index => { if ((index == 0) != isTouchOnBeat) record.OnClickTouchOnBeat(); });
         }
 
         public void ActionOnTriggerChanged(RecordTrigger value)
         {
             trigger = value;
             UiRoot.SetSeg("RecordTriggerSeg", (int)value);
+            UiRoot.SetEnabled("CountInField", value != RecordTrigger.Touch);
+            UiRoot.SetEnabled("TouchStartField", value == RecordTrigger.Touch || value == RecordTrigger.Either);
+        }
+
+        public void ActionOnKeepHoldChanged(bool isKept)
+        {
+            isKeepHold = isKept;
+            UiRoot.SetSeg("KeepHoldSeg", isKept ? 1 : 0);
+        }
+
+        // 0 On the beat, 1 At the press
+        public void ActionOnTouchOnBeatChanged(bool isOnBeat)
+        {
+            isTouchOnBeat = isOnBeat;
+            UiRoot.SetSeg("TouchStartSeg", isOnBeat ? 0 : 1);
         }
 
         public void ActionOnModeChanged(RecordMode value)

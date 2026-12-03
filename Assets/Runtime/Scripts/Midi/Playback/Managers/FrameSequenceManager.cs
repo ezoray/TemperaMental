@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Diagnostics;
 using TemperaMental.Core;
 using TemperaMental.Frames;
@@ -847,6 +848,19 @@ namespace TemperaMental.Midi.Playbacks
                 }
 
                 soundingNotes[word] = (soundingNotes[word] & heldNotes[word]) | started;
+            }
+        }
+
+        // any thread, for display: whether any note the sequencer turned on is still sounding
+        public bool HasSoundingNotes
+        {
+            get
+            {
+                for (int word = 0; word < soundingNotes.Length; word++)
+                {
+                    if (Volatile.Read(ref soundingNotes[word]) != 0) return true;
+                }
+                return false;
             }
         }
 

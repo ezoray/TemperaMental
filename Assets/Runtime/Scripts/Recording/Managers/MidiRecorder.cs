@@ -27,8 +27,11 @@ namespace TemperaMental.Recording
     // Overdub: the frames play as usual, and placements and removals played are added to the frame playing at the
     //   time (colour selects aren't: playback sends its own).
     // In both, a note that changes nothing (an echo of what the app sent, or a repeat) isn't recorded.
-    // Notes played on the Tempera (Send MIDI notes on) are recorded too, on their channels. Notes already held when a
-    // recording starts are recorded as starting there, and notes still on when it ends are ended there.
+    // Notes played on the Tempera (Send MIDI notes on) are recorded too, on their channels, and so are notes played
+    // through the app (Keys from) and, with Keep in take on, Hold's note, both on the app's MIDI channel. Notes already
+    // held when a recording starts are recorded as starting there, and notes still on when it ends are ended there.
+    // A note played (not Hold's) counts as a touch, like a placement. With Touch starts On the beat, a touch starts the
+    // recording on the beat nearest it, in time with the click; a later beat is waited for.
     //
     // With Source set to Transforms, the Record button toggles FrameManager's recording of transform results instead.
     [DefaultExecutionOrder(-10)] // before the sequencer's Update, so a recorded frame exists when playback moves to it
@@ -84,6 +87,9 @@ namespace TemperaMental.Recording
         // recording quantise in ticks (0 for off), and where each note's quantised Note On landed this session
         int quantiseTicks;
         readonly long[] noteOnTicks = new long[NoteSlots];
+
+        // the tick each note's last Note Off was recorded at: a Note On of the same note never goes before it
+        readonly long[] noteOffTicks = new long[NoteSlots];
         int emitterCount;
         long pendingTimeoutTicks;
 
@@ -99,9 +105,24 @@ namespace TemperaMental.Recording
         ulong[] armedStart;
         readonly List<InputEvent> armedEvents = new List<InputEvent>();
 
-        // notes held on the Tempera now (channel * 128 + note), and the velocity each was last played with
+        // notes held now (channel * 128 + note): played on the Tempera or through Keys from (always recorded), on the
+        // Tempera alone (for Status), and by Hold (recorded with Keep in take on); and the velocity each was last played with
         readonly bool[] heldInputNotes = new bool[NoteSlots];
+        readonly bool[] temperaNotes = new bool[NoteSlots];
+        readonly bool[] holdNotes = new bool[NoteSlots];
         readonly byte[] inputVelocities = new byte[NoteSlots];
+
+        enum NoteSource { Tempera, Keys, Hold }
+
+        bool isKeepHold = true;
+        bool isTouchOnBeat = true;
+
+        // a touch between beats waits for the next one to start the recording
+        bool isStartWaiting;
+        long waitingStart;
+
+        // and what was played from that touch until the beat belongs at the start (not before it); MaxValue for none
+        long touchTimestamp = long.MaxValue;
 
         // notes the recording has turned on and not yet off, ended when it ends
         readonly bool[] openNotes = new bool[NoteSlots];
@@ -153,6 +174,35 @@ namespace TemperaMental.Recording
         public void SetStartState(RecordStartState newStartState) => startState = newStartState;
 
         public void SetLength(int beats) => lengthBeats = Mathf.Max(0, beats);
+
+        // Record › Voice › Keep in take: Hold's note is recorded like a played one
+        public void SetKeepHold(bool isKept) => isKeepHold = isKept;
+
+        // Record › Timing › Touch starts: On the beat (true) or At the press
+        public void SetTouchOnBeat(bool isOnBeat) => isTouchOnBeat = isOnBeat;
+
+        // for the Record page's Status: the notes held on the Tempera now ("D4 F4"), "" for none
+        public string TemperaNoteNames => NoteNames(temperaNotes);
+
+        private static string NoteNames(bool[] notes)
+        {
+            var names = new List<string>();
+
+            for (int slot = 0; slot < NoteSlots; slot++)
+            {
+                if (!notes[slot]) continue;
+
+                if (names.Count == 4)
+                {
+                    names.Add("…");
+                    break;
+                }
+
+                names.Add(FrameEvent.NoteName(slot & 127));
+            }
+
+            return string.Join(" ", names);
+        }
 
         public RecordState State => state;
 
@@ -248,6 +298,8 @@ namespace TemperaMental.Recording
             }
 
             armedEvents.Clear();
+            isStartWaiting = false;
+            touchTimestamp = long.MaxValue;
 
             if (trigger == RecordTrigger.Now)
             {
@@ -276,6 +328,8 @@ namespace TemperaMental.Recording
         {
             sequencer.DisarmRecording();
             armedEvents.Clear();
+            isStartWaiting = false;
+            touchTimestamp = long.MaxValue;
 
             SetState(RecordState.Idle);
             LogMan.Log("Recording disarmed");
@@ -292,13 +346,12 @@ namespace TemperaMental.Recording
             if (state == RecordState.Armed)
             {
                 // a placement that changes what the Tempera shows is a touch; selecting a colour isn't
-                bool isTouch = (trigger == RecordTrigger.Touch || trigger == RecordTrigger.Either) && !sequencer.IsCountingIn &&
-                               controlEvent.Kind == TemperaControlKind.PlaceEmitter &&
+                bool isTouch = IsTouchArmed && controlEvent.Kind == TemperaControlKind.PlaceEmitter &&
                                IsChange(Replay(armedStart, armedEvents), input.Event);
 
                 armedEvents.Add(input);
 
-                if (isTouch) StartAt(controlEvent.Timestamp);
+                if (isTouch) Touch(controlEvent.Timestamp);
             }
             else if (state == RecordState.Recording)
             {
@@ -307,21 +360,42 @@ namespace TemperaMental.Recording
         }
 
         // notes played on the Tempera; always followed, so notes already held when a recording starts are known
-        public void ActionOnPlayedNote(TemperaNoteEvent noteEvent)
+        public void ActionOnPlayedNote(TemperaNoteEvent noteEvent) => TrackNote(noteEvent, NoteSource.Tempera);
+
+        // notes played through the app (Keys from), as they were sent to the Tempera
+        public void ActionOnKeysNote(TemperaNoteEvent noteEvent) => TrackNote(noteEvent, NoteSource.Keys);
+
+        // Hold's note going on and off
+        public void ActionOnHoldNote(TemperaNoteEvent noteEvent) => TrackNote(noteEvent, NoteSource.Hold);
+
+        private bool IsTouchArmed => (trigger == RecordTrigger.Touch || trigger == RecordTrigger.Either) && !sequencer.IsCountingIn;
+
+        private void TrackNote(TemperaNoteEvent noteEvent, NoteSource source)
         {
             int slot = (noteEvent.Channel & 15) * 128 + (noteEvent.Note & 127);
             bool isOn = noteEvent.IsOn && noteEvent.Velocity > 0;
 
-            heldInputNotes[slot] = isOn;
+            if (source == NoteSource.Hold)
+            {
+                holdNotes[slot] = isOn;
+            }
+            else
+            {
+                heldInputNotes[slot] = isOn;
+                if (source == NoteSource.Tempera) temperaNotes[slot] = isOn;
+            }
+
             if (isOn) inputVelocities[slot] = (byte)noteEvent.Velocity;
 
             // the sequencer doesn't double a note that's being played live
             var live = new ulong[NoteSlots / 64];
             for (int i = 0; i < NoteSlots; i++)
             {
-                if (heldInputNotes[i]) live[i >> 6] |= 1UL << (i & 63);
+                if (heldInputNotes[i] || holdNotes[i]) live[i >> 6] |= 1UL << (i & 63);
             }
             sequencer.SetLiveNotes(live);
+
+            if (source == NoteSource.Hold && !isKeepHold) return;
 
             FrameEvent frameEvent = isOn
                 ? FrameEvent.NoteOn(0, noteEvent.Channel, noteEvent.Note, noteEvent.Velocity)
@@ -329,8 +403,48 @@ namespace TemperaMental.Recording
 
             var input = new InputEvent(noteEvent.Timestamp, frameEvent);
 
-            if (state == RecordState.Armed) armedEvents.Add(input);
-            else if (state == RecordState.Recording) AddPending(input);
+            if (state == RecordState.Armed)
+            {
+                armedEvents.Add(input);
+
+                // a note played counts as a touch; Hold going on doesn't
+                if (isOn && source != NoteSource.Hold && IsTouchArmed) Touch(noteEvent.Timestamp);
+            }
+            else if (state == RecordState.Recording)
+            {
+                AddPending(input);
+            }
+        }
+
+        // a touch while armed: the recording starts at it, or on the beat nearest it (Touch starts On the beat). That
+        // beat may be the one before, or the next one, which is waited for (Update). Sending clock, the recording can't
+        // start in the past without the gear following it falling behind, so it starts on the next beat unless the
+        // touch is within a pulse of the one before
+        private void Touch(long timestamp)
+        {
+            if (isStartWaiting) return;
+
+            long start = timestamp;
+
+            if (isTouchOnBeat && clockEngine.TryGetBeatTimes(timestamp, out long before, out long after))
+            {
+                bool isBeforeNearer = timestamp - before <= after - timestamp;
+
+                if (clockEngine.Mode == ClockMode.Send)
+                    isBeforeNearer = timestamp - before <= (after - before) / 24;
+
+                start = isBeforeNearer ? before : after;
+            }
+
+            if (start > Stopwatch.GetTimestamp())
+            {
+                waitingStart = start;
+                touchTimestamp = timestamp;
+                isStartWaiting = true;
+                return;
+            }
+
+            StartAt(start);
         }
 
         private void AddPending(InputEvent input)
@@ -351,6 +465,13 @@ namespace TemperaMental.Recording
 
         private void Update()
         {
+            // a touch between beats, waiting for the next one
+            if (state == RecordState.Armed && isStartWaiting && Stopwatch.GetTimestamp() >= waitingStart)
+            {
+                isStartWaiting = false;
+                StartAt(waitingStart);
+            }
+
             RecordingSession published = sequencer.RecordingSession;
 
             // armed for the transport's start, and it has started
@@ -380,7 +501,8 @@ namespace TemperaMental.Recording
         {
             session = started;
             lastSessionId = started.Id;
-            for (int i = 0; i < noteOnTicks.Length; i++) noteOnTicks[i] = -1;
+            isStartWaiting = false;
+            for (int i = 0; i < noteOnTicks.Length; i++) noteOnTicks[i] = noteOffTicks[i] = -1;
             lastSelected = -1;
             recordedCount = 0;
             recorded.Clear();
@@ -390,17 +512,25 @@ namespace TemperaMental.Recording
             // anything after it are recorded
             var before = new List<InputEvent>();
 
+            // a touch that waited for the next beat: it and what followed are recorded at the start
             foreach (InputEvent armedEvent in armedEvents)
             {
-                if (armedEvent.Timestamp < started.StartTimestamp) before.Add(armedEvent);
+                if (armedEvent.Timestamp < started.StartTimestamp && armedEvent.Timestamp < touchTimestamp) before.Add(armedEvent);
                 else pending.Add(armedEvent);
             }
+
+            touchTimestamp = long.MaxValue;
 
             initialGroups = Replay(armedStart ?? new ulong[emitterCount], before);
             armedEvents.Clear();
 
             // notes held at the trigger start there: those held now, less the effect of what was played after it
             var heldAtStart = (bool[])heldInputNotes.Clone();
+
+            if (isKeepHold)
+            {
+                for (int slot = 0; slot < NoteSlots; slot++) heldAtStart[slot] |= holdNotes[slot];
+            }
 
             for (int i = pending.Count - 1; i >= 0; i--)
             {
@@ -535,23 +665,35 @@ namespace TemperaMental.Recording
         }
 
         // moves placements, removals, selects and Note Ons to the nearest step (monotonic, so their order is kept). A
-        // Note Off keeps its time, but never comes before its own quantised Note On
+        // Note Off keeps its time, but never comes before its own Note On (quantised, or moved to the start), and the
+        // next Note On of that note never comes before the Off (a key played again at once: On, Off, On)
         private long Quantise(FrameEvent frameEvent, long tick, long start)
         {
-            if (quantiseTicks <= 0) return tick;
+            int slot = frameEvent.IsNote ? NoteSlot(frameEvent) : -1;
 
             if (frameEvent.Type == FrameEventType.NoteOff)
             {
-                long on = noteOnTicks[NoteSlot(frameEvent)];
-                return on >= 0 && tick <= on ? on + 1 : tick;
+                long on = noteOnTicks[slot];
+                long off = on >= 0 && tick <= on ? on + 1 : tick;
+                noteOffTicks[slot] = off;
+                return off;
             }
 
-            long snapped = (tick + quantiseTicks / 2) / quantiseTicks * quantiseTicks;
+            long snapped = tick;
 
-            if (snapped < start) snapped = start;
-            if (snapped >= session.EndTick) snapped = tick;
+            if (quantiseTicks > 0)
+            {
+                snapped = (tick + quantiseTicks / 2) / quantiseTicks * quantiseTicks;
 
-            if (frameEvent.Type == FrameEventType.NoteOn) noteOnTicks[NoteSlot(frameEvent)] = snapped;
+                if (snapped < start) snapped = start;
+                if (snapped >= session.EndTick) snapped = tick;
+            }
+
+            if (frameEvent.Type == FrameEventType.NoteOn)
+            {
+                if (snapped < noteOffTicks[slot]) snapped = noteOffTicks[slot];
+                noteOnTicks[slot] = snapped;
+            }
 
             return snapped;
         }
