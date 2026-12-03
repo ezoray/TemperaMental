@@ -72,6 +72,14 @@ namespace TemperaMental.UI.Pages
                 UiRoot.SetClass("Page" + Names[i], "page--shown", isShown);
                 UiRoot.SetClass("Row" + Names[i], "row--shown", isShown);
             }
+
+            // the row under the readouts holds actions: only Compose (files) and Sound have any. Play, Transform and
+            // Record keep their settings in their sections, so the page takes the row's room
+            UiRoot.SetClass("RowPanel", "row-panel--hidden", page != AppPage.Compose && page != AppPage.Sound && page != AppPage.Setup);
+
+            // one lead action a page: Play, except on Record, where Record leads
+            UiRoot.SetClass("PlayPause", "btn--lead", page != AppPage.Record);
+            UiRoot.SetClass("RecordTransport", "btn--lead", page == AppPage.Record);
         }
     }
 }

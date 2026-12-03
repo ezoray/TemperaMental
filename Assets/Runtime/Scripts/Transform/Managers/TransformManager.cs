@@ -146,6 +146,27 @@ namespace TemperaMental.Transforms
             beatResults.Enqueue(output);
         }
 
+        // beats until the next latched transform runs (1 = the next beat), or -1 if none will: nothing latched with a
+        // rate and a direction, or the sequencer is playing (latched transforms run only while stopped)
+        public int BeatsToNextTransform()
+        {
+            PlaybackState state = sequenceManager.State;
+            if (state != PlaybackState.Stopped && state != PlaybackState.Reset) return -1;
+
+            int soonest = -1;
+
+            lock (transformLock)
+            {
+                foreach (var transformService in transformServices)
+                {
+                    int beats = transformService.BeatsToNextFire;
+                    if (beats > 0 && (soonest < 0 || beats < soonest)) soonest = beats;
+                }
+            }
+
+            return soonest;
+        }
+
         public void HandleDirectionChange(FrameSnapshot frame, int directionValue)
         {
             lock (transformLock)

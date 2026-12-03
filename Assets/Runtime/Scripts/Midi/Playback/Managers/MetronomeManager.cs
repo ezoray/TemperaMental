@@ -82,6 +82,11 @@ namespace TemperaMental.Midi.Playbacks
 
         public bool IsClickOn => isClickOn;
 
+        // the beat of the current playback the click last sounded for (0 = where play started), or -1 while not playing
+        public long PlayingBeat => sequencer.State == PlaybackState.Playing ? playingBeat : -1;
+
+        long playingBeat = -1;
+
         // clock thread: only the beats of the current playback (or count-in)
         private void HandleBeat(ClockBeat beat)
         {
@@ -113,6 +118,7 @@ namespace TemperaMental.Midi.Playbacks
                 if (scheduledSerial > handledSerial) StopScheduled();
                 handledSerial = beatSerial;
                 scheduledSerial = handledSerial;
+                playingBeat = -1;
                 return;
             }
 
@@ -123,6 +129,7 @@ namespace TemperaMental.Midi.Playbacks
             long number = beatNumber;
             long interval = beatInterval;
             handledSerial = serial;
+            playingBeat = sequencer.IsCountingIn ? -1 : number;
 
             bool isAccent = number % BeatsPerBar == 0;
             onBeat?.Invoke(isAccent);

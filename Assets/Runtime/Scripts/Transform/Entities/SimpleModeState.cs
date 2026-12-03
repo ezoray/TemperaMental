@@ -42,6 +42,9 @@ namespace TemperaMental.Transforms
 
         public bool ShouldFire(int tickCounter) => emitter.Rate > 0 && tickCounter % emitter.Rate == 0;
 
+        public int BeatsToNextFire(int tickCounter) =>
+            emitter.Rate > 0 && emitter.CurrentDirections != TransformDirections.None ? emitter.Rate - tickCounter % emitter.Rate : -1;
+
         public void Reset()
         {
             emitter.CurrentDirections = TransformDirections.None;

@@ -19,25 +19,32 @@ namespace TemperaMental.UI.Display.MainView
         [Tooltip("For the current frame's event and note counts")]
         [SerializeField] FrameManager frameManager;
 
-        enum Readout { Bpm, Frame, Emitters, Canvas, Loop, Clock, Type, Rate, Latch, Beat, Events, Notes, In, Out, Channel, Control, Set, Last }
+        // live figures only: a setting the page shows in its sections never appears here too. Beat is the recorded beat
+        // (Record), PlayBeat the playing one (Play); NextIn counts beats to the next latched transform
+        enum Readout { Frame, Emitters, Beat, PlayBeat, Events, Notes, NextIn, Set, Last, Canvas }
 
         static readonly string[] ReadoutNames =
-            { "BPM", "Frame", "Emitters", "Canvas", "Loop", "Clock", "Type", "Rate", "Latch", "Beat", "Events", "Notes", "In", "Out", "Channel", "Control", "Set", "Last" };
+            { "Frame", "Emitters", "Beat", "Beat", "Events", "Notes", "Next in", "Set", "Last", "Canvas" };
 
-        // what each page shows, in AppPage order. A readout shown on several pages keeps its column (BPM first, Frame
-        // second, Emitters third), so it's always in the same place
+        // what each page shows, in AppPage order. Frame is first on every page
         static readonly Readout[][] PageReadouts =
         {
-            new[] { Readout.Bpm, Readout.Frame, Readout.Emitters, Readout.Canvas },     // Compose
-            new[] { Readout.Bpm, Readout.Frame, Readout.Loop, Readout.Clock },          // Play
-            new[] { Readout.Type, Readout.Rate, Readout.Emitters, Readout.Latch },      // Transform
-            new[] { Readout.Beat, Readout.Frame, Readout.Events, Readout.Notes },       // Record
-            new[] { Readout.Set, Readout.Frame, Readout.Last, Readout.Canvas },         // Sound
-            new[] { Readout.In, Readout.Out, Readout.Channel, Readout.Control }         // Setup
+            new[] { Readout.Frame, Readout.Emitters, Readout.Events, Readout.Notes },   // Compose
+            new[] { Readout.Frame, Readout.PlayBeat, Readout.Emitters, Readout.Notes }, // Play
+            new[] { Readout.Frame, Readout.Emitters, Readout.NextIn, Readout.Events },  // Transform
+            new[] { Readout.Frame, Readout.Beat, Readout.Events, Readout.Notes },       // Record
+            new[] { Readout.Frame, Readout.Set, Readout.Last, Readout.Canvas },         // Sound
+            new[] { Readout.Frame, Readout.Emitters, Readout.Events, Readout.Notes }    // Setup
         };
 
+        TemperaMental.Transforms.TransformManager transformManager;
+        TemperaMental.Midi.Playbacks.MetronomeManager metronome;
+        AppPage shownPage;
+
         readonly string[] readoutTexts = new string[ReadoutNames.Length];
-        Readout[] shownReadouts = PageReadouts[0];
+        // never serialized: a script reload restores private fields, and restoring this one wrote the old readout set
+        // into the shared table it points at
+        [System.NonSerialized] Readout[] shownReadouts = PageReadouts[0];
         string noneText = "-";
 
         int canvas = -1;
@@ -57,35 +64,47 @@ namespace TemperaMental.UI.Display.MainView
         private Coroutine tempMessageCoroutine;
         private string lastLogMessage;
 
-        Dictionary<float, string> transformRates;
-
-
         private void Awake()
         {
             tempMessageDuration = ConfigRegistry.UI.TempMessageDuration;
             tempMessageFadeDuration = ConfigRegistry.UI.TempMessageFadeDuration;
             noneText = ConfigRegistry.UI.NoCanvasText;
 
-            transformRates = new Dictionary<float, string>();
-
-            foreach (var timePair in ConfigRegistry.Transform.RatePairs)
-            {
-                transformRates.Add(timePair.Value, timePair.Label);
-            }
-
             // until their first change arrives. Other objects may already have sent theirs from their own Awake, so
             // only empty ones are filled
             SetDefault(Readout.Canvas, noneText);
-            SetDefault(Readout.Loop, "Off");
-            SetDefault(Readout.Latch, "Off");
             SetDefault(Readout.Beat, noneText);
+            SetDefault(Readout.PlayBeat, noneText);
+            SetDefault(Readout.NextIn, noneText);
             SetDefault(Readout.Events, "0");
             SetDefault(Readout.Notes, "0");
-            SetDefault(Readout.In, noneText);
-            SetDefault(Readout.Out, noneText);
             SetDefault(Readout.Set, "0");
             SetDefault(Readout.Last, noneText);
         }
+
+        private void Start()
+        {
+            transformManager = UiRoot.Find<TemperaMental.Transforms.TransformManager>();
+            metronome = UiRoot.Find<TemperaMental.Midi.Playbacks.MetronomeManager>();
+        }
+
+        // the playing beat and the beats to the next transform change with the clock, so they're read while shown
+        private void Update()
+        {
+            if (IsShown(Readout.NextIn) && transformManager != null)
+            {
+                int beats = transformManager.BeatsToNextTransform();
+                SetReadout(Readout.NextIn, beats > 0 ? (beats == 1 ? "1 beat" : $"{beats} beats") : noneText);
+            }
+
+            if (IsShown(Readout.PlayBeat) && metronome != null)
+            {
+                long beat = metronome.PlayingBeat;
+                SetReadout(Readout.PlayBeat, beat >= 0 ? $"{beat / 4 + 1}.{beat % 4 + 1}" : noneText);
+            }
+        }
+
+        private bool IsShown(Readout readout) => System.Array.IndexOf(shownReadouts, readout) >= 0;
 
         private void SetDefault(Readout readout, string text)
         {
@@ -98,6 +117,8 @@ namespace TemperaMental.UI.Display.MainView
         {
             int index = Mathf.Clamp((int)page, 0, PageReadouts.Length - 1);
             shownReadouts = PageReadouts[index];
+            shownPage = page;
+            RefreshClockStatus();
 
             for (int slot = 0; slot < shownReadouts.Length && slot < Slots; slot++)
             {
@@ -109,19 +130,14 @@ namespace TemperaMental.UI.Display.MainView
         // the selected transform: its type, rate and latch
         public void ActionOnTransformChanged(TransformType type, TransformDetail transformDetail)
         {
-            SetReadout(Readout.Type, type.ToString());
-            SetRateTextLabel(transformDetail.Rate);
-            SetReadout(Readout.Latch, transformDetail.IsLatched ? "On" : "Off");
         }
 
         public void ActionOnLatchStateChanged(bool isLatched)
         {
-            SetReadout(Readout.Latch, isLatched ? "On" : "Off");
         }
 
         public void ActionOnTransformsReset(TransformActiveEmitters activeEmitters)
         {
-            SetReadout(Readout.Latch, "Off");
         }
 
         bool isLooped;
@@ -142,8 +158,6 @@ namespace TemperaMental.UI.Display.MainView
 
         private void RefreshLoop()
         {
-            string state = isLooped ? "On" : "Off";
-            SetReadout(Readout.Loop, loopRange.x > 0 ? $"{state} {loopRange.x}-{loopRange.y}" : state);
         }
 
         // the Sound page: the last change and how many are set
@@ -169,32 +183,26 @@ namespace TemperaMental.UI.Display.MainView
         // 1–16, as shown on the Setup page
         public void ActionOnMidiChannelChanged(int channel)
         {
-            SetReadout(Readout.Channel, channel.ToString());
         }
 
         public void ActionOnControlChannelChanged(int channel)
         {
-            SetReadout(Readout.Control, channel.ToString());
         }
 
         public void ActionOnOutputDeviceSelected(OutputDevice device)
         {
-            SetReadout(Readout.Out, device != null ? device.Name : noneText);
         }
 
         public void ActionOnOutputDeviceRemoved()
         {
-            SetReadout(Readout.Out, noneText);
         }
 
         public void ActionOnInputDeviceSelected(InputDevice device)
         {
-            SetReadout(Readout.In, device != null ? device.Name : noneText);
         }
 
         public void ActionOnInputDeviceClosed()
         {
-            SetReadout(Readout.In, noneText);
         }
 
         // counted from 1 while recording from the Tempera, 0 otherwise
@@ -243,7 +251,6 @@ namespace TemperaMental.UI.Display.MainView
 
         public void ActionOnTransformRateChanged(int rate)
         {
-            SetRateTextLabel(rate);
         }
 
         public void ActionOnRemoveEmitter(EmitterDetail emitterDetail)
@@ -311,7 +318,6 @@ namespace TemperaMental.UI.Display.MainView
 
         public void ActionOnBpmChanged(int bpm)
         {
-            SetReadout(Readout.Bpm, bpm.ToString());
         }
 
         // --- status line ---
@@ -320,8 +326,6 @@ namespace TemperaMental.UI.Display.MainView
         {
             clockMode = mode;
             RefreshClockStatus();
-
-            SetReadout(Readout.Clock, mode.ToString());
         }
 
         // where the clock goes: "" is the Out device, ClockToNoneValue is nowhere
@@ -389,7 +393,8 @@ namespace TemperaMental.UI.Display.MainView
         {
             UiRoot.SetText("ClockStatus", clockMode switch
             {
-                ClockMode.Send => isClockToNone ? "Clock to: none" : "Sending clock",
+                // Play's Clock section says it under Clock to, so the status line doesn't say it twice there
+                ClockMode.Send => isClockToNone ? (shownPage == AppPage.Play ? "Sending clock" : "Clock to: none") : "Sending clock",
                 ClockMode.Receive => isExternalClockPresent ? "External clock" : "No clock",
                 _ => "Internal clock"
             });
@@ -411,13 +416,6 @@ namespace TemperaMental.UI.Display.MainView
             });
         }
 
-        private void SetRateTextLabel(int rate)
-        {
-            if (transformRates.TryGetValue(rate, out var rateLabel))
-            {
-                SetReadout(Readout.Rate, rateLabel);
-            }
-        }
 
         private void SetMessageAlpha(float alpha)
         {

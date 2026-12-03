@@ -9,8 +9,8 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Transforms
 {
-    // The Transform page: the type, the colours taking part, the rate, the direction pad, Random count and Reset, and
-    // Latch / Wrap in the page's row. A hint says what the selected transform will do.
+    // The Transform page: the type, the colours taking part, the rate, Latch and Wrap, the direction pad, Random count
+    // and Reset. A hint says what the selected transform will do.
     public class TransformUIManager : MonoBehaviour
     {
         static readonly string[] EmitterNames = { "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen" };
@@ -70,14 +70,20 @@ namespace TemperaMental.UI.Transforms
                 UiRoot.Bind(DirectionNames[i], () => transforms.OnClickDirection(direction), DirectionKeys[i], true);
             }
 
-            UiRoot.Bind("Latch", () => transforms.OnClickToggleLatching(), "Transform/Latch", tip: "Latch: repeat at the rate");
-            UiRoot.Bind("Wrap", () => transforms.OnClickToggleWrapping(), "Transform/Wrap", tip: "Wrap around the edges (Shift)");
+            UiRoot.BindSeg("LatchSeg", index => { if ((index == 1) != isLatched) transforms.OnClickToggleLatching(); });
+            UiRoot.BindKey("Transform/Latch", () => transforms.OnClickToggleLatching(), "LatchSeg");
+            UiRoot.BindSeg("WrapSeg", index => { if ((index == 1) != isWrapping) transforms.OnClickToggleWrapping(); });
+            UiRoot.BindKey("Transform/Wrap", () => transforms.OnClickToggleWrapping(), "WrapSeg");
             UiRoot.Bind("TransformReset", () => transforms.OnReset(), "Transform/Reset", tip: "Reset every transform");
 
             UiRoot.BindSeg("RateSeg", index =>
             {
                 if (index < 0 || index >= transformRates.Length) return;
                 onTransformRateChanged?.Invoke(transformRates[index]);
+
+                // nothing raises the new rate back to this page, so show it (and the hint's "every N beats") here
+                ShowRate((int)transformRates[index]);
+                ShowHint();
             });
 
             UiRoot.ForEach("RandomCount", element =>
@@ -207,10 +213,8 @@ namespace TemperaMental.UI.Transforms
 
         private void ShowRow()
         {
-            UiRoot.SetText("LatchValue", isLatched ? "On" : "Off");
-            UiRoot.SetClass("Latch", "row-btn--on", isLatched);
-            UiRoot.SetText("WrapValue", isWrapping ? "On" : "Off");
-            UiRoot.SetClass("Wrap", "row-btn--on", isWrapping);
+            UiRoot.SetSeg("LatchSeg", isLatched ? 1 : 0);
+            UiRoot.SetSeg("WrapSeg", isWrapping ? 1 : 0);
         }
 
         private void ShowRate(int newRate)

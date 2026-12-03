@@ -6,20 +6,20 @@ using UnityEngine;
 
 namespace TemperaMental.UI.Settings.App
 {
-    // The clock: Clock, To, From and Start/Stop in the Play row, and the same on the Play page.
+    // The clock, in the Play page's Clock section: Mode, Clock to (with a warning while it's None in Send), Clock from
+    // and Start/Stop.
     public class ClockSettingsUIManager : MonoBehaviour
     {
         ClockMode mode;
         bool isStartStopSent;
+        bool isClockToNone;
 
         private void Start()
         {
             var clock = UiRoot.Find<ClockSettingsEventController>();
 
-            UiRoot.Bind("ClockMode", () => clock.OnClickNextClockMode(), tip: "Internal, Send or Receive");
             UiRoot.Bind("ClockTo", () => clock.OnClickClockTo(1), tip: "Where the clock goes");
             UiRoot.Bind("ClockFrom", () => clock.OnClickClockFrom(1), tip: "Where the clock comes from (Receive)");
-            UiRoot.Bind("StartStop", () => clock.OnClickToggleSendStartStop(), tip: "Send Start, Stop and Continue with the clock");
 
             UiRoot.BindSeg("ClockModeSeg", index => { for (int i = 0; i < 3 && (int)mode != index; i++) clock.OnClickNextClockMode(); });
             UiRoot.BindSeg("StartStopSeg", index => { if ((index == 1) != isStartStopSent) clock.OnClickToggleSendStartStop(); });
@@ -28,17 +28,14 @@ namespace TemperaMental.UI.Settings.App
         public void ActionOnClockModeChanged(ClockMode newMode)
         {
             mode = newMode;
-            UiRoot.SetText("ClockModeValue", newMode.ToString());
-            UiRoot.SetClass("ClockMode", "row-btn--on", newMode != ClockMode.Internal);
             UiRoot.SetSeg("ClockModeSeg", (int)newMode);
             UiRoot.SetEnabled("ClockFromField", newMode == ClockMode.Receive);
+            ShowWarning();
         }
 
         public void ActionOnSendStartStopChanged(bool isSent)
         {
             isStartStopSent = isSent;
-            UiRoot.SetText("StartStopValue", isSent ? "On" : "Off");
-            UiRoot.SetClass("StartStop", "row-btn--on", isSent);
             UiRoot.SetSeg("StartStopSeg", isSent ? 1 : 0);
         }
 
@@ -49,9 +46,15 @@ namespace TemperaMental.UI.Settings.App
 
         public void ActionOnClockToChanged(string choice)
         {
+            isClockToNone = choice == ConfigRegistry.Midi.ClockToNoneValue;
+            ShowWarning();
+
             UiRoot.SetText("ClockToValue", string.IsNullOrEmpty(choice) ? ConfigRegistry.UI.SameAsOutText
                 : choice == ConfigRegistry.Midi.ClockToNoneValue ? ConfigRegistry.UI.NoneText
                 : choice);
         }
+
+        // only Send sends a clock, so None only matters there
+        private void ShowWarning() => UiRoot.SetClass("ClockToWarning", "warning--shown", mode == ClockMode.Send && isClockToNone);
     }
 }

@@ -36,6 +36,9 @@
     --rec: #E5484D;
     --rec-hover: #E96266;
     --rec-dark: #3A1D1F;
+    --chosen: #8994A6;          /* a switch's chosen option (amber is for On only) */
+    --lead: #7C9BC6;            /* the page's lead action */
+    --lead-hover: #8DAAD2;
     --radius: 6px;
     color: var(--text);
     font-size: 13px;
@@ -258,7 +261,7 @@
     -unity-slice-bottom: 0;
     -unity-background-scale-mode: stretch-to-fill;
 }
-.btn--on, .row-btn--on, .seg-opt--on, .key--waiting { -unity-background-image-tint-color: var(--on); }
+.btn--on, .row-btn--on, .seg-opt--yes.seg-opt--on, .key--waiting { -unity-background-image-tint-color: var(--on); }
 .btn--on:hover, .row-btn--on:hover, .key--waiting:hover { -unity-background-image-tint-color: var(--on-hover); }
 .btn--rec, .row-btn--rec, .arm--on { -unity-background-image-tint-color: var(--rec); }
 .btn--rec:hover, .row-btn--rec:hover, .arm--on:hover { -unity-background-image-tint-color: var(--rec-hover); }
@@ -272,12 +275,45 @@
 .btn--rec, .arm--on { background-color: var(--rec); color: #FFFFFF; }
 .btn--danger { color: #FF8A8D; }
 
+/* the page's lead action (the transport's Play, or Record on the Record page): the same face tinted a brighter blue,
+   larger bold text, white. Lit (playing) or recording, its state colour wins */
+.btn--lead {
+    background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
+    -unity-slice-left: 0;
+    -unity-slice-top: 0;
+    -unity-slice-right: 0;
+    -unity-slice-bottom: 0;
+    -unity-background-image-tint-color: var(--lead);
+    background-color: var(--lead);
+    border-top-color: #B8CCE6;
+    border-left-color: #8FA6C6;
+    color: #FFFFFF;
+    font-size: 16px;
+    -unity-font-style: bold;
+}
+.btn--lead:hover { -unity-background-image-tint-color: var(--lead-hover); }
+.btn--lead.btn--on { -unity-font-style: bold; -unity-background-image-tint-color: var(--on); background-color: var(--on); color: var(--on-text); border-top-color: #FFD48C; border-left-color: #E8AE55; }
+.btn--lead.btn--rec { -unity-background-image-tint-color: var(--rec); background-color: var(--rec); border-top-color: #F59A9C; border-left-color: #E96266; }
+
+/* quiet: a rare or drastic action (Delete all frames, Reset all), flat with a thin outline so it doesn't compete */
+.btn--quiet, .btn--quiet:hover, .btn--quiet:active {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    height: 30px;
+    border-width: 1px;
+    border-color: #4A4F57;
+    color: #C9CCD1;
+}
+.btn--quiet:hover { background-color: rgba(255, 255, 255, 0.04); border-color: #5C626B; }
+.btn--quiet.btn--danger { color: #E8705F; }
+
 /* a disabled button stays raised (the default theme would fade it to half); only its text dims */
 .btn:disabled, .row-btn:disabled { opacity: 1; color: var(--disabled); }
 .row-btn:disabled > .row-cap, .row-btn:disabled > .row-value { color: var(--disabled); }
 
 /* ---------- the row under the screen: a caption and a value on each button ---------- */
 .row-panel { height: 52px; padding: 9px 10px; flex-direction: row; flex-shrink: 0; }
+.row-panel--hidden { display: none; }
 .row { flex-grow: 1; flex-direction: row; display: none; }
 .row--shown { display: flex; }
 .row-btn {
@@ -324,13 +360,23 @@
     font-size: 13px;
 }
 .seg-opt:hover { background-color: var(--btn-hover); }
-.seg-opt--on, .seg-opt--on:hover { background-color: var(--on); }
+/* the chosen option: a light grey-blue face, white text. Only an On option (.seg-opt--yes, in an Off / On switch)
+   turns amber when chosen, so amber always means on */
+.seg-opt--on, .seg-opt--on:hover { background-color: var(--chosen); -unity-background-image-tint-color: var(--chosen); }
 .seg-opt--on {
-    color: var(--on-text);
+    color: #FFFFFF;
     border-top-width: 1px;
     border-left-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 2px;
+    border-top-color: #B4BCC8;
+    border-left-color: #6E788A;
+    border-right-color: #6E788A;
+    border-bottom-color: #3E4654;
+}
+.seg-opt--yes.seg-opt--on, .seg-opt--yes.seg-opt--on:hover { background-color: var(--on); -unity-background-image-tint-color: var(--on); }
+.seg-opt--yes.seg-opt--on {
+    color: var(--on-text);
     border-top-color: #FFD48C;
     border-left-color: #C9861F;
     border-right-color: #C9861F;
@@ -478,15 +524,15 @@
 .check-mark { width: 16px; -unity-font-style: bold; color: #4CC38A; padding: 0; }
 .check-mark--missing { color: var(--on); }
 .check-text { padding: 0; }
+.status-title { font-size: 20px; -unity-font-style: bold; padding: 0; margin: 0 0 8px 0; }
+.status-title--rec { color: #FF8A8D; }
+#RecordHint { margin-top: 6px; }
+
+/* Play: Clock to None in Send, said once under it */
+.warning { display: none; color: var(--on); font-size: 12px; padding: 0; margin: -4px 0 10px 104px; }
+.warning--shown { display: flex; }
 
 /* ---------- Record ---------- */
-/* the big Record button: a raised button (.btn), taller, lit red with the transport's while armed (flashing) or
-   recording */
-.record-big {
-    height: 64px;
-    font-size: 16px;
-    margin: 0 0 8px 0;
-}
 .take {
     flex-direction: row;
     align-items: center;
@@ -645,6 +691,7 @@
 .transport { height: 62px; padding: 10px 12px; flex-direction: row; flex-shrink: 0; }
 .transport > .btn { flex-grow: 1; flex-basis: 0; height: 40px; font-size: 14px; margin-right: 8px; }
 .transport > .btn.is-last { margin-right: 0; }
+.transport > .btn--lead { font-size: 16px; }
 
 /* ---------- tooltip ---------- */
 .tooltip {

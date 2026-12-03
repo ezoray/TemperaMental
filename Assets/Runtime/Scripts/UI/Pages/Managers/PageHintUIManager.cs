@@ -28,9 +28,8 @@ namespace TemperaMental.UI.Pages
                     return "Draw, then New or Duplicate for the next frame";
 
                 case AppPage.Play:
-                    if (clockSettings != null && clockSettings.ClockMode == ClockMode.Send && clockSettings.IsClockToNone)
-                        return "Clock To is None, so no clock is sent";
-                    return "Press Play. Hold keeps a note on to hear it";
+                    // Clock to None is said once, under Clock to in the Clock section
+                    return "Space plays from the current frame";
 
                 case AppPage.Transform:
                     if (IsFrameEmpty()) return "Draw some emitters first, then transform them";

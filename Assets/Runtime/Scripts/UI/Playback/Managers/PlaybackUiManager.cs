@@ -161,7 +161,7 @@ namespace TemperaMental.UI.Playbacks
         public void ActionOnPlaybackStateChanged(PlaybackState playbackState)
         {
             bool isPlaying = playbackState == PlaybackState.Playing;
-            UiRoot.SetText("PlayPause", isPlaying ? "Pause" : "Play");
+            UiRoot.SetText("PlayPause", isPlaying ? "Pause" : "► Play");
             UiRoot.SetClass("PlayPause", "btn--on", isPlaying || playbackState == PlaybackState.Paused);
 
             PlaybackUIStates flags = playbackState switch

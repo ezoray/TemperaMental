@@ -156,6 +156,12 @@ namespace TemperaMental.Recording
 
         public RecordState State => state;
 
+        // for the Record page's Status: the trigger it's armed with, and the beat being recorded (counted from 1) of
+        // how many (0 = until stopped)
+        public RecordTrigger Trigger => trigger;
+        public int RecordingBeat => shownBeat;
+        public int RecordingLength => session != null ? session.LengthBeats : lengthBeats;
+
         // --- Record buttons ---
 
         // the Record page's Record: arm, start or stop recording from the Tempera

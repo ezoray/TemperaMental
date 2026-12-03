@@ -14,6 +14,8 @@ namespace TemperaMental.Transforms
         void SetRate(int rate);
         bool ShouldFire(int tickCounter);
         bool ShouldEmitterFire(int emitterId, int tickCounter);
+        // beats until the next one with a direction set fires (1 = the next beat), or -1 if none will
+        int BeatsToNextFire(int tickCounter);
         void Reset();
     }
 }

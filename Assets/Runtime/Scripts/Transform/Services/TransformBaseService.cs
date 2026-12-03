@@ -310,6 +310,9 @@ namespace TemperaMental.Transforms
         }
 
         public bool IsLatched => isLatched;
+
+        // beats until this latched transform next runs, or -1 if it won't (not latched, rate Off, no direction)
+        public int BeatsToNextFire => isLatched ? currentModeState.BeatsToNextFire(tickCounter) : -1;
         public TransformMode TransformMode => transformMode;
 
         protected TransformActiveEmitters ActiveEmitters => currentModeState.GetActiveEmitters();

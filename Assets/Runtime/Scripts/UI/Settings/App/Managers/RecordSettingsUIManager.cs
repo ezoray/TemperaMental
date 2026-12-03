@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace TemperaMental.UI.Settings.App
 {
-    // Recording settings: Mode, Length, Trigger and Start in the Record row; Count-in and Quantise on the page.
-    // Each button steps through its choices, as before.
+    // Recording settings, all switches on the Record page: Mode, Trigger, Start from and Length in Recording,
+    // Count-in and Quantise in Timing. A pick steps the setting until it matches (each step is saved).
     public class RecordSettingsUIManager : MonoBehaviour
     {
         string[] CountInLabels => ConfigRegistry.Midi.RecordCountInLabels;
@@ -15,25 +15,43 @@ namespace TemperaMental.UI.Settings.App
 
         int countIn;
         int quantise;
+        RecordMode mode;
+        RecordTrigger trigger;
+        RecordStartState startState;
+        int lengthIndex;
 
         private void Start()
         {
             var record = UiRoot.Find<RecordSettingsEventController>();
 
-            UiRoot.Bind("RecordMode", () => record.OnClickMode(), tip: "Replace the frames, or add to them (Overdub)");
-            UiRoot.Bind("RecordLength", () => record.OnClickLength(), tip: "How many beats to record (Off: until you stop)");
-            UiRoot.Bind("RecordTrigger", () => record.OnClickTrigger(), tip: "What starts the recording");
-            UiRoot.Bind("RecordStart", () => record.OnClickStartState(), tip: "What the Tempera shows when you arm");
+            int lengths = ConfigRegistry.Midi.RecordLengths.Length;
+
+            UiRoot.BindSeg("RecordModeSeg", index => { for (int i = 0; i < 2 && (int)mode != index; i++) record.OnClickMode(); });
+            UiRoot.BindSeg("RecordTriggerSeg", index => { for (int i = 0; i < 4 && (int)trigger != index; i++) record.OnClickTrigger(); });
+            UiRoot.BindSeg("RecordStartSeg", index => { for (int i = 0; i < 3 && (int)startState != index; i++) record.OnClickStartState(); });
+            UiRoot.BindSeg("RecordLengthSeg", index => { for (int i = 0; i < lengths && lengthIndex != index; i++) record.OnClickLength(); });
 
             UiRoot.BindSeg("CountInSeg", index => { for (int i = 0; i < CountInLabels.Length && countIn != index; i++) record.OnClickCountIn(); });
             UiRoot.BindSeg("QuantiseSeg", index => { for (int i = 0; i < QuantiseLabels.Length && quantise != index; i++) record.OnClickQuantise(); });
         }
 
-        public void ActionOnTriggerChanged(RecordTrigger value) => UiRoot.SetText("RecordTriggerValue", value.ToString());
+        public void ActionOnTriggerChanged(RecordTrigger value)
+        {
+            trigger = value;
+            UiRoot.SetSeg("RecordTriggerSeg", (int)value);
+        }
 
-        public void ActionOnModeChanged(RecordMode value) => UiRoot.SetText("RecordModeValue", value.ToString());
+        public void ActionOnModeChanged(RecordMode value)
+        {
+            mode = value;
+            UiRoot.SetSeg("RecordModeSeg", (int)value);
+        }
 
-        public void ActionOnStartStateChanged(RecordStartState value) => UiRoot.SetText("RecordStartValue", value.ToString());
+        public void ActionOnStartStateChanged(RecordStartState value)
+        {
+            startState = value;
+            UiRoot.SetSeg("RecordStartSeg", (int)value);
+        }
 
         public void ActionOnCountInLabelChanged(string label)
         {
@@ -54,7 +72,11 @@ namespace TemperaMental.UI.Settings.App
             return index < 0 ? 0 : index;
         }
 
-        public void ActionOnLengthChanged(int frames) =>
-            UiRoot.SetText("RecordLengthValue", frames > 0 ? $"{frames} beats" : ConfigRegistry.UI.RecordLengthOffText);
+        // frames: one of the config's RecordLengths (0 = until you stop), which are the switch's options
+        public void ActionOnLengthChanged(int frames)
+        {
+            lengthIndex = System.Array.IndexOf(ConfigRegistry.Midi.RecordLengths, frames);
+            UiRoot.SetSeg("RecordLengthSeg", lengthIndex);
+        }
     }
 }

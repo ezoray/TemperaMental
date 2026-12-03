@@ -70,6 +70,21 @@ namespace TemperaMental.Transforms
             return false;
         }
 
+        public int BeatsToNextFire(int tickCounter)
+        {
+            int soonest = -1;
+
+            foreach (var emitter in emitters)
+            {
+                if (emitter.Rate <= 0 || emitter.CurrentDirections == TransformDirections.None) continue;
+
+                int beats = emitter.Rate - tickCounter % emitter.Rate;
+                if (soonest < 0 || beats < soonest) soonest = beats;
+            }
+
+            return soonest;
+        }
+
         public void Reset()
         {
             selectedEmitter = BlueEmitter;
