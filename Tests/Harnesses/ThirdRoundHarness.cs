@@ -206,7 +206,7 @@ public static class ThirdRoundHarness
         // the sheet has a control for each
         var ui = Find<SoundParameterUIManager>();
         var sliders = (SliderInt[])Get(ui, "sliders");
-        var switches = (Button[])Get(ui, "switches");
+        var switches = (UnityEngine.UIElements.VisualElement[])Get(ui, "switches");  // the Damper is an Off / On switch
         var values = (Label[])Get(ui, "values");
         int missing = Enumerable.Range(0, all.Length).Count(i => (sliders.Length <= i || sliders[i] == null) && (switches.Length <= i || switches[i] == null));
         sb.Append(Check(sliders.Length == 101 && values.Length == 101 && missing == 0, $"sheet: {sliders.Length} sliders, {values.Length} values, {missing} missing"));
@@ -223,11 +223,13 @@ public static class ThirdRoundHarness
         parameters.ToggleSwitch(damper);
         SoundUpdate();
         string second = Sent(64);
-        sb.Append(Check(first == "127" && second == "0" && values[damper].text == "Off", $"damper on then off: {first}, {second}, shows {values[damper].text}"));
+        string lit = string.Join("/", switches[damper].Children().Where(o => o.ClassListContains("seg-opt--on")).Select(o => ((UnityEngine.UIElements.TextElement)o).text));
+        sb.Append(Check(first == "127" && second == "0" && values[damper].text == "Off" && lit == "Off", $"damper on then off: {first}, {second}, shows {values[damper].text}, switch {lit}"));
 
         // right-click unsets one
         parameters.UnsetValue(damper);
-        sb.Append(Check(parameters.GetValue(damper) == SoundParameterManager.Unset && values[damper].text == "-", "unset by right-click: " + values[damper].text));
+        bool isNoneLit = !switches[damper].Children().Any(o => o.ClassListContains("seg-opt--on"));
+        sb.Append(Check(parameters.GetValue(damper) == SoundParameterManager.Unset && values[damper].text == "-" && isNoneLit, "unset by right-click: " + values[damper].text + (isNoneLit ? ", neither option lit" : ", an option still lit")));
         return sb.ToString();
     }
 

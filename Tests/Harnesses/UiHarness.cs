@@ -235,6 +235,10 @@ public static class UiHarness
             s.name + "=" + string.Join("/", s.Children().Where(o => o.ClassListContains("seg-opt--on")).Select(o => ((TextElement)o).text))
             + (s.enabledInHierarchy ? "" : " (locked)"))));
 
+        // menus: Clock to / from, Keys from, Setup › Ports' In and Out
+        var menus = body.Query<DropdownField>().ToList().Where(m => !string.IsNullOrEmpty(m.name) && m.layout.width > 0);
+        sb.AppendLine("menus: " + string.Join(" | ", menus.Select(m => m.name + "=" + m.value + (m.enabledInHierarchy ? "" : " (locked)"))));
+
         sb.AppendLine("readouts: " + string.Join(" | ", Enumerable.Range(0, 4).Select(i => Text("ReadoutLabel" + i) + " " + Text("ReadoutValue" + i))));
         sb.AppendLine("transport: " + string.Join(" | ", new[] { "PlayPause", "Stop", "RecordTransport", "Hold" }.Select(n => Describe(Root.Q(n)))));
         sb.AppendLine("status: [" + Text("ClockStatus") + "] [" + Text("SoundStatus") + "] [" + Text("RecordStatus") + "]  message: " + Text("Message"));
