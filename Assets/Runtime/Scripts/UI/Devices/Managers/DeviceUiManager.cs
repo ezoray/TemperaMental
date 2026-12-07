@@ -36,10 +36,13 @@ namespace TemperaMental.UI.Devices
         {
             if (string.IsNullOrEmpty(device) || device == noDevicesText || device == selectDeviceText) return;
 
-            // the placeholder goes once a device is chosen
+            // every copy of the menu (the header's and Setup › Ports') shows it; the placeholder goes once a device is
+            // chosen
             UiRoot.ForEach(elementName, element =>
             {
-                if (element is DropdownField field && field.choices.Remove(selectDeviceText)) field.SetValueWithoutNotify(device);
+                if (!(element is DropdownField field)) return;
+                field.choices.Remove(selectDeviceText);
+                field.SetValueWithoutNotify(device);
             });
 
             onDeviceChanged?.Invoke(device);
@@ -48,11 +51,15 @@ namespace TemperaMental.UI.Devices
         // kept for the scene's listeners: the old dropdown's index
         public void OnDropdownValueChanged(int index) { }
 
+        // the menu has copies (header, Setup › Ports): the choice is reported once, then shown in all of them
         public void ActionOnInitialDeviceFound(string deviceName)
         {
+            bool isReported = false;
             UiRoot.ForEach(elementName, element =>
             {
-                if (element is DropdownField field && field.choices.Contains(deviceName)) field.value = deviceName;
+                if (isReported || !(element is DropdownField field) || !field.choices.Contains(deviceName)) return;
+                isReported = true;
+                field.value = deviceName;
             });
         }
 

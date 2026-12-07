@@ -54,6 +54,9 @@ namespace TemperaMental.Midi.Devices
         // the choices or the choice changed
         public event Action KeysChoicesChanged;
 
+        // after every change of the ports (lists, In, Out, Keys from): the menus that list ports refresh
+        public event Action PortsChanged;
+
         bool isInitialSync = true;
         volatile bool isDeviceChange;
 
@@ -132,6 +135,7 @@ namespace TemperaMental.Midi.Devices
             }
 
             KeysChoicesChanged?.Invoke();
+            PortsChanged?.Invoke();
         }
 
         private void CloseKeysInput()

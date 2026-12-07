@@ -32,5 +32,20 @@ namespace TemperaMental.Settings
             settingsManager.StepClockTo(directionValue);
             settingsManager.SaveClockSettings();
         }
+
+        // the Clock from / to menus (Play and Setup): "" for the same as In / Out, otherwise a choice from the manager
+        public void OnPickClockFrom(string choice)
+        {
+            if (choice == settingsManager.ClockFrom) return;
+            settingsManager.SetClockFrom(choice);
+            settingsManager.SaveClockSettings();
+        }
+
+        public void OnPickClockTo(string choice)
+        {
+            if (choice == settingsManager.ClockTo) return;
+            settingsManager.SetClockTo(choice);
+            settingsManager.SaveClockSettings();
+        }
     }
 }

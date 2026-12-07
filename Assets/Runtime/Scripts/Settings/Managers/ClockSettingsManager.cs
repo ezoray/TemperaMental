@@ -85,6 +85,47 @@ namespace TemperaMental.Settings
             onSendStartStopChanged?.Invoke(isStartStopSent);
         }
 
+        public string ClockFrom => clockFrom;
+        public string ClockTo => clockTo;
+
+        // the menus' choices: "same as In", then each connected input (and a remembered one that isn't connected)
+        public List<string> ClockFromChoices
+        {
+            get
+            {
+                var choices = new List<string> { "" };
+                choices.AddRange(deviceManager.ConnectedInputs);
+                if (!choices.Contains(clockFrom)) choices.Insert(1, clockFrom);
+                return choices;
+            }
+        }
+
+        // "same as Out", none, then each connected output (and a remembered one that isn't connected)
+        public List<string> ClockToChoices
+        {
+            get
+            {
+                var choices = new List<string> { "", clockToNone };
+                choices.AddRange(deviceManager.ConnectedOutputs);
+                if (!choices.Contains(clockTo)) choices.Insert(2, clockTo);
+                return choices;
+            }
+        }
+
+        public void SetClockFrom(string choice)
+        {
+            if (choice == null || choice == clockFrom) return;
+            clockFrom = choice;
+            onClockFromChanged?.Invoke(clockFrom);
+        }
+
+        public void SetClockTo(string choice)
+        {
+            if (choice == null || choice == clockTo) return;
+            clockTo = choice;
+            onClockToChanged?.Invoke(clockTo);
+        }
+
         // steps through "same as In", then each connected input
         public void StepClockFrom(int directionValue)
         {

@@ -5,10 +5,13 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Sound
 {
-    // The Sound page: every one of the Tempera's parameters as a slider (the damper as an On / Off button), in three
-    // sections. Emitters shows the four colours side by side; Effects in two columns; Tracks has the track volumes with
-    // Arm, the modulator sizes, and what Hold plays. Built from SoundParameterManager.Parameters.
-    // A value set in the current frame (Per frame) is highlighted; an unset one is dimmed. Right-click unsets.
+    // The Sound page: every one of the Tempera's parameters as a slider (the damper as an Off / On switch), in three
+    // sections, each with its help at the foot. Emitters shows the four colours side by side; Effects in two columns;
+    // Tracks has the track volumes with Arm and the modulator sizes as two columns, and Hold's note and velocity in a
+    // section under them. Built from SoundParameterManager.Parameters. Per frame is a switch at the page's head, Load
+    // sends one in Setup › Settings.
+    // A value set in the current frame (Per frame) is highlighted; an unset one has a hollow knob at 0 and "-" for its
+    // value. Right-click unsets.
     public class SoundParameterUIManager : MonoBehaviour
     {
         [SerializeField] SoundParameterManager parameterManager;
@@ -19,7 +22,7 @@ namespace TemperaMental.UI.Sound
         SliderInt[] sliders;
         Label[] values;
         VisualElement[] cells;
-        Button[] switches;
+        VisualElement[] switches;
 
         readonly int[] shownValues = new int[Count];
         readonly int[] shownKinds = new int[Count];
@@ -41,8 +44,11 @@ namespace TemperaMental.UI.Sound
             var sound = UiRoot.Find<SoundEventController>();
             UiRoot.Bind("SendAll", () => sound.OnClickSendAllParameters(), tip: "Send every set value to the Tempera");
             UiRoot.Bind("UnsetAll", () => sound.OnClickUnsetAllParameters());
+            // LoadSends / PerFrame have no elements of their own now: the harnesses press them by name
             UiRoot.Bind("LoadSends", () => sound.OnClickToggleLoadSends(), tip: "Loading a file sends its sound values");
             UiRoot.Bind("PerFrame", () => sound.OnClickTogglePerFrame(), tip: "Slider moves go into the current frame");
+            UiRoot.BindSeg("LoadSendsSeg", index => { if ((index == 1) != isLoadSends) sound.OnClickToggleLoadSends(); });
+            UiRoot.BindSeg("PerFrameSeg", index => { if ((index == 1) != isPerFrame) sound.OnClickTogglePerFrame(); });
             ShowSubtitle();
         }
 
@@ -53,7 +59,7 @@ namespace TemperaMental.UI.Sound
             sliders = new SliderInt[count];
             values = new Label[count];
             cells = new VisualElement[count];
-            switches = new Button[count];
+            switches = new VisualElement[count];
 
             // Emitters: a header of colour circles, then each parameter's row with the four colours
             VisualElement emitters = root.Q("SoundEmitters");
@@ -74,6 +80,7 @@ namespace TemperaMental.UI.Sound
             }
             emitters.Add(head);
 
+
             for (int row = 0; row < SoundParameterManager.EmitterRowNames.Length; row++)
             {
                 var line = Row();
@@ -81,10 +88,10 @@ namespace TemperaMental.UI.Sound
                 for (int colour = 0; colour < 4; colour++) line.Add(Cell(row * 4 + colour));
                 emitters.Add(line);
             }
+            AddHelp(emitters);
 
-            // Effects: two columns
+            // Effects: two columns in the section, help at its foot
             VisualElement effects = root.Q("SoundEffects");
-            effects.style.flexDirection = FlexDirection.Row;
             int firstEffect = SoundParameterManager.EmitterParameterCount;
             int effectCount = SoundParameterManager.EffectParameterCount;
             int half = (effectCount + 1) / 2;
@@ -97,14 +104,16 @@ namespace TemperaMental.UI.Sound
                 line.Add(Cell(index));
                 (i < half ? left : right).Add(line);
             }
-            effects.Add(left);
-            effects.Add(right);
+            effects.Add(Columns(left, right));
+            AddHelp(effects);
 
-            // Tracks: volumes with Arm on the left, modulators on the right, what Hold plays underneath
+            // Tracks: a section with the volumes (with Arm) and the modulators as two captioned columns, then Hold's
+            // note and velocity in a section of their own
             VisualElement tracks = root.Q("SoundTracks");
-            tracks.style.flexDirection = FlexDirection.Column;
-            var columns = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            VisualElement volumes = Column(), modulators = Column();
+            var tracksSection = new VisualElement();
+            UiRoot.AddSectionLayer(tracksSection);
+            tracksSection.AddToClassList("section--grow");
+            VisualElement volumes = Column("TRACKS"), modulators = Column("MODULATORS");
             for (int track = 0; track < 8; track++)
             {
                 int index = SoundParameterManager.TrackVolumeIndex(track);
@@ -126,18 +135,22 @@ namespace TemperaMental.UI.Sound
                 line.Add(Cell(index));
                 modulators.Add(line);
             }
-            columns.Add(volumes);
-            columns.Add(modulators);
-            tracks.Add(columns);
+            tracksSection.Add(Columns(volumes, modulators));
+            AddHelp(tracksSection);
+            tracks.Add(tracksSection);
 
             var hold = new VisualElement();
-            hold.AddToClassList("sound-hold");
             UiRoot.AddSectionLayer(hold);
-            hold.Add(Caption("HOLD PLAYS"));
-            hold.Add(Stepper("HoldNote", "C4"));
-            hold.Add(new VisualElement { style = { width = 16 } });
-            hold.Add(Caption("VELOCITY"));
-            hold.Add(Stepper("Velocity", "100"));
+            hold.style.marginTop = 16;
+            hold.style.marginBottom = 0;
+            hold.Add(Caption("HOLD"));
+            var holdRow = new VisualElement();
+            holdRow.AddToClassList("bar-row");
+            holdRow.Add(Field("Note", Stepper("HoldNote", "C4")));
+            holdRow.Add(new VisualElement { style = { width = 16 } });
+            holdRow.Add(Field("Velocity", Stepper("Velocity", "100")));
+            holdRow.Add(new VisualElement { style = { flexGrow = 1 } });
+            hold.Add(holdRow);
             tracks.Add(hold);
 
             UiRoot.MarkEnds(root.Q("PageSound"));
@@ -152,13 +165,52 @@ namespace TemperaMental.UI.Sound
             return row;
         }
 
-        private static VisualElement Column()
+        // a column of parameters, captioned or not; two side by side in a section
+        private static VisualElement Column(string caption = null)
         {
-            // each column of parameters is a plate of its own
             var column = new VisualElement();
             column.AddToClassList("sound-col");
-            UiRoot.AddSectionLayer(column);
+            if (caption != null)
+            {
+                var label = new Label(caption);
+                label.AddToClassList("cap");
+                column.Add(label);
+            }
             return column;
+        }
+
+        private static VisualElement Columns(VisualElement left, VisualElement right)
+        {
+            var columns = new VisualElement();
+            columns.AddToClassList("sound-columns");
+            columns.Add(left);
+            columns.Add(right);
+            return columns;
+        }
+
+        // the section's help at its foot (the same text in each: it says what the shown section needs)
+        private static void AddHelp(VisualElement section)
+        {
+            var filler = new VisualElement();
+            filler.AddToClassList("filler");
+            section.Add(filler);
+            var help = new Label { name = "SoundHelp" };
+            help.AddToClassList("hint");
+            help.style.marginTop = 12;
+            section.Add(help);
+        }
+
+        private static VisualElement Field(string text, VisualElement control)
+        {
+            var field = new VisualElement();
+            field.AddToClassList("field");
+            field.AddToClassList("field--last");
+            var label = new Label(text);
+            label.AddToClassList("field-label");
+            label.style.width = 72;
+            field.Add(label);
+            field.Add(control);
+            return field;
         }
 
         private static Label Name(string text)
@@ -172,8 +224,6 @@ namespace TemperaMental.UI.Sound
         {
             var label = new Label(text);
             label.AddToClassList("cap");
-            label.style.marginBottom = 0;
-            label.style.marginRight = 10;
             return label;
         }
 
@@ -186,8 +236,8 @@ namespace TemperaMental.UI.Sound
             var label = new Label(value) { name = name + "Value" };
             label.AddToClassList("valbox");
             label.style.width = 60;
-            label.style.marginLeft = 6;
-            label.style.marginRight = 6;
+            label.style.marginLeft = 8;
+            label.style.marginRight = 8;
             var up = new Button { name = name + "Up", text = "+" };
             up.AddToClassList("btn");
             up.AddToClassList("btn--square");
@@ -206,13 +256,22 @@ namespace TemperaMental.UI.Sound
 
             if (SoundParameterManager.Parameters[index].IsSwitch)
             {
-                var button = new Button { text = "-" };
-                button.AddToClassList("btn");
-                button.AddToClassList("btn--small");
-                button.style.flexGrow = 1;
-                button.clicked += () => parameterManager.ToggleSwitch(index);
-                switches[index] = button;
-                cell.Add(button);
+                // Off / On, neither chosen while it's unset
+                var seg = new VisualElement();
+                seg.AddToClassList("seg");
+                seg.AddToClassList("seg--onoff");
+                seg.AddToClassList("seg--mini");
+                for (int option = 0; option < 2; option++)
+                {
+                    int optionValue = option == 1 ? 127 : 0;
+                    var button = new Button { text = option == 1 ? "On" : "Off" };
+                    button.AddToClassList("seg-opt");
+                    if (option == 1) button.AddToClassList("seg-opt--yes");
+                    button.clicked += () => parameterManager.SetValue(index, optionValue);
+                    seg.Add(button);
+                }
+                switches[index] = seg;
+                cell.Add(seg);
             }
             else
             {
@@ -254,32 +313,34 @@ namespace TemperaMental.UI.Sound
             bool isSet = value != SoundParameterManager.Unset;
             bool isThisFrame = shownKinds[index] == (int)SoundParameterManager.ValueKind.ThisFrame;
 
-            if (sliders[index] != null) sliders[index].SetValueWithoutNotify(isSet ? value : 64);
+            if (sliders[index] != null) sliders[index].SetValueWithoutNotify(isSet ? value : 0);
 
             string text = !isSet ? "-" : switches[index] != null ? (value >= 64 ? "On" : "Off") : value.ToString();
             values[index].text = text;
             values[index].EnableInClassList("sound-value--this", isThisFrame);
             if (switches[index] != null)
             {
-                switches[index].text = text;
-                switches[index].EnableInClassList("btn--on", isSet && value >= 64);
+                int chosen = !isSet ? -1 : value >= 64 ? 1 : 0;
+                int i = 0;
+                foreach (VisualElement option in switches[index].Children()) option.EnableInClassList("seg-opt--on", i++ == chosen);
             }
 
             cells[index].EnableInClassList("sound-cell--unset", !isSet);
         }
 
+        bool isLoadSends;
+
         public void ActionOnLoadSendsChanged(bool isOn)
         {
-            UiRoot.SetText("LoadSendsValue", isOn ? "On" : "Off");
-            UiRoot.SetClass("LoadSends", "row-btn--on", isOn);
+            isLoadSends = isOn;
+            UiRoot.SetSeg("LoadSendsSeg", isOn ? 1 : 0);
         }
 
         public void ActionOnPerFrameChanged(bool isOn, int currentFrame)
         {
             isPerFrame = isOn;
             frameNumber = currentFrame;
-            UiRoot.SetText("PerFrameValue", isOn ? "On" : "Off");
-            UiRoot.SetClass("PerFrame", "row-btn--on", isOn);
+            UiRoot.SetSeg("PerFrameSeg", isOn ? 1 : 0);
             UiRoot.SetText("UnsetAll", isOn ? "Unset frame" : "Unset all");
             ShowSubtitle();
         }
@@ -311,10 +372,10 @@ namespace TemperaMental.UI.Sound
             }
             else
             {
-                text = "Sent as you move them. - means not set: the Tempera can't report its settings. Set values are " +
-                       "saved with the sequence. Right-click a slider to unset it.";
+                text = "Values are sent as you move them and saved with the sequence. - means not set: the Tempera " +
+                       "can't report its own. Right-click a slider to unset it.";
             }
-            UiRoot.SetText("SoundSubtitle", text);
+            UiRoot.SetText("SoundHelp", text);
         }
     }
 }

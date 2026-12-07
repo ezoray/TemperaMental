@@ -56,28 +56,28 @@
     margin-bottom: 4px;
     background-color: var(--slate);
 }
-.title { font-size: 18px; -unity-font-style: bold; margin-right: 12px; }
+.title { font-size: 20px; -unity-font-style: bold; margin-right: 12px; }
 .version { font-size: 11px; color: var(--muted); margin-right: 14px; margin-top: 4px; }
 .spacer { flex-grow: 1; }
-.tabs { flex-direction: row; height: 100%; }
-/* the tabs stay flat, part of the header */
-.tab {
-    height: 100%;
-    margin: 0;
-    padding-left: 14px;
-    padding-right: 14px;
-    border-width: 0;
-    border-bottom-width: 2px;
-    border-color: rgba(0, 0, 0, 0);
-    border-radius: 0;
+/* the page tabs are a switch, the page shown chosen as an option is; the tab rules come after the switch's */
+.tabs { width: 600px; height: 36px; flex-shrink: 1; }
+/* Undo / Redo: small outlined icons beside the tabs */
+.icon-btn, .icon-btn:hover, .icon-btn:active {
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    background-image: none;
     background-color: rgba(0, 0, 0, 0);
-    color: var(--muted);
-    font-size: 14px;
+    border-width: 1px;
+    border-color: #4A4F57;
+    border-radius: 3px;
+    color: #DADCE0;
+    font-size: 17px;
 }
-.tab:hover { color: var(--text); background-color: rgba(255, 255, 255, 0.03); }
-.tab--on { color: var(--text); border-bottom-color: var(--on); -unity-font-style: bold; }
-.device-label { color: var(--muted); font-size: 12px; -unity-font-style: bold; margin-left: 10px; margin-right: 6px; }
-.device { width: 210px; margin: 0; font-size: 12px; }
+.icon-btn:hover { background-color: rgba(255, 255, 255, 0.05); border-color: #5C626B; }
+.icon-btn:disabled { color: #5A5E66; border-color: #3A3E45; }
+.device-label { color: var(--muted); font-size: 11px; -unity-font-style: bold; letter-spacing: 1px; margin-left: 16px; margin-right: 8px; }
+.device { width: 170px; margin: 0; font-size: 13px; }
 
 /* ---------- body: the grid's column on the left, everything else on the right ---------- */
 .body { flex-grow: 1; flex-direction: row; padding: 4px 8px 8px 4px; }
@@ -206,10 +206,11 @@
     flex-shrink: 1;
 }
 .btn:active { background-color: var(--inset); }  /* before the hover rule below, which wins while both apply */
-.btn--small { height: 30px; font-size: 12px; }
-.btn--square { width: 36px; padding: 0; font-size: 16px; }
+.btn--small { height: 30px; font-size: 13px; }
+.btn--square { width: 36px; padding: 0; font-size: 15px; }
 .grow { flex-grow: 1; flex-basis: 0; }
 .gap > * { margin-right: 8px; }
+.filler { flex-grow: 1; }
 .gap > .is-last { margin-right: 0; }
 .gap6 > * { margin-right: 6px; }
 .gap6 > .is-last { margin-right: 0; }
@@ -382,7 +383,9 @@
     border-right-color: #C9861F;
     border-bottom-color: #7A4E0C;
 }
-.seg--small > .seg-opt { font-size: 12px; padding: 0 3px; }
+.seg--small > .seg-opt { padding: 0 3px; }
+.tab { font-size: 15px; color: #C9CCD1; -unity-font-style: normal; }
+.tab.seg-opt--on { color: #FFFFFF; -unity-font-style: bold; }
 
 /* ---------- the readout screen: an OLED panel, true black glass sunk in a raised housing; bright white values with a
    soft glow, dimmed labels, and the status line a slightly lifted strip on the same glass ---------- */
@@ -398,9 +401,9 @@
     border-left-color: #15181B;
 }
 .readout.is-first { border-left-width: 0; }
-.readout-label { font-size: 11px; color: #5E6B72; -unity-font-style: bold; letter-spacing: 1px; padding: 0; }
+.readout-label { font-size: 11px; color: #8A979E; -unity-font-style: bold; letter-spacing: 1px; padding: 0; }
 .readout-value {
-    font-size: 24px;
+    font-size: 28px;
     -unity-font-style: bold;
     margin-top: 2px;
     padding: 0;
@@ -424,14 +427,15 @@
 .beat-light--accent { background-color: #FFFFFF; }
 
 /* Record › Voice and Tempo: the line under Voice's caption, Keys from's menu, and Click's beat light (one dot a beat) */
-.voice-note { color: var(--muted); font-size: 12px; padding: 0; margin: 0 0 8px 0; white-space: normal; }
-.keys-from { flex-grow: 1; margin: 0; font-size: 13px; }
-.keys-from > .unity-base-popup-field__input { margin: 0; height: 32px; }  /* line up with the switches above */
+/* a menu in a field (Clock to / from, Keys from, Setup's ports), as tall as the switches beside it */
+.menu { flex-grow: 1; margin: 0; font-size: 13px; }
+.menu > .unity-base-popup-field__input { margin: 0; height: 32px; }
 .cap-row { margin-bottom: 8px; }
+.cap-row > .cap { margin-bottom: 0; }
 .beat-dots { flex-direction: row; align-items: center; }
 .beat-dot { width: 10px; height: 10px; border-radius: 5px; margin-left: 8px; background-color: #3A3E45; }
 .beat-dot--lit { background-color: var(--on); }
-.status { font-size: 12px; color: #6F7C83; margin-right: 14px; padding: 0; white-space: nowrap; }
+.status { font-size: 13px; color: #6F7C83; margin-right: 14px; padding: 0; white-space: nowrap; }
 .message {
     flex-grow: 1;
     -unity-text-align: middle-right;
@@ -448,18 +452,23 @@
 .page-panel { flex-grow: 1; padding: 12px; }
 .page { flex-grow: 1; display: none; }
 .page--shown { display: flex; }
-.cols { flex-direction: row; }
-.cols--fill { flex-grow: 1; }
-.col { flex-direction: column; margin-left: 12px; }
+/* two columns on every page, 16 apart and ending on one line: the main one takes the room, the side one is 300 wide
+   (Setup's two are halves) */
+.cols { flex-direction: row; flex-grow: 1; }
+.col { flex-direction: column; margin-left: 16px; }
+.col--main, .col--half { flex-grow: 1; flex-basis: 0; }
+.col--side { width: 300px; flex-shrink: 0; }
 .col.is-first { margin-left: 0; }
 
 /* each group of controls is a section, sunk like the grid but only 2 px deep, on its plain face (UiRoot adds the
    shadow). Sections in a row of columns end on one line: a column's last section takes the rest of its height */
-.section { flex-shrink: 0; padding: 12px; margin-bottom: 12px; background-color: var(--slate); }
+.section { flex-shrink: 0; padding: 12px; margin-bottom: 16px; background-color: var(--slate); }
 .section > .is-last { margin-bottom: 0; }
-.section > .cap { margin-top: 0; }  /* the default theme gives labels a top margin */
+/* the default theme gives labels a top and bottom margin: none here, so rows are as tall as their controls */
+.cap, .field-label, .valbox, .setting-note, .hint, .check-mark, .check-text { margin-top: 0; margin-bottom: 0; }
 .col > .section.is-last { flex-grow: 1; margin-bottom: 0; }
 .section--grow { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.col > .section.section--last-fixed { flex-grow: 0; }
 
 .cap {
     font-size: 11px;
@@ -469,10 +478,13 @@
     padding: 0;
     margin-bottom: 8px;
 }
-.field { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.field { flex-direction: row; align-items: center; margin-bottom: 12px; }
 .field--last { margin-bottom: 0; }
-.field-label { width: 104px; color: var(--muted); padding: 0; }
-.field > .seg, .field > .btn, .field > .row-btn { flex-grow: 1; }
+.field-label { width: 112px; color: var(--muted); padding: 0; }
+/* a field that doesn't apply (Clock from outside Receive, Count-in for Touch) dims as a whole, label too */
+.field:disabled { opacity: 0.4; }
+.field:disabled .unity-disabled, .field:disabled .seg { opacity: 1; }
+.field > .seg, .field > .btn, .field > .row-btn, .field > .bar-row { flex-grow: 1; }
 .stack > * { margin-bottom: 8px; }
 .stack > .is-last { margin-bottom: 0; }
 .valbox {
@@ -486,19 +498,18 @@
     font-size: 15px;
 }
 .valbox--big { height: 56px; font-size: 28px; }
+/* help: plain text at the foot of its section, no box (a box read as a field) */
 .hint {
-    padding: 10px 12px;
-    border-radius: var(--radius);
-    background-color: var(--inset);
-    border-width: 1px;
+    padding: 0;
+    margin: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     white-space: normal;
 }
 
 /* recessed: switch tracks, value boxes, hints, take rows, the log and the device fields. An inner shadow along the
    top and left (Textures/inset.png, 9-sliced), a dark top / left edge and a light bottom / right */
-.seg, .valbox, .hint, .take, .log-list, .unity-base-popup-field__input {
+.seg, .valbox, .take, .log-list, .unity-base-popup-field__input {
     background-image: url("project://database/Assets/Runtime/UI/Textures/inset.png");
     -unity-slice-left: 10;
     -unity-slice-top: 12;
@@ -518,15 +529,14 @@
 /* Transform: the direction pad */
 .pad { flex-direction: column; align-self: center; }
 .pad-row { flex-direction: row; margin-bottom: 8px; }
-.pad-btn { width: 86px; height: 40px; }
-.pad-gap { width: 86px; height: 40px; }
+.pad-row.is-last { margin-bottom: 0; }
+.pad-btn { width: 84px; height: 62px; font-size: 15px; }
+.pad-gap { width: 84px; height: 62px; }
 .pad-row > * { margin-right: 8px; }
 .pad-row > .is-last { margin-right: 0; }
 
 /* Play: the mute circles */
-.mute-grid { align-items: center; }
-.mute-row { flex-direction: row; margin-bottom: 12px; }
-.mute-row > * { margin: 0 8px; }
+.mute-row { justify-content: space-between; padding: 2px 4px; margin-bottom: 12px; }
 
 /* Record: what's needed, ticked or not */
 .check { flex-direction: row; margin-bottom: 4px; }
@@ -537,8 +547,30 @@
 .status-title--rec { color: #FF8A8D; }
 
 /* Play: Clock to None in Send, said once under it */
-.warning { display: none; color: var(--on); font-size: 12px; padding: 0; margin: -4px 0 10px 104px; }
+.warning { display: none; color: var(--on); font-size: 13px; padding: 0; margin: -4px 0 12px 112px; }
 .warning--shown { display: flex; }
+
+/* ---------- the frame strip on Compose and Play: the seven frames around the current one, drawn small ---------- */
+.sequence-strip { margin-top: 16px; margin-bottom: 0; }
+.strip-head { height: 30px; margin-bottom: 8px; flex-shrink: 0; }
+.strip-head > .cap { margin-bottom: 0; }
+.sequence-cells { flex-direction: row; justify-content: space-between; padding: 2px 2px 0 2px; }
+.seq-cell { align-items: center; }
+.seq-thumb {
+    width: 88px;
+    height: 88px;
+    border-radius: 3px;
+    background-color: #1A1C20;
+    border-top-width: 2px;
+    border-bottom-width: 1px;
+    border-top-color: #0E0F11;
+    border-bottom-color: #3A3C41;
+}
+.seq-cell:hover .seq-thumb { border-bottom-color: #5C626B; }
+.seq-cell--current .seq-thumb { border-width: 2px; border-color: #B4BCC8; }
+.seq-number { font-size: 13px; color: var(--muted); padding: 0; margin-top: 6px; }
+.seq-cell--current .seq-number { color: #FFFFFF; -unity-font-style: bold; }
+.seq-cell--empty { opacity: 0; }
 
 /* ---------- Record ---------- */
 .take {
@@ -555,41 +587,54 @@
 /* the take that's shown: flat dark amber, outlined amber (no hover change, it's already shown) */
 .take--shown, .take--shown:hover { border-color: var(--on); background-color: var(--on-dark); }
 .take--shown { background-image: none; }
-.take-number { width: 28px; font-size: 14px; -unity-font-style: bold; color: var(--muted); padding: 0; }
+.take-number { width: 28px; font-size: 15px; -unity-font-style: bold; color: var(--muted); padding: 0; }
 .take--shown > .take-number { color: var(--on); }
 .take-text { flex-grow: 1; -unity-font-style: bold; padding: 0; }
 .take-detail { color: var(--muted); font-size: 11px; padding: 0; -unity-font-style: normal; }
 
 /* ---------- Sound: the Emitters table is one section, Effects one per column, Tracks the volumes, the modulators and
    Hold ---------- */
-/* the Sound and Setup headings don't shrink when a section (the Keys list) is taller than the page */
-.sound-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 10px; }
-.sound-title { font-size: 17px; -unity-font-style: bold; margin-right: 16px; padding: 0; }
-.sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 12px; white-space: normal; padding: 0; margin-right: 16px; }
-.sound-section { display: none; flex-grow: 1; }
+/* the section switch heads the page (with Per frame on Sound); it doesn't shrink when a section (the Keys list) is
+   taller than the page */
+.sound-head, .setup-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 16px; }
+.sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 13px; white-space: normal; padding: 0; margin-right: 16px; }
+.sound-section { display: none; flex-grow: 1; flex-direction: column; }
 .sound-section--shown { display: flex; }
+.sound-section.cols { flex-direction: row; }  /* Setup › Settings: two columns */
 .sound-section.section { margin-bottom: 0; }
 /* a Keys or Log section's top row keeps its height (and its buttons their width) however long the list under it is;
    the list takes what's left and scrolls */
 .sound-section > .bar-row { flex-shrink: 0; }
 .sound-section > .bar-row > .btn { flex-shrink: 0; }
 #KeyScroll, #LogList, .log-box { flex-basis: 0; min-height: 0; }
+/* Effects and Tracks: two columns in one section, 32 apart */
+.sound-columns { flex-direction: row; flex-shrink: 0; }
 .sound-row { flex-direction: row; align-items: center; height: 25px; }
-.sound-name { width: 120px; padding: 0; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.sound-name { width: 120px; padding: 0; font-size: 13px; white-space: nowrap; overflow: hidden; }
 .sound-cell { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; margin-left: 18px; }
-.sound-cell--unset { opacity: 0.45; }
-.sound-cell--unset #unity-dragger { display: none; }
+/* an unset slider keeps a hollow knob (at 0) and no fill, so it still reads as a control; its value is - */
 .sound-cell--unset .unity-base-slider__fill { display: none; }
+.sound-cell--unset .slider #unity-dragger, .sound-cell--unset .slider #unity-dragger:hover {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: #8A8F97;
+}
+.sound-cell--unset .sound-value { color: var(--muted); }
+/* the Damper: Off / On, neither chosen until it's set */
+.seg--mini { height: 24px; padding: 1px; flex-grow: 1; }
+.seg--mini > .seg-opt { font-size: 11px; }
 .sound-value { width: 34px; -unity-text-align: middle-center; font-size: 11px; -unity-font-style: bold; padding: 1px 0; border-radius: 3px; margin-left: 6px; }
 .sound-value--this { background-color: var(--on); color: var(--on-text); }
 .sound-head-cell { flex-grow: 1; flex-basis: 0; align-items: center; margin-left: 18px; }
-.sound-col { flex-grow: 1; flex-basis: 0; margin-right: 12px; margin-bottom: 0; }
+.sound-col { flex-grow: 1; flex-basis: 0; margin-right: 32px; }
 .sound-col.is-last { margin-right: 0; }
-.sound-hold { flex-direction: row; align-items: center; margin-top: 12px; margin-bottom: 0; }
+.sound-col > .cap { margin-bottom: 8px; }
 .arm { width: 46px; height: 24px; font-size: 11px; padding: 0; margin-left: 10px; }
 
 /* sliders: a thin groove, the amber fill, a small raised knob */
-.slider { flex-grow: 1; margin: 0; padding: 0; min-width: 40px; }
+.slider, .slider.unity-base-field { flex-grow: 1; margin: 0; padding: 0; min-width: 40px; height: 16px; }
+.slider .unity-base-slider__input { height: 16px; }
 .slider .unity-base-slider__drag-container { height: 16px; }
 .slider #unity-tracker {
     height: 5px;
@@ -618,20 +663,15 @@
 .slider #unity-dragger-border { display: none; }
 
 /* ---------- Setup ---------- */
-.setup-head { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; margin-bottom: 8px; }
-.setup-settings { flex-grow: 0; }
-/* lines between rows in a section: a groove a little darker than its face */
-.setup-row {
-    flex-direction: row;
-    align-items: center;
-    padding: 10px 0;
-    border-bottom-width: 1px;
-    border-bottom-color: #282B30;
-}
-.setup-row.is-last { border-bottom-width: 0; }
-.setup-name { width: 180px; -unity-font-style: bold; font-size: 14px; padding: 0; }
-.setup-control { width: 300px; flex-direction: row; align-items: center; }
-.setup-note { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 12px; white-space: normal; padding: 0; margin-left: 20px; }
+/* each setting: its field, then a line on what it's for under the control */
+.setting { margin-bottom: 16px; }
+.setting.is-last { margin-bottom: 0; }
+.setting > .field { margin-bottom: 4px; }
+.setting-note { color: var(--muted); font-size: 13px; white-space: normal; padding: 0 0 0 112px; margin: 0; }
+/* 2-Lane: four chips, lit amber when on */
+.chips > * { margin-right: 6px; }
+.chips > .is-last { margin-right: 0; }
+.chip { height: 30px; padding: 0 4px; }
 
 /* Keys: one section per column */
 .key-columns { flex-direction: row; flex-grow: 1; }
@@ -649,7 +689,7 @@
     border-bottom-width: 1px;
     border-bottom-color: #2A2D32;
 }
-.key-name { flex-grow: 1; padding: 0; font-size: 12px; }
+.key-name { flex-grow: 1; padding: 0; font-size: 13px; }
 /* ↺ beside a changed key puts it back; hidden (keeping its place) when the key is its own */
 .key-reset {
     width: 20px;
@@ -690,8 +730,8 @@
 /* Log */
 .log-list { flex-grow: 1; background-color: var(--inset); border-radius: var(--radius); border-width: 1px; }
 .log-entry { flex-direction: row; padding: 2px 10px; }
-.log-time { width: 70px; color: var(--faint); padding: 0; font-size: 12px; }
-.log-text { flex-grow: 1; flex-shrink: 1; white-space: normal; padding: 0; font-size: 12px; }
+.log-time { width: 70px; color: var(--faint); padding: 0; font-size: 13px; }
+.log-text { flex-grow: 1; flex-shrink: 1; white-space: normal; padding: 0; font-size: 13px; }
 .log-text--warning { color: #F2C86C; }
 .log-text--error { color: #FF8A7A; }
 
@@ -709,7 +749,7 @@
     background-color: #0F1012;
     border-width: 1px;
     border-color: var(--line);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text);
     display: none;
 }
@@ -723,5 +763,7 @@
     height: 30px;
     padding-left: 10px;
 }
-.unity-base-popup-field__text { color: var(--text); }
+/* the text centred in the field, with no padding of its own (at 30 px the theme's clipped its descenders) */
+.unity-base-popup-field__input { align-items: center; padding-top: 0; padding-bottom: 0; }
+.unity-base-popup-field__text { color: var(--text); margin: 0; padding: 0; -unity-text-align: middle-left; }
 .unity-base-popup-field__arrow { -unity-background-image-tint-color: var(--muted); }
