@@ -171,6 +171,7 @@
   <li><strong>MIDI clock</strong>: send clock to other gear, or follow another device's clock.</li>
   <li><strong>Undo and Redo</strong> for every change to the frames.</li>
   <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
+  <li><strong>The Sequence strip</strong> on Compose and Play: the frames around the current one, to see where you are and click to go there.</li>
   <li><strong>Playback</strong>: mute per colour, a loop range, and ping-pong.</li>
   <li><strong>Tempo everywhere it's needed</strong>: − and +, a slider, tap tempo and a metronome click.</li>
   <li><strong>The Sound page</strong>: all of the Tempera's parameters that MIDI reaches (101: every emitter setting, the effects, envelope, track volumes and modulators), saved with your sequence, and able to change from frame to frame.</li>
@@ -200,7 +201,7 @@
 <ol>
   <li>Connect the Tempera over USB and switch it on.</li>
   <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, and the app reconnects to the devices you last used.</li>
-  <li>On the <strong>Setup</strong> page, check the MIDI channel matches the Tempera's MIDI channel (default 1).</li>
+  <li>In <strong>Setup › Settings</strong>, check the MIDI channel matches the Tempera's MIDI channel (default 1).</li>
   <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click to remove one, or Ctrl+drag (Cmd+drag on the Mac) to erase.</li>
   <li>Press <strong>Hold</strong> to hear the result.</li>
 </ol>
@@ -209,11 +210,11 @@
 
 <p>The window can be resized (down to 640 × 400) or made full screen; everything scales to fit. It opens clear of the Dock or taskbar. Every page keeps the same frame around it:</p>
 <ul>
-  <li><strong>Header</strong>: the page tabs, <strong>Undo</strong> and <strong>Redo</strong>, and the In and Out devices.</li>
+  <li><strong>Header</strong>: the page tabs, <strong>Undo</strong> (↩) and <strong>Redo</strong> (↪), and the In and Out menus.</li>
   <li><strong>The grid</strong>, on the left, with the colour buttons above it. Under it is the <strong>frame bar</strong>: Loop start, Loop end, All frames and the loop range, then Start, Prev, the frame slider, Next and End.</li>
   <li><strong>The display</strong>, top right: four live figures, chosen by the page, Frame always first: Emitters, Events and Notes in the current frame, the Beat while playing or recording, and on Transform <strong>Next in</strong>, the beats until the next latched transform. Settings are never repeated there: they're in the page's sections. Below them the status line shows a light that flashes on each beat while playing (white on the first of every 4), the clock, the canvas and Hold, and recording; on the right it says what to do next or what's missing.</li>
-  <li><strong>The row under the display</strong> holds actions: Load, Append and Save on Compose, Send all and Unset all on Sound. Play, Transform and Record have none; their settings are switches in their sections.</li>
-  <li><strong>The page</strong> itself, its controls grouped in sections.</li>
+  <li><strong>The row under the display</strong> holds actions: Load, Append and Save on Compose, Send all and Unset all on Sound. The other pages have none; their settings are switches and menus in their sections.</li>
+  <li><strong>The page</strong> itself, its controls grouped in sections, with a line of help at the foot of a section where it's needed. On every page that plays, <strong>Tempo</strong> is at the top right, in the same place.</li>
   <li><strong>Play, Stop, Record and Hold</strong> along the bottom right. Play is drawn brighter, as the lead action, on every page but Record, where Record leads.</li>
 </ul>
 
@@ -223,10 +224,12 @@
 
 <h2>Compose</h2>
 
-<p>For drawing frames by hand. The row holds <strong>Load</strong>, <strong>Append</strong> and <strong>Save</strong>. <strong>Follow Tempera</strong> is in Drawing: with it On, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera). <strong>Tempo</strong> (− and +, and a slider from 10 to Max BPM) and an audition <strong>Loop</strong> are on the right, so you can hear what you've drawn without leaving the page. Tempo is on the Play, Transform and Record pages too.</p>
+<p>For drawing frames by hand. The row holds <strong>Load</strong>, <strong>Append</strong> and <strong>Save</strong>. <strong>Follow Tempera</strong> is in Drawing: with it On, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera). <strong>Tempo</strong> (− and +, a slider from 10 to Max BPM, Tap and Click) and an audition <strong>Loop</strong> are on the right, so you can hear what you've drawn without leaving the page. Tempo is at the same place on the Play, Transform and Record pages too.</p>
+
+<p>The <strong>Sequence</strong> strip along the bottom shows seven frames around the current one, which is outlined, with their numbers. Click one to go to it. Its header holds <strong>Move earlier</strong>, <strong>Move later</strong> and <strong>Delete all frames</strong>. Play has the same strip, without the buttons.</p>
 
 <h3>Frames</h3>
-<p>The <strong>Frames</strong> section makes and edits frames, and the frame bar under the grid moves between them. <strong>Delete all frames</strong> is under Move frame.</p>
+<p>The <strong>Frames</strong> section makes and edits frames, and the frame bar under the grid moves between them. <strong>Delete all frames</strong> is in the Sequence strip's header.</p>
 
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
@@ -246,7 +249,7 @@
 <ul>
   <li><strong>Tool</strong>: Draw or <strong>Erase</strong> (O). With Erase, left-click and drag remove emitters instead of placing them.</li>
   <li><strong>Clear colour</strong> (Shift+L): removes the current draw colour from this frame. The button names the colour it will clear.</li>
-  <li><strong>Move frame</strong>, Earlier and Later (Shift+X, Shift+C): moves the current frame one place earlier or later.</li>
+  <li><strong>Move earlier</strong> and <strong>Move later</strong> (Shift+X, Shift+C), in the Sequence strip's header: move the current frame one place earlier or later.</li>
 </ul>
 
 <h3>Canvas</h3>
@@ -254,7 +257,7 @@
 
 <h2>Play</h2>
 
-<p>Press Play (Space) to play from the current frame, one frame per beat. Pause and Play resume; Stop (B) returns to where playback started. <strong>Tempo</strong> is on the left, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it.</p>
+<p>Press Play (Space) to play from the current frame, one frame per beat. Pause and Play resume; Stop (B) returns to where playback started. <strong>Tempo</strong> is at the top right, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it. The Sequence strip along the bottom follows the playing frame.</p>
 
 <ul>
   <li><strong>Loop</strong> (N) repeats playback.</li>
@@ -269,10 +272,11 @@
 <p>The <strong>Clock</strong> section holds the clock settings:</p>
 <ul>
   <li><strong>Clock</strong> (Mode): <em>Internal</em> (no MIDI clock), <em>Send</em> (the app leads: it sends MIDI clock) or <em>Receive</em> (the app follows another device's clock; BPM then follows it).</li>
-  <li><strong>Clock to</strong>: where the clock is sent in Send mode: the Out device, another device, or None. With None in Send mode, an amber line under it says nothing goes out until you choose where.</li>
-  <li><strong>Clock from</strong>: which device's clock to follow in Receive mode.</li>
+  <li><strong>Clock to</strong> (a menu): where the clock is sent in Send mode: Same as Out, another device, or None. With None in Send mode, an amber line under it says nothing goes out until you choose where.</li>
+  <li><strong>Clock from</strong> (a menu, dimmed outside Receive): which device's clock to follow in Receive mode: Same as In, or another device.</li>
   <li><strong>Start/Stop</strong>: whether Start, Stop and Continue are sent with the clock.</li>
 </ul>
+<p>The same two menus are in Setup › Settings › Ports.</p>
 
 <h2>Transform</h2>
 
@@ -348,25 +352,25 @@
 
 <h2>Sound</h2>
 
-<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The switch at the top right of the page shows three sections (pressing F5 again moves to the next one):</p>
+<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The switch at the top left of the page shows three sections (pressing F5 again moves to the next one); <strong>Per frame</strong> is at the top right:</p>
 
 <ul>
   <li><strong>Emitters</strong>: each colour's 16 parameters, a column per colour: Volume, Length (cell and note), Density, Shape, Shape attack, Pan, Tune spread, Octave, Relative X and Y, Spray X and Y, Tone width and centre, and FX send.</li>
-  <li><strong>Effects</strong>: Filter (cutoff, resonance), Reverb (size, colour, mix), Delay (feedback, time, colour, mix), Chorus (depth, speed, flange, mix), the envelope (attack, decay, sustain, release), the Mod wheel (which the Tempera can use as a modulator source) and the Damper (a button: On or Off).</li>
-  <li><strong>Tracks</strong>: the 8 track volumes with their Arm buttons, the sizes of modulators 1 to 10, and what Hold plays.</li>
+  <li><strong>Effects</strong>: Filter (cutoff, resonance), Reverb (size, colour, mix), Delay (feedback, time, colour, mix), Chorus (depth, speed, flange, mix), the envelope (attack, decay, sustain, release), the Mod wheel (which the Tempera can use as a modulator source) and the Damper (a switch: Off or On).</li>
+  <li><strong>Tracks</strong>: the 8 track volumes with their Arm buttons, the sizes of modulators 1 to 10, and below them Hold: what Hold plays.</li>
 </ul>
 
 <ul>
-  <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> until you set it here or a file sets it. Only set values are sent.</li>
+  <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> and a hollow knob until you set it here or a file sets it. Only set values are sent.</li>
   <li>Right-click a slider to unset it.</li>
-  <li>Set values are saved with the sequence. Loading it sends them while <strong>Load sends</strong> is On, so a file never changes sounds it doesn't mention.</li>
+  <li>Set values are saved with the sequence. Loading it sends them while <strong>Load sends</strong> (in Setup › Settings › App) is On, so a file never changes sounds it doesn't mention.</li>
   <li><strong>Send all</strong> sends every set value again (what's in effect at the current frame), for example after switching the Tempera on.</li>
   <li><strong>Unset all</strong> forgets them without sending anything.</li>
 </ul>
 
 <h3>Changing the sound from frame to frame</h3>
 
-<p>Turn <strong>Per frame</strong> On (in the row). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. Move between frames with the frame bar under the grid.</p>
+<p>Turn <strong>Per frame</strong> On (top right of the page). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. Move between frames with the frame bar under the grid.</p>
 
 <ol>
   <li>Per frame On.</li>
@@ -384,7 +388,7 @@
 
 <h3>What Hold plays</h3>
 
-<p><strong>Hold plays</strong> and <strong>Velocity</strong>, at the bottom of the Tracks section, choose the note Hold keeps on (C4 at 100 to start with). A change while Hold is on is heard at once. They're remembered between runs. The note is also in Record › Voice.</p>
+<p><strong>Note</strong> and <strong>Velocity</strong>, in Hold at the bottom of the Tracks section, choose the note Hold keeps on (C4 at 100 to start with). A change while Hold is on is heard at once. They're remembered between runs. The note is also in Record › Voice.</p>
 
 <h3>Arm</h3>
 
@@ -392,10 +396,10 @@
 
 <h2>Setup</h2>
 
-<p>Three sections, chosen with the switch at the top right of the page (pressing F6 again moves to the next one):</p>
+<p>Three sections, chosen with the switch at the top left of the page (pressing F6 again moves to the next one):</p>
 
 <ul>
-  <li><strong>Settings</strong>: things you set once: the MIDI channel, the Control channel, 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour), and Max BPM (200 to 1000).</li>
+  <li><strong>Settings</strong>: things you set once, in three groups, each with a line on what it's for. <strong>Ports</strong>: In, Out, Clock from, Clock to and Keys from (the same menus as in the header and on the Play and Record pages). <strong>Tempera</strong>: the MIDI channel, the Control channel, and 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour). <strong>App</strong>: Max BPM (200 to 1000) and Load sends.</li>
   <li><strong>Keys</strong>: every key in one list, and the place to change them. Click a key, then press the new one, holding Shift, Ctrl or Alt (Cmd or Option on the Mac) if you want them; Escape or a click elsewhere cancels. If another action already has that key, a line under the row says which, with <strong>Swap</strong> (the other action takes your old key) and <strong>Cancel</strong>. Keys you've changed are amber, with ↺ beside them to put back the default; <strong>Reset all keys</strong> puts back all of them. Escape, and the system's own shortcuts (Cmd+Q on the Mac, Alt+F4 on Windows), can't be used.</li>
   <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time; warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
 </ul>
