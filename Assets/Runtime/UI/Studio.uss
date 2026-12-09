@@ -164,7 +164,6 @@
     padding: 0;
     -unity-background-scale-mode: stretch-to-fill;
 }
-.emitter--small { width: 42px; height: 42px; border-radius: 21px; }
 .emitter--tiny { width: 18px; height: 18px; border-radius: 9px; }
 .emitter--selected { border-width: 3px; border-color: #FFFFFF; }
 .emitter--dim { opacity: 0.3; }
@@ -188,7 +187,7 @@
 .frame-bar > .bar-row.is-first { margin-top: 0; }
 
 /* ---------- buttons ---------- */
-.btn, .tab, .seg-opt, .row-btn {
+.btn, .tab, .seg-opt {
     -unity-text-align: middle-center;
     white-space: nowrap;
     overflow: hidden;
@@ -218,7 +217,7 @@
 /* raised: 1.2's own button sprite (Textures/button.png: a blue-grey gradient with a bright top row and a dark outline,
    9-sliced at 3) tinted per state as the original did, a light top / left edge and a dark 2 px bottom / right edge, its
    shadow. Pressed, the edges swap */
-.btn, .row-btn, .key {
+.btn, .key {
     background-image: url("project://database/Assets/Runtime/UI/Textures/button.png");
     -unity-slice-left: 3;
     -unity-slice-top: 3;
@@ -235,11 +234,11 @@
     border-right-color: var(--edge-shadow);
     border-bottom-color: var(--edge-shadow);
 }
-.btn:hover, .row-btn:hover, .key:hover {
+.btn:hover, .key:hover {
     -unity-background-image-tint-color: var(--face-hover);
     background-color: rgba(0, 0, 0, 0);
 }
-.btn:active, .row-btn:active, .key:active {
+.btn:active, .key:active {
     -unity-background-image-tint-color: var(--face-down);
     border-top-width: 2px;
     border-left-width: 2px;
@@ -254,7 +253,7 @@
 /* lit and recording: the neutral gradient (Textures/face.png) tinted amber / red, as amber over the blue-grey sprite
    went olive (a changed key's dark amber too, under Setup). A lit button's edges are amber too. Hovered, they stay
    lit, a little brighter: these come after the hover and pressed rules above, which they'd otherwise lose to */
-.btn--on, .row-btn--on, .seg-opt--on, .key--waiting, .key--changed, .key--clash, .btn--rec, .row-btn--rec, .arm--on {
+.btn--on, .seg-opt--on, .key--waiting, .key--changed, .key--clash, .btn--rec, .arm--on {
     background-image: url("project://database/Assets/Runtime/UI/Textures/face.png");
     -unity-slice-left: 0;
     -unity-slice-top: 0;
@@ -262,11 +261,11 @@
     -unity-slice-bottom: 0;
     -unity-background-scale-mode: stretch-to-fill;
 }
-.btn--on, .row-btn--on, .seg-opt--yes.seg-opt--on, .key--waiting { -unity-background-image-tint-color: var(--on); }
-.btn--on:hover, .row-btn--on:hover, .key--waiting:hover { -unity-background-image-tint-color: var(--on-hover); }
-.btn--rec, .row-btn--rec, .arm--on { -unity-background-image-tint-color: var(--rec); }
-.btn--rec:hover, .row-btn--rec:hover, .arm--on:hover { -unity-background-image-tint-color: var(--rec-hover); }
-.btn--on, .row-btn--on {
+.btn--on, .seg-opt--yes.seg-opt--on, .key--waiting { -unity-background-image-tint-color: var(--on); }
+.btn--on:hover, .key--waiting:hover { -unity-background-image-tint-color: var(--on-hover); }
+.btn--rec, .arm--on { -unity-background-image-tint-color: var(--rec); }
+.btn--rec:hover, .arm--on:hover { -unity-background-image-tint-color: var(--rec-hover); }
+.btn--on {
     border-top-color: #FFD48C;
     border-left-color: #E8AE55;
     border-right-color: #3A2606;
@@ -309,33 +308,13 @@
 .btn--quiet.btn--danger { color: #E8705F; }
 
 /* a disabled button stays raised (the default theme would fade it to half); only its text dims */
-.btn:disabled, .row-btn:disabled { opacity: 1; color: var(--disabled); }
-.row-btn:disabled > .row-cap, .row-btn:disabled > .row-value { color: var(--disabled); }
+.btn:disabled { opacity: 1; color: var(--disabled); }
 
-/* ---------- the row under the screen: a caption and a value on each button ---------- */
+/* ---------- the row under the screen: a page's actions (Compose, Sound) ---------- */
 .row-panel { height: 52px; padding: 9px 10px; flex-direction: row; flex-shrink: 0; }
 .row-panel--hidden { display: none; }
 .row { flex-grow: 1; flex-direction: row; display: none; }
 .row--shown { display: flex; }
-.row-btn {
-    flex-grow: 1;
-    flex-basis: 0;
-    height: 34px;
-    margin: 0 4px;
-    padding: 0 8px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius);
-    background-color: var(--btn);
-}
-.row-btn--on { background-color: var(--on); }
-.row-btn--rec { background-color: var(--rec); }
-.row-cap { font-size: 10px; color: var(--muted); margin-right: 6px; -unity-text-align: middle-left; padding: 0; }
-.row-value { font-size: 13px; -unity-font-style: bold; color: var(--text); -unity-text-align: middle-left; padding: 0; overflow: hidden; }
-.row-btn--on > .row-cap, .row-btn--on > .row-value { color: var(--on-text); }
-.row-btn--rec > .row-cap, .row-btn--rec > .row-value { color: #FFFFFF; }
-.row-text { color: var(--muted); -unity-text-align: middle-left; padding-left: 6px; white-space: normal; }
 
 /* ---------- switches: a recessed track, the option that's on raised and lit ---------- */
 .seg {
@@ -347,7 +326,6 @@
     border-radius: var(--radius);
 }
 .seg:disabled { opacity: 0.4; }
-.seg--small { height: 30px; }
 .seg-opt {
     flex-grow: 1;
     flex-basis: 0;
@@ -383,7 +361,6 @@
     border-right-color: #C9861F;
     border-bottom-color: #7A4E0C;
 }
-.seg--small > .seg-opt { padding: 0 3px; }
 .tab { font-size: 15px; color: #C9CCD1; -unity-font-style: normal; }
 .tab.seg-opt--on { color: #FFFFFF; -unity-font-style: bold; }
 
@@ -484,7 +461,7 @@
 /* a field that doesn't apply (Clock from outside Receive, Count-in for Touch) dims as a whole, label too */
 .field:disabled { opacity: 0.4; }
 .field:disabled .unity-disabled, .field:disabled .seg { opacity: 1; }
-.field > .seg, .field > .btn, .field > .row-btn, .field > .bar-row { flex-grow: 1; }
+.field > .seg, .field > .btn, .field > .bar-row { flex-grow: 1; }
 .stack > * { margin-bottom: 8px; }
 .stack > .is-last { margin-bottom: 0; }
 .valbox {
@@ -497,7 +474,6 @@
     -unity-font-style: bold;
     font-size: 15px;
 }
-.valbox--big { height: 56px; font-size: 28px; }
 /* help: plain text at the foot of its section, no box (a box read as a field) */
 .hint {
     padding: 0;
