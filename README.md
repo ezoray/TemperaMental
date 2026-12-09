@@ -30,6 +30,8 @@ TemperaMental is a Windows and macOS application for composing and playing back 
 3. Run the executable, the Tempera should be detected automatically
 4. Draw on the grid with the mouse; emitters will appear on the hardware in real time
 
+The app isn't signed by Apple or Microsoft, so the first time you open it macOS or Windows may ask you to confirm: the user guide's Getting Started says how.
+
 For everything else, the user guide included with the release covers the app in full detail.
 
 ---
