@@ -3,7 +3,8 @@
    own button and colour-circle sprites; amber for anything that's on, red for recording. The grid's cells keep the
    app's own sprite and colours (set from GridConfig in code).
    - UI Toolkit has no :first-child / :last-child: UiRoot.MarkEnds tags each element's first / last child with is-first /
-     is-last, and UiRoot adds the layers (.panel-texture, .panel-bevel, .panel-shadow) panels and sections draw with.
+     is-last, and UiRoot adds the layers (.panel-texture, .panel-bevel, .panel-shadow, .grain-layer, .grain-spray)
+     panels, sections and the colour circles draw with.
    - The project renders in linear colour space, so a semi-transparent overlay's alpha is worked out in linear terms
      (the textures' are).
    - Opacity fades each layer of an element on its own, so the colour under a sprite shows through a faded control (a
@@ -146,11 +147,39 @@
 }
 .section .shadow-top { height: 2px; }
 .section .shadow-left { width: 2px; }
+/* the grain of a sunk area (the grid and every section), under its shadow: the slate seen close as a material, each
+   grain its own faint tone with a fine dark seam (Textures/grain.png, an opaque tile on the slate, so its colours land
+   as drawn). UiRoot lines the tile up with the window, so it runs on from one section to the next */
+.grain-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("project://database/Assets/Runtime/UI/Textures/grain.png");
+    background-repeat: repeat repeat;
+    background-size: 384px 384px;
+}
 
-/* ---------- the grid: sunk, solid slate (no blocks, so nothing competes with the cells) ---------- */
+/* ---------- the grid: sunk, with the grain (no blocks, so nothing competes with the cells) ---------- */
 .grid-panel { flex-grow: 1; padding: 16px; }
 .draw-colours { flex-direction: row; height: 72px; flex-shrink: 0; margin-bottom: 6px; }
 .draw-slot { flex-grow: 1; flex-basis: 0; align-items: center; justify-content: center; }
+/* grains sprayed out from each colour circle in its colour, fading with distance (Textures/spray_*.png; the lighter
+   colours are drawn fainter so the four look equally strong), under the circle */
+.grain-spray {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150px;
+    height: 72px;
+    margin-left: -75px;
+    margin-top: -36px;
+}
+.grain-spray--blue { background-image: url("project://database/Assets/Runtime/UI/Textures/spray_blue.png"); }
+.grain-spray--red { background-image: url("project://database/Assets/Runtime/UI/Textures/spray_red.png"); }
+.grain-spray--yellow { background-image: url("project://database/Assets/Runtime/UI/Textures/spray_yellow.png"); }
+.grain-spray--green { background-image: url("project://database/Assets/Runtime/UI/Textures/spray_green.png"); }
 .grid { flex-direction: row; flex-wrap: wrap; align-self: center; }
 .cell { -unity-background-scale-mode: stretch-to-fill; }
 
@@ -437,8 +466,8 @@
 .col--side { width: 300px; flex-shrink: 0; }
 .col.is-first { margin-left: 0; }
 
-/* each group of controls is a section, sunk like the grid but only 2 px deep, on its plain face (UiRoot adds the
-   shadow). Sections in a row of columns end on one line: a column's last section takes the rest of its height */
+/* each group of controls is a section, sunk like the grid but only 2 px deep, with the grid's grain (UiRoot adds both
+   layers). Sections in a row of columns end on one line: a column's last section takes the rest of its height */
 .section { flex-shrink: 0; padding: 12px; margin-bottom: 16px; background-color: var(--slate); }
 .section > .is-last { margin-bottom: 0; }
 /* the default theme gives labels a top and bottom margin: none here, so rows are as tall as their controls */

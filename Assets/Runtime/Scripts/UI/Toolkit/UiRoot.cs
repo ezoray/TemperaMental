@@ -90,7 +90,8 @@ namespace TemperaMental.UI.Toolkit
 
         // behind every panel's content (a panel draws its own background first, so these are children under the
         // content): the faint block texture and the raised edge. The grid and the readout screen are sunk instead,
-        // so they get the inner shadow in place of the texture, and the grid has no edge
+        // so they get the inner shadow in place of the texture, and the grid has no edge but the grain under its
+        // shadow, as every section has. Each colour circle has its spray of grains under it
         private void AddPanelLayers()
         {
             root.Q("App").Insert(0, Layer("panel-texture"));
@@ -101,9 +102,20 @@ namespace TemperaMental.UI.Toolkit
                 bool isSunk = isGrid || panel.ClassListContains("readouts");
                 panel.Insert(0, isSunk ? Shadow() : Layer("panel-texture"));
                 if (!isGrid) panel.Insert(1, Layer("panel-bevel"));
+                if (isGrid) panel.Insert(0, Grain(panel));
             }
 
             root.Query(className: "section").ForEach(AddSectionLayer);
+
+            foreach (VisualElement slot in root.Query(className: "draw-slot").ToList())
+            {
+                // DrawBlue → grain-spray--blue
+                string colour = slot.Q(className: "emitter")?.name?.Replace("Draw", "").ToLowerInvariant();
+                if (string.IsNullOrEmpty(colour)) continue;
+                VisualElement spray = Layer("grain-spray");
+                spray.AddToClassList("grain-spray--" + colour);
+                slot.Insert(0, spray);
+            }
         }
 
         private static VisualElement Layer(string className)
@@ -142,15 +154,41 @@ namespace TemperaMental.UI.Toolkit
 
         private static bool IsLayer(VisualElement element) =>
             element.ClassListContains("panel-texture") || element.ClassListContains("panel-shadow") ||
-            element.ClassListContains("panel-bevel");
+            element.ClassListContains("panel-bevel") || element.ClassListContains("grain-layer") ||
+            element.ClassListContains("grain-spray");
 
-        // an inner section (a recess in a panel), for sections built in code too: sunk like the grid, but shallower
+        // an inner section (a recess in a panel), for sections built in code too: sunk like the grid, but shallower,
+        // with the grid's grain under its shadow
         public static void AddSectionLayer(VisualElement section)
         {
             section.AddToClassList("section");
             foreach (VisualElement child in section.Children())
                 if (child.ClassListContains("panel-shadow")) return;
             section.Insert(0, Shadow());
+            section.Insert(0, Grain(section));
+        }
+
+        const float GrainTile = 384f;   // Textures/grain.png, drawn at its size (the theme's .grain-layer)
+
+        // the grain tile is lined up with the window's origin rather than each area's own, so the pattern runs on from
+        // one section to the next and no two sections start on the same grains. Lined up again whenever the layer or
+        // its area is laid out (first shown, resized, moved within its column)
+        private static VisualElement Grain(VisualElement area)
+        {
+            VisualElement grain = Layer("grain-layer");
+            grain.RegisterCallback<GeometryChangedEvent>(_ => AlignGrain(grain));
+            area.RegisterCallback<GeometryChangedEvent>(_ => AlignGrain(grain));
+            return grain;
+        }
+
+        private static void AlignGrain(VisualElement grain)
+        {
+            Rect bounds = grain.worldBound;
+            if (float.IsNaN(bounds.x) || float.IsNaN(bounds.y) || bounds.width <= 0) return;
+            float x = -(bounds.x - GrainTile * Mathf.Floor(bounds.x / GrainTile));
+            float y = -(bounds.y - GrainTile * Mathf.Floor(bounds.y / GrainTile));
+            grain.style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, x);
+            grain.style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, y);
         }
 
         public bool IsReady => root != null;
