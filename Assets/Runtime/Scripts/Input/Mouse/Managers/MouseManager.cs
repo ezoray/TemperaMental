@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using TemperaMental.Applications.Config;
+using TemperaMental.Grid;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -8,6 +10,9 @@ using UnityEngine.InputSystem;
 
 namespace TemperaMental.Input.Mouse
 {
+    // Drawing on the grid with the mouse: clicks and drags, passed on as screen positions (FrameEventController finds
+    // the cell). Only presses that start on the grid's own area count. One that starts on a control (the frame slider,
+    // a colour circle, an open menu) belongs to it, wherever the pointer goes before letting go.
     public class MouseManager : MonoBehaviour
     {
         [SerializeField] float dragDelay;
@@ -15,12 +20,15 @@ namespace TemperaMental.Input.Mouse
         [SerializeField] float processRate;
 
         TemperaMentalInputActions.MouseActions mouseActions;
+        GridManager grid;
         bool isInitialised;
 
+        // set only for presses that started on the grid
         bool isLeftPressed;
         bool isRightPressed;
         bool isLeftDragging;
         bool isRightDragging;
+        bool isLeftClickErasing;
 
         float leftHoldTimer;
         float rightHoldTimer;
@@ -39,6 +47,11 @@ namespace TemperaMental.Input.Mouse
             dragDelay = ConfigRegistry.App.DragDelay;
             dragDistanceThreshold = ConfigRegistry.App.DragDistanceThreshold;
             processRate = ConfigRegistry.App.ProcessRate;
+        }
+
+        private void Start()
+        {
+            grid = UiRoot.Find<GridManager>();
         }
 
         public void SetMouseActions(TemperaMentalInputActions.MouseActions mouseActions)
@@ -76,10 +89,7 @@ namespace TemperaMental.Input.Mouse
 
                 if (isLeftDragging && Time.time >= nextLeftProcessTime)
                 {
-                    // Ctrl-drag erases (Cmd-drag on the Mac, where Ctrl works too)
-                    Keyboard keyboard = Keyboard.current;
-                    bool isEraseHeld = keyboard != null && (keyboard.ctrlKey.isPressed || TemperaMental.Input.ChordInteraction.IsPrimaryHeld(keyboard));
-                    HandleDrag(isEraseHeld ? onRightClick : onLeftClick, ref lastLeftDragPos);
+                    HandleDrag(IsEraseHeld() ? onRightClick : onLeftClick, ref lastLeftDragPos);
                     nextLeftProcessTime = Time.time + processRate;
                 }
             }
@@ -105,40 +115,41 @@ namespace TemperaMental.Input.Mouse
 
         private void OnLeftClickStarted(InputAction.CallbackContext context)
         {
+            Vector2 mousePosition = mouseActions.Position.ReadValue<Vector2>();
+            if (!IsOnGrid(mousePosition)) return;
+
             isLeftPressed = true;
             leftHoldTimer = 0;
             isLeftDragging = false;
-            leftStartPos = mouseActions.Position.ReadValue<Vector2>();
+            leftStartPos = mousePosition;
+            isLeftClickErasing = IsEraseHeld();
         }
 
         private void OnLeftClickCanceled(InputAction.CallbackContext context)
         {
-            if (!isLeftDragging)
-            {
-                Vector2 mousePosition = mouseActions.Position.ReadValue<Vector2>();
-                if (!IsInterfaceTouch(mousePosition))
-                    onLeftClick?.Invoke(mousePosition);
-            }
+            if (isLeftPressed && !isLeftDragging)
+                (isLeftClickErasing ? onRightClick : onLeftClick)?.Invoke(mouseActions.Position.ReadValue<Vector2>());
+
             isLeftPressed = false;
             isLeftDragging = false;
         }
 
         private void OnRightClickStarted(InputAction.CallbackContext context)
         {
+            Vector2 mousePosition = mouseActions.Position.ReadValue<Vector2>();
+            if (!IsOnGrid(mousePosition)) return;
+
             isRightPressed = true;
             rightHoldTimer = 0;
             isRightDragging = false;
-            rightStartPos = mouseActions.Position.ReadValue<Vector2>();
+            rightStartPos = mousePosition;
         }
 
         private void OnRightClickCanceled(InputAction.CallbackContext context)
         {
-            if (!isRightDragging)
-            {
-                Vector2 mousePosition = mouseActions.Position.ReadValue<Vector2>();
-                if (!IsInterfaceTouch(mousePosition))
-                    onRightClick?.Invoke(mousePosition);
-            }
+            if (isRightPressed && !isRightDragging)
+                onRightClick?.Invoke(mouseActions.Position.ReadValue<Vector2>());
+
             isRightPressed = false;
             isRightDragging = false;
         }
@@ -150,14 +161,17 @@ namespace TemperaMental.Input.Mouse
             if (mousePosition == lastPos) return;
             lastPos = mousePosition;
 
-            if (IsInterfaceTouch(mousePosition)) return;
-
             actionEvent?.Invoke(mousePosition);
         }
 
-        // The grid is part of the UI now: FrameEventController only acts when the pointer is over a grid cell with
-        // nothing drawn over it (GridManager.TryGetCellAtScreen), so nothing needs filtering here
-        private bool IsInterfaceTouch(Vector2 mousePosition) => false;
+        private bool IsOnGrid(Vector2 mousePosition) => grid != null && grid.IsDrawingArea(mousePosition);
+
+        // Ctrl with the left button erases (Cmd on the Mac, where Ctrl works too)
+        private static bool IsEraseHeld()
+        {
+            Keyboard keyboard = Keyboard.current;
+            return keyboard != null && (keyboard.ctrlKey.isPressed || ChordInteraction.IsPrimaryHeld(keyboard));
+        }
 
         private void Subscribe()
         {

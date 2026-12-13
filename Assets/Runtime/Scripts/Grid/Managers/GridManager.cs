@@ -32,6 +32,7 @@ namespace TemperaMental.Grid
         readonly bool[] isTwoLane = new bool[4];
         readonly bool[] isMuted = new bool[4];
 
+        VisualElement gridPanel;          // the sunk area: the colour circles, and the grid under them
         VisualElement gridElement;
         VisualElement[] cells;            // by Tempera index
 
@@ -56,6 +57,7 @@ namespace TemperaMental.Grid
 
         private void Build(VisualElement root)
         {
+            gridPanel = root.Q("GridPanel");
             gridElement = root.Q("Grid");
             cells = new VisualElement[width * height];
 
@@ -73,7 +75,7 @@ namespace TemperaMental.Grid
                 }
             }
 
-            root.Q("GridPanel").RegisterCallback<GeometryChangedEvent>(_ => Resize(root));
+            gridPanel.RegisterCallback<GeometryChangedEvent>(_ => Resize(root));
             root.RegisterCallback<GeometryChangedEvent>(_ => Resize(root));
 
             // the colour circles above the grid use the emitter sprite's shading, tinted
@@ -99,12 +101,11 @@ namespace TemperaMental.Grid
         private void Resize(VisualElement root)
         {
             // the grid panel fills the left column's height; the grid takes what's left under the colour circles
-            VisualElement panel = root.Q("GridPanel");
             VisualElement colours = root.Q("DrawColours");
-            if (panel == null || float.IsNaN(panel.contentRect.height) || panel.contentRect.height <= 0) return;
+            if (float.IsNaN(gridPanel.contentRect.height) || gridPanel.contentRect.height <= 0) return;
 
             const float panelPadding = 16f * 2f + 2f;
-            float available = panel.contentRect.height - colours.layout.height - 6f;
+            float available = gridPanel.contentRect.height - colours.layout.height - 6f;
             int cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(available / height));
             float side = cellSize * width;
 
@@ -132,16 +133,35 @@ namespace TemperaMental.Grid
         public bool TryGetCellAtScreen(Vector2 screenPosition, out Vector2Int cellPosition)
         {
             cellPosition = default;
-            if (gridElement == null || gridElement.panel == null) return false;
-
-            IPanel panel = gridElement.panel;
-            Vector2 panelPosition = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
-            VisualElement picked = panel.Pick(panelPosition);
+            VisualElement picked = Pick(screenPosition);
 
             if (picked == null || picked.parent != gridElement || !(picked.userData is Vector2Int position)) return false;
 
             cellPosition = position;
             return true;
+        }
+
+        // whether a mouse press at a screen position can draw: it's on the grid or in the sunk area round it (a stroke
+        // may start beside the grid and sweep in), not on a colour circle, nor on anything drawn over the grid (while a
+        // menu is open, a press anywhere only closes it)
+        public bool IsDrawingArea(Vector2 screenPosition)
+        {
+            for (VisualElement element = Pick(screenPosition); element != null; element = element.parent)
+            {
+                if (element is Button) return false;
+                if (element == gridPanel) return true;
+            }
+
+            return false;
+        }
+
+        // the topmost element under a screen position
+        private VisualElement Pick(Vector2 screenPosition)
+        {
+            if (gridElement == null || gridElement.panel == null) return null;
+
+            IPanel panel = gridElement.panel;
+            return panel.Pick(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y)));
         }
 
         public void RemoveTile(Vector2Int position)

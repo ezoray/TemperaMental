@@ -186,6 +186,9 @@ namespace TemperaMental.UI.Frames
             UiRoot.ForEach("FrameSlider", element =>
             {
                 if (!(element is SliderInt slider)) return;
+                // the value before the range: a range that ends below the slider's value makes it report a move to the
+                // new end, which went to the last frame. And after it, for a longer range
+                slider.SetValueWithoutNotify(frameNumber);
                 slider.highValue = frameTotal;
                 slider.SetValueWithoutNotify(frameNumber);
             });

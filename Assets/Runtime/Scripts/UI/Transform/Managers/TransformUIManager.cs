@@ -110,6 +110,7 @@ namespace TemperaMental.UI.Transforms
 
         public void ActionOnTransformsReset(TransformActiveEmitters activeEmitters)
         {
+            isLatched = false;
             isWrapping = false;
             ShowRow();
             SetDirectionsLit(TransformDirections.None, false);
@@ -132,6 +133,7 @@ namespace TemperaMental.UI.Transforms
         public void ActionOnLatchStateChanged(bool isOn)
         {
             isLatched = isOn;
+            if (!isOn) currentDirections = TransformDirections.None;
             ShowRow();
             for (int i = 0; i < DirectionNames.Length; i++)
             {

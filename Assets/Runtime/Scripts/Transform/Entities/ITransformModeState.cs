@@ -10,6 +10,8 @@ namespace TemperaMental.Transforms
         TransformDirections GetDirections();
         TransformDirections GetDirections(int emitterId);
         void SetDirections(TransformDirections directions);
+        // every colour's, where each has its own
+        void ClearDirections();
         int GetRate();
         void SetRate(int rate);
         bool ShouldFire(int tickCounter);

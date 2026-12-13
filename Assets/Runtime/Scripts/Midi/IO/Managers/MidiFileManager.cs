@@ -56,27 +56,39 @@ namespace TemperaMental.Midi.IO
             try
             {
                 if (fileService.TryOpenMidiFile(out MidiFile midiFile, isAppend))
-                {
-                    List<Frame> frames = transformService.FromMidiFileToFrames(midiFile);
-                    int bpm = MidiUtils.GetBpmFromMidiFile(midiFile);
-
-                    LogMan.Log($"File " + (isAppend ? appendLog : loadLog));
-
-                    onBpmLoaded?.Invoke(bpm);
-                    onFramesLoaded?.Invoke(frames, isAppend);
-
-                    if (!isAppend)
-                    {
-                        onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
-                        onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
-                        onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
-                            ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC, ConfigRegistry.Midi.FrameStartPrefix));
-                    }
-                }
+                    ApplyMidiFile(midiFile, isAppend);
             }
             catch (Exception ex)
             {
                 LogMan.LogError($"Error loading file: {ex}");
+            }
+        }
+
+        // a file without frames (a song from another program) changes nothing: its tempo, Program Change and CCs aren't
+        // meant for the Tempera, and the Sound values they'd replace can't be brought back with Undo
+        public void ApplyMidiFile(MidiFile midiFile, bool isAppend)
+        {
+            List<Frame> frames = transformService.FromMidiFileToFrames(midiFile);
+
+            if (frames.Count == 0)
+            {
+                LogMan.LogWarning("No frames in that file, so nothing changed");
+                return;
+            }
+
+            int bpm = MidiUtils.GetBpmFromMidiFile(midiFile);
+
+            LogMan.Log($"File " + (isAppend ? appendLog : loadLog));
+
+            onBpmLoaded?.Invoke(bpm);
+            onFramesLoaded?.Invoke(frames, isAppend);
+
+            if (!isAppend)
+            {
+                onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
+                onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
+                onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
+                    ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC, ConfigRegistry.Midi.FrameStartPrefix));
             }
         }
     }

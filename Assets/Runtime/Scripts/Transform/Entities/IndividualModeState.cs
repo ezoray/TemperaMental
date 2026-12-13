@@ -54,6 +54,12 @@ namespace TemperaMental.Transforms
         public void SetDirections(TransformDirections directions) =>
             emitters[selectedEmitter].CurrentDirections = directions;
 
+        public void ClearDirections()
+        {
+            foreach (var emitter in emitters)
+                emitter.CurrentDirections = TransformDirections.None;
+        }
+
         public int GetRate() => emitters[selectedEmitter].Rate;
 
         public void SetRate(int rate) => emitters[selectedEmitter].Rate = rate;

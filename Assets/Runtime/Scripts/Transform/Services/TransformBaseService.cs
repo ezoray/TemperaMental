@@ -273,7 +273,7 @@ namespace TemperaMental.Transforms
             isLatched = !isLatched;
 
             if (!isLatched)
-                currentModeState.SetDirections(TransformDirections.None);
+                ClearDirections();
 
             onLatchStateChanged?.Invoke(isLatched);
         }
@@ -281,9 +281,17 @@ namespace TemperaMental.Transforms
         public void ClearLatch()
         {
             isLatched = false;
-            currentModeState.SetDirections(TransformDirections.None);
+            ClearDirections();
 
             onLatchStateChanged?.Invoke(isLatched);
+        }
+
+        // in both modes and for every colour, not only those shown: any left would repeat again, unlit, the next time
+        // this transform is latched
+        private void ClearDirections()
+        {
+            simpleModeState.ClearDirections();
+            individualModeState.ClearDirections();
         }
 
         public virtual void ResetTransform()

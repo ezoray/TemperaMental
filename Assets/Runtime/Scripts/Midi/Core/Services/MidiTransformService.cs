@@ -25,7 +25,8 @@ namespace TemperaMental.Midi.Transforms
     // on the frame's first tick are folded into them.
     //
     // Format 1 (older files, or any file without the format marker): read as before, grouping CCs into frames by
-    // quarter note and applying placements only.
+    // quarter note and applying placements only. Nothing counts until emitters are first cleared, as every version's
+    // files do at the start, so an ordinary song has no frames.
     public class MidiTransformService : MonoBehaviour
     {
         const int MICROSECONDS_PER_MINUTE = 60_000_000;
@@ -517,12 +518,20 @@ namespace TemperaMental.Midi.Transforms
             long currentFrameTick = -1;
             Frame currentFrame = null;
             byte currentEmitterId = 0;
+            bool isCleared = false;
 
             // add events to frame based on the calculation of what events belong in each frame
             foreach (var timedEvent in timedEvents)
             {
                 // skip non-CC events entirely — markers should not trigger frame boundaries
                 if (timedEvent.Event is not ControlChangeEvent cc) continue;
+
+                int controlNumber = cc.ControlNumber;
+                int value = cc.ControlValue;
+
+                // in any other program's file CC10 and CC11 are pan and expression
+                isCleared |= controlNumber == removeCC && value == clearEmittersValue;
+                if (!isCleared || !IsEmitterControl(controlNumber, value)) continue;
 
                 long frameTick = (timedEvent.Time / fileTicksPerFrame) * fileTicksPerFrame;
 
@@ -538,15 +547,13 @@ namespace TemperaMental.Midi.Transforms
                     currentEmitterId = 0;
                 }
 
-                int controlNumber = (int)cc.ControlNumber;
-
                 if (controlNumber == activateCC)
                 {
-                    currentEmitterId = (byte)cc.ControlValue;
+                    currentEmitterId = (byte)value;
                 }
                 else if (controlNumber == placeCC)
                 {
-                    currentFrame.AddEmitter(EmitterUtils.IndexToPosition((byte)cc.ControlValue), currentEmitterId, enforceTwoLane: false);
+                    currentFrame.AddEmitter(EmitterUtils.IndexToPosition((byte)value), currentEmitterId, enforceTwoLane: false);
                 }
             }
 
@@ -556,6 +563,16 @@ namespace TemperaMental.Midi.Transforms
             }
 
             return frames;
+        }
+
+        // one of the three CCs that place emitters, with a value the app could have written
+        private bool IsEmitterControl(int controlNumber, int value)
+        {
+            if (controlNumber == activateCC) return value < emitterCount;
+            if (controlNumber == placeCC) return value < gridSize;
+            if (controlNumber == removeCC) return value < gridSize || value == clearEmittersValue;
+
+            return false;
         }
 
         private long GetTicksPerFrame(MidiFile midiFile)

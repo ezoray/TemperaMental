@@ -6,10 +6,10 @@ namespace TemperaMental.Applications.Core
     using UnityEngine;
 
     // Keeps a windowed app a usable size. Since 2.0 the window can be any shape (the UI scales to fit, the grid takes
-    // the left column's height); this opens it at DefaultWidth × DefaultHeight if it's smaller than the minimum (the
-    // first run, or a size saved by an earlier version) and doesn't let it be made smaller than MinWidth × MinHeight,
-    // once a resize has settled. At start it also keeps the window inside the screen's work area (clear of the menu
-    // bar and the Dock or taskbar): macOS lets a window run under the Dock, which hid the bottom of the app.
+    // the left column's height); this opens it at DefaultWidth × DefaultHeight on a Retina Mac's first run and if it's
+    // smaller than the minimum (a size saved by an earlier version), and doesn't let it be made smaller than MinWidth ×
+    // MinHeight, once a resize has settled. At start it also keeps the window inside the screen's work area (clear of
+    // the menu bar and the Dock or taskbar): macOS lets a window run under the Dock, which hid the bottom of the app.
     // The sizes are in points, what the user sees. Unity sizes a macOS window in pixels, so on a Retina screen (2
     // pixels a point) its 1440 × 900 is a window half as wide and high as meant, with the UI drawn at half size; the
     // sizes are multiplied by the window's pixels per point there. Windows sizes stay in pixels, as before 2.0.
@@ -53,7 +53,7 @@ namespace TemperaMental.Applications.Core
             Debug.Log($"Work area {area.x} × {area.y} points");
 
             int width = Screen.width, height = Screen.height;
-            if (!IsLargeEnough())
+            if (!IsLargeEnough() || IsFirstRunSize())
             {
                 width = InPixels(defaultWidth);
                 height = InPixels(defaultHeight);
@@ -186,6 +186,10 @@ namespace TemperaMental.Applications.Core
         }
 
         bool IsLargeEnough() => Screen.width >= InPixels(minWidth) && Screen.height >= InPixels(minHeight);
+
+        // a Retina Mac's first run: Unity opens the window at the player's default size (DefaultWidth × DefaultHeight)
+        // taken as pixels, so half the size meant. That's over the minimum, so it has to be looked for
+        bool IsFirstRunSize() => pixelsPerPoint > 1f && Screen.width == defaultWidth && Screen.height == defaultHeight;
 
         int InPixels(int points) => Mathf.RoundToInt(points * pixelsPerPoint);
 
