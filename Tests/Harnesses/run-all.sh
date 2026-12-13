@@ -125,6 +125,13 @@ run VoiceHarness Disarm
 run RecordTestHarness Cleanup
 
 fresh
+echo "===== WorkflowHarness" >> $LOG
+run WorkflowHarness Setup
+run WorkflowHarness Slider
+run WorkflowHarness MouseStart; pause 15; run WorkflowHarness MousePoll
+for e in LoadNothing OldFiles ResetLatch Unlatch Cleanup; do run WorkflowHarness $e; done
+
+fresh
 echo "===== UiHarness" >> $LOG
 for p in Compose Play Transform Record Sound Setup; do run UiHarness Page $p; run UiHarness State; done
 run UiHarness Press ClockTo
