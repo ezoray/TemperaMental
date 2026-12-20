@@ -142,7 +142,7 @@ namespace TemperaMental.Transforms
             var output = new FrameSnapshot((ulong[])beatGroups.Clone(), events);
             lastBeatOutput = output;
 
-            outputScheduler.EnqueueFrame(output.StartGroups);
+            if (!outputScheduler.AreEditsHeld) outputScheduler.EnqueueFrame(output.StartGroups);
             beatResults.Enqueue(output);
         }
 

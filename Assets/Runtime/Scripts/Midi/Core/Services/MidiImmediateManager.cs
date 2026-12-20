@@ -16,17 +16,20 @@ namespace TemperaMental.Midi.Core
 
         private bool SequencerRunning => playbackState == PlaybackState.Playing;
 
+        // armed to record from a cleared Tempera: nothing goes on it from the app until then
+        private bool IsHeldBack => !SequencerRunning && outputScheduler.AreEditsHeld;
+
         // changes that came from the Tempera are already on it, so they're never sent back (loop protection)
         public void AddEmitter(EmitterDetail emitterDetail)
         {
-            if (emitterDetail.IsFromTempera) return;
+            if (emitterDetail.IsFromTempera || IsHeldBack) return;
 
             outputScheduler.EnqueueAddEmitter(emitterDetail.EmitterId, EmitterUtils.PositionToIndex(emitterDetail.Position));
         }
 
         public void RemoveEmitter(EmitterDetail emitterDetail)
         {
-            if (emitterDetail.IsFromTempera) return;
+            if (emitterDetail.IsFromTempera || IsHeldBack) return;
 
             outputScheduler.EnqueueRemoveEmitter(EmitterUtils.PositionToIndex(emitterDetail.Position));
         }
@@ -66,7 +69,7 @@ namespace TemperaMental.Midi.Core
         public void SendFrame(ulong[] emitterGroups)
         {
             // the sequencer owns the output while it plays
-            if (SequencerRunning) return;
+            if (SequencerRunning || IsHeldBack) return;
 
             outputScheduler.EnqueueFrame(emitterGroups);
         }

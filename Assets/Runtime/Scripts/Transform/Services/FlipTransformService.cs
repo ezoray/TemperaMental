@@ -51,6 +51,14 @@ namespace TemperaMental.Transforms
                 // re-process those already-placed foreign bits a second time
                 System.Array.Copy(groups, tickStartSnapshot, groups.Length);
 
+                // every firing emitter's own bits leave the buffer before any are written, so colours
+                // that trade places don't block each other's way (as in Shift)
+                for (int i = 0; i < 4; i++)
+                {
+                    if (ShouldEmitterFire(i) && GetEmitterDirections(i) != TransformDirections.None)
+                        intermediateGroups[i] &= ~tickStartSnapshot[i];
+                }
+
                 for (int i = 0; i < 4; i++)
                 {
                     if (!ShouldEmitterFire(i))
@@ -164,16 +172,20 @@ namespace TemperaMental.Transforms
             System.Array.Copy(groups, intermediateGroups, groups.Length);
 
             int emitterId = IndividualEmitter;
-            DoSingleTransformForEmitter(intermediateGroups, intermediateGroups[emitterId], direction, emitterId);
+            ulong ownMask = intermediateGroups[emitterId];
+
+            intermediateGroups[emitterId] = 0;
+            DoSingleTransformForEmitter(intermediateGroups, ownMask, direction, emitterId);
 
             return intermediateGroups;
         }
 
         // individual mode — flips only the specified emitter in place within intermediateGroups.
-        // 'ownMask' is this emitter's bits as they were at the START of this tick — not
-        // read live from groups[emitterId], since an earlier-firing emitter this same
-        // tick may have already reassigned bits into this slot via 2-Lane entry, and
-        // those must not be re-processed as if they belonged to this emitter's turn
+        // 'ownMask' is this emitter's bits as they were at the START of this tick, which the
+        // caller has already taken out of groups. They're not read live from groups[emitterId],
+        // since an earlier-firing emitter this same tick may have already reassigned bits into
+        // this slot via 2-Lane entry, and those must survive, not be re-processed as if they
+        // belonged to this emitter's turn
         private void DoSingleTransformForEmitter(ulong[] groups, ulong ownMask, TransformDirections direction, int emitterId)
         {
             bool hasHorizontal =
@@ -188,11 +200,6 @@ namespace TemperaMental.Transforms
             bool[] twoLaneActive = EmitterSettingsManager.CurrentTwoLanes;
 
             ulong mask = ownMask;
-
-            // only remove THIS emitter's own original bits from its slot — anything
-            // else currently in the slot (reassigned in by an earlier emitter's turn
-            // this same tick) must survive
-            groups[emitterId] &= ~mask;
 
             for (int x = 0; x < gridWidth; x++)
             {

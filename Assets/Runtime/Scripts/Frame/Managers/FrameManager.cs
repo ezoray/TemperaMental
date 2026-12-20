@@ -75,6 +75,7 @@ namespace TemperaMental.Frames
         string lastEditLabel;
         float lastEditTime;
         bool isNewStepPending = true;
+        bool isTakeStepStarted;
         int gestureFrameSeen = -1;
 
         bool isErasing;
@@ -120,8 +121,12 @@ namespace TemperaMental.Frames
 
         public void SetTemperaRecordState(RecordState state)
         {
-            // each take is one undo step of its own, however it was started
-            if (state == RecordState.Recording && temperaRecordState != RecordState.Recording) isNewStepPending = true;
+            // each take is one undo step of its own, however it was started, and so is the first change after it
+            if ((state == RecordState.Recording) != (temperaRecordState == RecordState.Recording))
+            {
+                isNewStepPending = true;
+                isTakeStepStarted = false;
+            }
 
             temperaRecordState = state;
             RaiseUndoAvailability();
@@ -632,6 +637,13 @@ namespace TemperaMental.Frames
             float now = Time.unscaledTime;
             bool isTemperaPause = label == "Tempera edit" && now - lastEditTime > TemperaEditPause;
             bool isNewStep = isNewStepPending || isAlwaysNew || label != lastEditLabel || isTemperaPause || undoSteps.Count == 0;
+
+            // a take is one step, whatever is pressed while it runs
+            if (temperaRecordState == RecordState.Recording)
+            {
+                isNewStep = !isTakeStepStarted;
+                isTakeStepStarted = true;
+            }
 
             lastEditLabel = label;
             lastEditTime = now;

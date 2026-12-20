@@ -91,8 +91,11 @@ namespace TemperaMental.Midi.Output
 
         readonly ConcurrentQueue<OutputCommand> commands = new ConcurrentQueue<OutputCommand>();
 
-        // what the device shows, copied for other threads whenever it changes
+        // what the device shows, copied for other threads whenever it changes, and the commands not yet worked into it
         volatile ulong[] publishedDeviceGroups;
+        int unprocessedCommands;
+
+        volatile bool areEditsHeld;
 
         // colours muted on the Playback page (bit n = colour n): they're kept off the device
         volatile int muteMask;
@@ -199,7 +202,7 @@ namespace TemperaMental.Midi.Output
         {
             outputDevice = null;
 
-            while (commands.TryDequeue(out _)) { }
+            while (commands.TryDequeue(out _)) Interlocked.Decrement(ref unprocessedCommands);
 
             onPlaybackReadyStateChanged?.Invoke(false);
         }
@@ -341,8 +344,27 @@ namespace TemperaMental.Midi.Output
             return (ulong[])publishedDeviceGroups.Clone();
         }
 
+        // any thread: the same without copying it, so never modify it (it's replaced whenever it changes). False while
+        // commands are still queued, as they may change it
+        public bool TryGetSettledGroups(out ulong[] groups)
+        {
+            bool isSettled = Volatile.Read(ref unprocessedCommands) == 0;
+
+            groups = isSettled ? publishedDeviceGroups : null;
+            return isSettled;
+        }
+
+        // on while a recording that starts from a cleared device is armed: edits made in the app (drawing, another frame,
+        // a transform's result) aren't sent, so it stays clear. Playback isn't an edit. Any thread
+        public bool AreEditsHeld
+        {
+            get => areEditsHeld;
+            set => areEditsHeld = value;
+        }
+
         private void Enqueue(OutputCommand command)
         {
+            Interlocked.Increment(ref unprocessedCommands);
             commands.Enqueue(command);
             wakeHandle?.Set();
         }
@@ -472,9 +494,12 @@ namespace TemperaMental.Midi.Output
             burstIndex = 0;
 
             isDeviceChanged = false;
+            int processed = 0;
 
             while (burstCount == 0 && commands.TryDequeue(out OutputCommand command))
             {
+                processed++;
+
                 // emitter commands (other than selects) change what the device shows
                 isDeviceChanged |= command.Type < CommandType.NoteOn &&
                                    command.Type != CommandType.SelectEmitter && command.Type != CommandType.DeviceSelected;
@@ -542,6 +567,8 @@ namespace TemperaMental.Midi.Output
 
             if (isDeviceChanged)
                 publishedDeviceGroups = (ulong[])deviceGroups.Clone();
+
+            if (processed > 0) Interlocked.Add(ref unprocessedCommands, -processed);
 
             return burstCount > 0;
         }

@@ -8,6 +8,7 @@ using TemperaMental.Midi.Clock;
 using TemperaMental.Midi.Input;
 using TemperaMental.Midi.Output;
 using TemperaMental.Midi.Playbacks;
+using TemperaMental.Utils;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -22,8 +23,8 @@ namespace TemperaMental.Recording
     // tick in that frame.
     //
     // Replace: frames are rebuilt as the playhead reaches them, each starting from what the Tempera shows at that beat,
-    //   then what's played during it. Frames past the end are added. A Replace recording begun from stopped starts from
-    //   the starting state chosen in the Record settings (applied when armed).
+    //   then what's played during it. Frames past the end are added. Arming one while stopped puts the starting state
+    //   chosen in the Record settings on the Tempera; begun from stopped, it starts from what the Tempera shows by then.
     // Overdub: the frames play as usual, and placements and removals played are added to the frame playing at the
     //   time (colour selects aren't: playback sends its own).
     // In both, a note that changes nothing (an echo of what the app sent, or a repeat) isn't recorded.
@@ -101,9 +102,17 @@ namespace TemperaMental.Recording
 
         RecordState state;
 
-        // armed: what the Tempera showed when armed, and what's been played on it since
+        // armed: what the Tempera shows, less what's been played on it since (FollowShown), and the device record that was
+        // last compared with
         ulong[] armedStart;
         readonly List<InputEvent> armedEvents = new List<InputEvent>();
+        ulong[] seenGroups;
+
+        // the starting state it was armed with (null for Overdub), whether it has been put on the Tempera, and whether
+        // playback was running at the last look
+        RecordStartState? armedStartState;
+        bool isStartStateSent;
+        bool wasPlaying;
 
         // notes held now (channel * 128 + note): played on the Tempera or through Keys from (always recorded), on the
         // Tempera alone (for Status), and by Hold (recorded with Keep in take on); and the velocity each was last played with
@@ -117,8 +126,10 @@ namespace TemperaMental.Recording
         bool isKeepHold = true;
         bool isTouchOnBeat = true;
 
-        // a touch between beats waits for the next one to start the recording
+        // a touch between beats waits for the next one to start the recording. While playing, pausing or stopping
+        // meanwhile calls it off
         bool isStartWaiting;
+        bool isPunchInWaiting;
         long waitingStart;
 
         // and what was played from that touch until the beat belongs at the start (not before it); MaxValue for none
@@ -269,37 +280,20 @@ namespace TemperaMental.Recording
         private void Arm()
         {
             bool isPlaying = sequencer.State == PlaybackState.Playing;
-            FrameSnapshot current = frameManager.GetCurrentFrameSnapshot();
-
-            // the starting state is for a Replace recording begun from stopped; otherwise playback decides what's shown
-            if (mode == RecordMode.Replace && !isPlaying)
-            {
-                switch (startState)
-                {
-                    case RecordStartState.Clear:
-                        outputScheduler.EnqueueClearAll();
-                        armedStart = new ulong[emitterCount];
-                        break;
-
-                    case RecordStartState.Send:
-                        outputScheduler.EnqueueClearAll();
-                        outputScheduler.EnqueueFrame(current.StartGroups);
-                        armedStart = (ulong[])current.StartGroups.Clone();
-                        break;
-
-                    default:
-                        armedStart = outputScheduler.GetDeviceGroups();
-                        break;
-                }
-            }
-            else
-            {
-                armedStart = outputScheduler.GetDeviceGroups();
-            }
 
             armedEvents.Clear();
             isStartWaiting = false;
             touchTimestamp = long.MaxValue;
+            armedStart = outputScheduler.GetDeviceGroups();
+            seenGroups = null;
+            wasPlaying = isPlaying;
+
+            // the starting state is for a Replace recording begun from stopped; otherwise playback decides what's shown
+            armedStartState = mode == RecordMode.Replace ? startState : (RecordStartState?)null;
+            outputScheduler.AreEditsHeld = armedStartState == RecordStartState.Clear;
+            isStartStateSent = false;
+
+            if (!isPlaying) SendStartState();
 
             if (trigger == RecordTrigger.Now)
             {
@@ -330,10 +324,58 @@ namespace TemperaMental.Recording
             armedEvents.Clear();
             isStartWaiting = false;
             touchTimestamp = long.MaxValue;
+            outputScheduler.AreEditsHeld = false;
+
+            // the current frame goes back on the Tempera
+            if (isStartStateSent && sequencer.State != PlaybackState.Playing)
+                outputScheduler.EnqueueFrame(frameManager.GetCurrentFrameSnapshot().StartGroups);
 
             SetState(RecordState.Idle);
             LogMan.Log("Recording disarmed");
         }
+
+        // Start from: Clear and Send take everything off the Tempera, and Send puts the current frame on it
+        private void SendStartState()
+        {
+            if (armedStartState == null || armedStartState == RecordStartState.Keep) return;
+
+            outputScheduler.EnqueueClearAll();
+            armedStart = new ulong[emitterCount];
+            DropArmedEmitters();
+
+            if (armedStartState == RecordStartState.Send)
+            {
+                FrameSnapshot current = frameManager.GetCurrentFrameSnapshot();
+                outputScheduler.EnqueueFrame(current.StartGroups);
+                armedStart = (ulong[])current.StartGroups.Clone();
+            }
+
+            isStartStateSent = true;
+        }
+
+        // armed, each Update: a frame picked, drawn on, transformed or played in the app changes what the Tempera shows,
+        // and so what a recording begun from stopped starts from and what counts as a touch
+        private void FollowShown()
+        {
+            bool isPlaying = sequencer.State == PlaybackState.Playing;
+
+            // playback ran while armed and has ended, leaving its last frame on the Tempera (with Send and Keep the
+            // current frame has been sent since, as usual)
+            if (wasPlaying && !isPlaying && armedStartState == RecordStartState.Clear) SendStartState();
+            wasPlaying = isPlaying;
+
+            if (!outputScheduler.TryGetSettledGroups(out ulong[] shown) || shown == seenGroups) return;
+
+            seenGroups = shown;
+
+            // the same if only the Tempera was played, and then when each thing was played is kept
+            if (!EmitterUtils.CheckGroupsDifferent(shown, Replay(armedStart, armedEvents))) return;
+
+            armedStart = shown;
+            DropArmedEmitters();
+        }
+
+        private void DropArmedEmitters() => armedEvents.RemoveAll(input => !input.Event.IsNote);
 
         // --- notes from the Tempera (after the device record and Follow Tempera have seen them) ---
 
@@ -436,15 +478,10 @@ namespace TemperaMental.Recording
                 start = isBeforeNearer ? before : after;
             }
 
-            if (start > Stopwatch.GetTimestamp())
-            {
-                waitingStart = start;
-                touchTimestamp = timestamp;
-                isStartWaiting = true;
-                return;
-            }
+            touchTimestamp = timestamp;
 
-            StartAt(start);
+            if (start > Stopwatch.GetTimestamp()) WaitToStart(start);
+            else StartAt(start);
         }
 
         private void AddPending(InputEvent input)
@@ -460,27 +497,49 @@ namespace TemperaMental.Recording
         {
             RecordingSession started = sequencer.StartRecordingAt(mode, lengthBeats, timestamp, frameManager.GetCurrentFrameNumber());
 
-            BeginSession(started);
+            // the beat that moment is in is only now due, so Update tries again once it has played
+            if (started == null) WaitToStart(timestamp);
+            else BeginSession(started);
+        }
+
+        private void WaitToStart(long timestamp)
+        {
+            waitingStart = timestamp;
+            isStartWaiting = true;
+            isPunchInWaiting = trigger != RecordTrigger.Now && sequencer.State == PlaybackState.Playing;
+
+            if (state != RecordState.Armed) SetState(RecordState.Armed);
+        }
+
+        private void UpdateArmed()
+        {
+            RecordingSession published = sequencer.RecordingSession;
+
+            // armed for the transport's start, and it has started
+            if (published != null && published.Id > lastSessionId)
+            {
+                BeginSession(published);
+                return;
+            }
+
+            // paused or stopped before the beat a touch was waiting for: nothing starts by itself, and it stays armed
+            if (isStartWaiting && isPunchInWaiting && sequencer.State is PlaybackState.Paused or PlaybackState.Stopped)
+            {
+                isStartWaiting = false;
+                touchTimestamp = long.MaxValue;
+            }
+
+            if (!isStartWaiting) FollowShown();
+            else if (Stopwatch.GetTimestamp() >= waitingStart) StartAt(waitingStart);
         }
 
         private void Update()
         {
-            // a touch between beats, waiting for the next one
-            if (state == RecordState.Armed && isStartWaiting && Stopwatch.GetTimestamp() >= waitingStart)
-            {
-                isStartWaiting = false;
-                StartAt(waitingStart);
-            }
-
-            RecordingSession published = sequencer.RecordingSession;
-
-            // armed for the transport's start, and it has started
-            if (state == RecordState.Armed && published != null && published.Id > lastSessionId)
-            {
-                BeginSession(published);
-            }
+            if (state == RecordState.Armed) UpdateArmed();
 
             if (state != RecordState.Recording || session == null) return;
+
+            RecordingSession published = sequencer.RecordingSession;
 
             if (published != null && published.Id == session.Id && published.IsEnded)
                 session = published;
@@ -502,6 +561,7 @@ namespace TemperaMental.Recording
             session = started;
             lastSessionId = started.Id;
             isStartWaiting = false;
+            outputScheduler.AreEditsHeld = false;
             for (int i = 0; i < noteOnTicks.Length; i++) noteOnTicks[i] = noteOffTicks[i] = -1;
             lastSelected = -1;
             recordedCount = 0;
@@ -580,10 +640,24 @@ namespace TemperaMental.Recording
             else
             {
                 first.Start = initialGroups;
+
+                // Send: the current frame's muted colours aren't on the Tempera, but stay in the frame
+                if (armedStartState == RecordStartState.Send && original != null) AddMuted(first.Start, original.StartGroups);
             }
 
             recorded.Add(first);
             ShowLiveState();
+        }
+
+        private void AddMuted(ulong[] groups, ulong[] frameGroups)
+        {
+            ulong taken = 0;
+            foreach (ulong group in groups) taken |= group;
+
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if (outputScheduler.IsMuted(i)) groups[i] |= frameGroups[i] & ~taken;
+            }
         }
 
         private void FinishSession()

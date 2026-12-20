@@ -29,10 +29,11 @@ namespace TemperaMental.Midi.Playbacks
     // playbackStateLock, and UI notifications are raised from Update using volatile flags.
     //
     // Recording (driven by MidiRecorder): a recording belongs to one playback epoch. It starts on the transport's
-    // start when armed for it, or at a given moment (punching in when already playing, otherwise starting playback with
-    // the clock's tick 0 at that moment). While a Replace recording runs nothing is sent to the device and playback
-    // moves forward one frame per beat past the end of the frames, ignoring loop and reverse. A recording ends when
-    // asked, after its length, when playback stops or pauses, or when the epoch changes (seek, Song Position).
+    // start (from stopped or paused) when armed for it, or at a given moment (punching in when already playing,
+    // otherwise starting playback with the clock's tick 0 at that moment). While a Replace recording runs nothing is
+    // sent to the device and playback moves forward one frame per beat past the end of the frames, ignoring loop and
+    // reverse. A recording ends when asked, after its length, when playback stops or pauses, or when the epoch changes
+    // (seek, Song Position).
     public class FrameSequenceManager : MonoBehaviour
     {
         [SerializeField] FrameManager frameManager;
@@ -72,6 +73,7 @@ namespace TemperaMental.Midi.Playbacks
         // the frame being played and how far through its events it is (clock thread, under playbackStateLock)
         FrameSnapshot playingFrame;
         long playingFrameTick;
+        bool isEpochPlayed;     // whether this epoch's first beat has been played
         int nextEventIndex;
         ulong[] playingGroups;
 
@@ -225,10 +227,12 @@ namespace TemperaMental.Midi.Playbacks
                         clockEngine.SendTransport(ClockTransport.Stop);
                         break;
 
-                    case PlaybackState.Paused:
+                    case PlaybackState.Paused when !isArmedForStart:
                         StartPlayback(ClockTransport.Continue);
                         break;
 
+                    // armed for the start, a recording begins from a pause as it does from stopped: on the paused frame
+                    case PlaybackState.Paused:
                     case PlaybackState.Reset:
                     case PlaybackState.Stopped:
                         SetAnchorFrame(initialFrame);
@@ -242,7 +246,7 @@ namespace TemperaMental.Midi.Playbacks
                             isCountingIn = true;
                             countInLeft = countInBeats;
                             SetPlaybackState(PlaybackState.Playing);
-                            playEpoch = clockEngine.Restart(ClockTransport.None);
+                            SetPlayEpoch(clockEngine.Restart(ClockTransport.None));
                             break;
                         }
 
@@ -297,7 +301,7 @@ namespace TemperaMental.Midi.Playbacks
                         countInLeft = 0;
                         EndRecording(TickNow());
                         SetPlayFrame(newSeekFrame);
-                        playEpoch = clockEngine.Restart(ClockTransport.Start);
+                        SetPlayEpoch(clockEngine.Restart(ClockTransport.Start));
                         break;
 
                     case PlaybackState.Paused:
@@ -428,7 +432,7 @@ namespace TemperaMental.Midi.Playbacks
                     isCountingIn = false;
                     isCountInFinishing = true;
                     countInLeft = 0;
-                    playEpoch = clockEngine.Restart(ClockTransport.Start, beat.Timestamp);
+                    SetPlayEpoch(clockEngine.Restart(ClockTransport.Start, beat.Timestamp));
                     return;
                 }
 
@@ -488,7 +492,7 @@ namespace TemperaMental.Midi.Playbacks
                         SetAnchorFrame(startFrame);
                         SetPlayFrame(startFrame);
                         SetPlaybackState(PlaybackState.Playing);
-                        playEpoch = epoch;
+                        SetPlayEpoch(epoch);
 
                         // the first pulse after Start is frame 1's tick 0
                         if (isArmedForStart)
@@ -496,14 +500,26 @@ namespace TemperaMental.Midi.Playbacks
                         break;
 
                     case ClockTransport.Continue:
+                        bool isStarting = playbackState != PlaybackState.Playing;
+
                         // carries on from the sequencer's position: where it paused, or where a Song Position put it
-                        if (playbackState != PlaybackState.Playing && playbackState != PlaybackState.Paused)
+                        if (isStarting && playbackState != PlaybackState.Paused)
                         {
                             SetAnchorFrame(playFrame);
                         }
 
                         SetPlaybackState(PlaybackState.Playing);
-                        playEpoch = epoch;
+                        SetPlayEpoch(epoch);
+
+                        // part way through a beat if that's where the source paused
+                        if (isStarting && isArmedForStart)
+                        {
+                            long now = Stopwatch.GetTimestamp();
+                            long tick = PlaybackTickAt(now);
+                            long beat = tick / clockEngine.TicksPerBeat;
+
+                            BeginRecording(armedMode, armedLength, beat, playFrame, (int)(tick - beat * clockEngine.TicksPerBeat), now, false);
+                        }
                         break;
 
                     case ClockTransport.Stop:
@@ -518,7 +534,7 @@ namespace TemperaMental.Midi.Playbacks
                             SetAnchorFrame(songBeat + 1);
 
                         SetPlayFrame(songBeat + 1);
-                        playEpoch = epoch;
+                        SetPlayEpoch(epoch);
                         break;
                 }
             }
@@ -527,7 +543,17 @@ namespace TemperaMental.Midi.Playbacks
         private void StartPlayback(ClockTransport transport)
         {
             SetPlaybackState(PlaybackState.Playing);
-            playEpoch = clockEngine.Restart(transport);
+            SetPlayEpoch(clockEngine.Restart(transport));
+        }
+
+        // playback carries on in this epoch of the clock; a new one counts its beats from 0
+        private void SetPlayEpoch(long epoch)
+        {
+            if (playEpoch == epoch) return;
+
+            playEpoch = epoch;
+            playingFrameTick = 0;
+            isEpochPlayed = false;
         }
 
         // --- recording ---
@@ -535,7 +561,8 @@ namespace TemperaMental.Midi.Playbacks
         // the published recording: a new instance when one starts and when it ends; null before the first
         public RecordingSession RecordingSession => recordingSession;
 
-        // the next start of the transport (Play from stopped, or the clock source's Start) begins a recording
+        // the next start of the transport (Play from stopped or paused, or the clock source starting or carrying on)
+        // begins a recording
         public void ArmRecording(RecordMode mode, int lengthBeats)
         {
             lock (playbackStateLock)
@@ -551,30 +578,35 @@ namespace TemperaMental.Midi.Playbacks
             lock (playbackStateLock)
             {
                 isArmedForStart = false;
+
+                // a count-in was for the recording: nothing has played, so nothing starts after it
+                if (isCountingIn) SetPlaybackState(PlaybackState.Stopped);
             }
         }
 
         // starts recording at a moment (a touch on the Tempera, or now). When playing it punches in at that moment;
-        // otherwise playback starts from the given frame, with the clock's tick 0 at that moment
+        // otherwise playback starts from the given frame, with the clock's tick 0 at that moment. Null when the clock
+        // thread is only about to play the beat that moment is in, so its frame isn't known yet: ask again shortly
         public RecordingSession StartRecordingAt(RecordMode mode, int lengthBeats, long timestamp, int currentFrame)
         {
             lock (playbackStateLock)
             {
+                bool isPlaying = playbackState == PlaybackState.Playing;
+                int ticksPerBeat = clockEngine.TicksPerBeat;
+                long tick = isPlaying ? PlaybackTickAt(timestamp) : 0;
+                long beat = tick / ticksPerBeat;
+
+                if (isPlaying && beat > LastBeat) return null;
+
                 isArmedForStart = false;
                 EndRecording(TickNow());
 
-                if (playbackState == PlaybackState.Playing)
+                if (isPlaying)
                 {
-                    int ticksPerBeat = clockEngine.TicksPerBeat;
-
-                    // the beat the moment falls in, or the start of the current beat if the clock can't say
-                    if (!clockEngine.TryGetTickAt(timestamp, out long epoch, out long tick) || epoch != playEpoch || tick < 0)
-                        tick = LastBeat * ticksPerBeat;
-
-                    long beat = tick / ticksPerBeat;
                     int frame = TryGetFrameAtBeat(playEpoch, beat, out int beatFrame) ? beatFrame : playFrame;
 
-                    BeginRecording(mode, lengthBeats, beat, frame, (int)(tick - beat * ticksPerBeat), timestamp, true);
+                    // a punch-in, unless playback is still waiting for its first beat (following clock)
+                    BeginRecording(mode, lengthBeats, beat, frame, (int)(tick - beat * ticksPerBeat), timestamp, isEpochPlayed);
                 }
                 else
                 {
@@ -582,7 +614,7 @@ namespace TemperaMental.Midi.Playbacks
                     SetAnchorFrame(currentFrame);
                     SetPlayFrame(currentFrame);
                     SetPlaybackState(PlaybackState.Playing);
-                    playEpoch = clockEngine.Restart(ClockTransport.Start, timestamp);
+                    SetPlayEpoch(clockEngine.Restart(ClockTransport.Start, timestamp));
 
                     BeginRecording(mode, lengthBeats, 0, anchorFrame, 0, timestamp, false);
                 }
@@ -615,6 +647,14 @@ namespace TemperaMental.Midi.Playbacks
         public int PlayFrame => playFrame;
 
         private bool IsRecordingReplace => isRecording && recordMode == RecordMode.Replace;
+
+        // the tick of this playback a moment falls on, or the start of the beat being played if the clock can't say
+        private long PlaybackTickAt(long timestamp)
+        {
+            bool isKnown = clockEngine.TryGetTickAt(timestamp, out long epoch, out long tick) && epoch == playEpoch && tick >= 0;
+
+            return isKnown ? tick : LastBeat * clockEngine.TicksPerBeat;
+        }
 
         // the latest beat played in this playback's epoch
         private long LastBeat => playingFrameTick / Math.Max(1, clockEngine.TicksPerBeat);
@@ -676,6 +716,7 @@ namespace TemperaMental.Midi.Playbacks
         private void PlayCurrentFrame(long frameTick)
         {
             playingFrameTick = frameTick;
+            isEpochPlayed = true;
             nextEventIndex = 0;
             RememberBeat(frameTick / clockEngine.TicksPerBeat, playFrame);
 

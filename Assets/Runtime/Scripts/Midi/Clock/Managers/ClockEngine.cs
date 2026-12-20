@@ -311,6 +311,14 @@ namespace TemperaMental.Midi.Clock
             return new ClockTimingStats(steps, late, maxLate * 1000.0 / Stopwatch.Frequency);
         }
 
+        // under referenceLock: the transport position at a Stopwatch timestamp. Step times are rounded to a whole
+        // Stopwatch unit (100 ns), so a step's own timestamp can be just short of it: one unit is added so that moment
+        // counts as on the step, not on the tick before
+        private double PositionAt(long timestamp)
+        {
+            return referenceTick + (timestamp - referenceTime + 1) * referenceRate;
+        }
+
         // any thread: the epoch and transport tick at a Stopwatch timestamp, worked out from the latest step. Ticks
         // before the epoch's tick 0 are negative. False until the clock has a position
         public bool TryGetTickAt(long timestamp, out long epoch, out long tick)
@@ -322,8 +330,7 @@ namespace TemperaMental.Midi.Clock
 
                 if (referenceEpoch < 0) return false;
 
-                double position = referenceTick + (timestamp - referenceTime) * referenceRate;
-                tick = (long)Math.Floor(position);
+                tick = (long)Math.Floor(PositionAt(timestamp));
 
                 if (tick >= referenceLimit) tick = referenceLimit - 1;
 
@@ -344,8 +351,7 @@ namespace TemperaMental.Midi.Clock
             {
                 if (referenceEpoch < 0 || referenceRate <= 0) return false;
 
-                double position = referenceTick + (timestamp - referenceTime) * referenceRate;
-                long beatTick = (long)Math.Floor(position / ticksPerBeat) * ticksPerBeat;
+                long beatTick = (long)Math.Floor(PositionAt(timestamp) / ticksPerBeat) * ticksPerBeat;
 
                 before = referenceTime + (long)Math.Round((beatTick - referenceTick) / referenceRate);
                 after = referenceTime + (long)Math.Round((beatTick + ticksPerBeat - referenceTick) / referenceRate);

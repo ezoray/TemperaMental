@@ -122,12 +122,29 @@ namespace TemperaMental.Applications.Core
             Debug.Log($"Window moved up to {origin.X}, {origin.Y}, clear of the Dock");
         }
 
+        // the app's window: the one with the keyboard focus, or its main one. It has neither while another app is in
+        // front (one clicked while this was starting, say), so then the first of its windows on screen. Every object is
+        // checked before it's messaged: messaging a bad pointer would bring the process down
         static IntPtr MacWindow()
         {
             IntPtr application = SendMessage(GetClass("NSApplication"), Selector("sharedApplication"));
             if (application == IntPtr.Zero) return IntPtr.Zero;
             IntPtr window = SendMessage(application, Selector("keyWindow"));
-            return window != IntPtr.Zero ? window : SendMessage(application, Selector("mainWindow"));
+            if (window == IntPtr.Zero) window = SendMessage(application, Selector("mainWindow"));
+            if (window != IntPtr.Zero) return window;
+
+            IntPtr windows = SendMessage(application, Selector("windows"));
+            long count = windows == IntPtr.Zero ? 0 : SendMessage(windows, Selector("count")).ToInt64();
+            IntPtr first = IntPtr.Zero;
+            for (long i = 0; i < count; i++)
+            {
+                window = SendMessageIndex(windows, Selector("objectAtIndex:"), new IntPtr(i));
+                if (window == IntPtr.Zero) continue;
+                if (SendMessageBool(window, Selector("isVisible")) != 0) return window;
+                if (first == IntPtr.Zero) first = window;
+            }
+
+            return first;
         }
 
         // an NSRect (four doubles) comes back in registers on arm64, through a hidden pointer (_stret) on x86-64
@@ -199,20 +216,15 @@ namespace TemperaMental.Applications.Core
             Screen.SetResolution(width, height, false);
         }
 
-        // macOS: the backing scale factor of the app's window (or of the screen with the keyboard focus); elsewhere 1.
-        // Keeps the last value if macOS can't say.
+        // macOS: the backing scale factor of the app's window (if it has none, of the screen with the keyboard focus,
+        // which with two screens may not be the one it's on); elsewhere 1. Keeps the last value if macOS can't say.
         static float PixelsPerPoint(float last)
         {
             if (Application.platform != RuntimePlatform.OSXPlayer) return 1f;
 
             try
             {
-                // every object is checked before it's messaged: messaging a bad pointer would bring the process down
-                IntPtr application = SendMessage(GetClass("NSApplication"), Selector("sharedApplication"));
-                IntPtr window = application == IntPtr.Zero ? IntPtr.Zero : SendMessage(application, Selector("keyWindow"));
-                if (window == IntPtr.Zero && application != IntPtr.Zero) window = SendMessage(application, Selector("mainWindow"));
-
-                IntPtr target = window;
+                IntPtr target = MacWindow();
                 if (target == IntPtr.Zero)
                 {
                     IntPtr screenClass = GetClass("NSScreen");
@@ -272,6 +284,13 @@ namespace TemperaMental.Applications.Core
 
         [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
         static extern IntPtr SendMessage(IntPtr receiver, IntPtr selector);
+
+        [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+        static extern IntPtr SendMessageIndex(IntPtr receiver, IntPtr selector, IntPtr index);
+
+        // a BOOL return: only the low byte counts
+        [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
+        static extern byte SendMessageBool(IntPtr receiver, IntPtr selector);
 
         // a CGFloat return: objc_msgSend returns a double in a register on both arm64 and x86-64
         [DllImport(ObjCLibrary, EntryPoint = "objc_msgSend")]
