@@ -645,6 +645,166 @@ public static class WorkflowHarness
         return sb.ToString();
     }
 
+    // --- Flip and Rotate in Individual mode ---
+
+    // where a transform takes a cell (cell = column * 8 + row from the top)
+    static int MovedTo(TransformType type, TransformDirections direction, int cell)
+    {
+        int x = cell / 8, y = cell % 8;
+        if (type == TransformType.Rotate)
+            return (direction & TransformDirections.Right) != 0 ? (7 - y) * 8 + x : y * 8 + 7 - x;
+
+        if ((direction & (TransformDirections.Left | TransformDirections.Right)) != 0) x = 7 - x;
+        if ((direction & (TransformDirections.Up | TransformDirections.Down)) != 0) y = 7 - y;
+        return x * 8 + y;
+    }
+
+    static object Field(object target, string name)
+    {
+        for (Type type = target.GetType(); type != null; type = type.BaseType)
+        {
+            var field = type.GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (field != null) return field.GetValue(target);
+        }
+        throw new Exception("no field " + name);
+    }
+
+    // latches one direction for each colour given, in Individual mode, as the user does; the clock is slowed so no beat
+    // moves anything meanwhile. Then lets two beats pass and returns what the Tempera shows after each
+    static (string first, string second) RunLatched(TransformType type, (int colour, string button)[] directions, params (int, int)[] cells)
+    {
+        string[] circles = { "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen" };
+        Find<MidiTempoManager>().SetBpm(10);
+        Find<ClockEngine>().SetBpm(10);
+        Thread.Sleep(30);
+
+        Press("TabTransform");
+        Press("TransformReset");
+        PressSeg("TransformTypeSeg", (int)type);
+        if (Shown("TransformModeSeg") != (int)TransformMode.Individual) PressSeg("TransformModeSeg", (int)TransformMode.Individual);
+        PressSeg("LatchSeg", 1);
+        foreach (var (colour, button) in directions) { Press(circles[colour]); Press(button); }
+        SetFrame(cells);
+        Thread.Sleep(60);
+
+        var scheduler = Find<MidiOutputScheduler>();
+        string shown = Describe(scheduler.GetDeviceGroups());
+
+        string NextChange()
+        {
+            var timer = Stopwatch.StartNew();
+            while (timer.ElapsedMilliseconds < 1500 && Describe(scheduler.GetDeviceGroups()) == shown) Thread.Sleep(1);
+            Thread.Sleep(30);
+            return shown = Describe(scheduler.GetDeviceGroups());
+        }
+
+        Find<ClockEngine>().SetBpm(120);
+        string first = NextChange(), second = NextChange();
+        Press("TransformReset");
+        return (first, second);
+    }
+
+    static string Pattern(params (int, int)[] cells) => Describe(Groups(cells));
+
+    public static string TradePlaces()
+    {
+        var sb = new StringBuilder();
+        int a = Index(1, 4), b = Index(6, 4);
+
+        // Blue and Red opposite each other, both flipping: they trade places, and the next beat trades them back
+        var run = RunLatched(TransformType.Flip, new[] { (0, "DirRight"), (1, "DirRight") }, (0, a), (1, b));
+        sb.Append(Check(run.first == Pattern((0, b), (1, a)), $"Flip, Blue and Red latched, {Pattern((0, a), (1, b))} becomes {run.first}"));
+        sb.Append(Check(run.second == Pattern((0, a), (1, b)), "  and back: " + run.second));
+
+        // one colour in each corner, all turning: each takes the next corner
+        int tl = Index(0, 7), tr = Index(7, 7), br = Index(7, 0), bl = Index(0, 0);
+        run = RunLatched(TransformType.Rotate, new[] { (0, "DirRight"), (1, "DirRight"), (2, "DirRight"), (3, "DirRight") }, (0, tl), (1, tr), (2, br), (3, bl));
+        sb.Append(Check(run.first == Pattern((0, tr), (1, br), (2, bl), (3, tl)), $"Rotate, a colour in each corner, {Pattern((0, tl), (1, tr), (2, br), (3, bl))} becomes {run.first}"));
+        sb.Append(Check(run.second == Pattern((0, br), (1, bl), (2, tl), (3, tr)), "  and again: " + run.second));
+
+        // a colour that isn't moving still keeps its cell
+        run = RunLatched(TransformType.Flip, new[] { (0, "DirRight") }, (0, a), (0, Index(2, 2)), (1, b));
+        sb.Append(Check(run.first == Pattern((0, Index(5, 2)), (1, b)), $"Flip, Blue latched and Red not, {Pattern((0, a), (0, Index(2, 2)), (1, b))} becomes {run.first}"));
+
+        // random patterns and directions: every cell an emitter is taken to is filled afterwards, by a colour that was
+        // taken there (or its lane's, with 2-Lane on) or that stayed there, and no cell holds two colours
+        var manager = Find<TransformManager>();
+        var random = new System.Random(7);
+        bool[] lanes = TemperaMental.Settings.EmitterSettingsManager.CurrentTwoLanes;
+        bool[] savedLanes = (bool[])lanes.Clone();
+
+        foreach (TransformType type in new[] { TransformType.Flip, TransformType.Rotate })
+        {
+            TransformBaseService service = type == TransformType.Flip ? Find<FlipTransformService>() : (TransformBaseService)Find<RotateTransformService>();
+            var emitters = (IList)Field(Field(service, "individualModeState"), "emitters");
+            var setDirections = emitters[0].GetType().GetField("CurrentDirections");
+
+            foreach (bool isLaned in new[] { false, true })
+            {
+                int wrong = 0, emptied = 0;
+                string example = "";
+                const int runs = 400;
+
+                for (int n = 0; n < runs; n++)
+                {
+                    var groups = new ulong[4];
+                    for (int cell = 0; cell < 64; cell++)
+                        if (random.Next(3) == 0) groups[random.Next(4)] |= 1UL << cell;
+
+                    var directions = new TransformDirections[4];
+                    for (int c = 0; c < 4; c++)
+                        directions[c] = random.Next(4) == 0 ? TransformDirections.None
+                            : type == TransformType.Rotate ? (random.Next(2) == 0 ? TransformDirections.Left : TransformDirections.Right)
+                            : (TransformDirections)(random.Next(3) switch { 0 => 1 << random.Next(4), 1 => 1 | 8, _ => 2 | 4 });
+
+                    ulong[] result;
+                    lock (Field(manager, "transformLock"))
+                    {
+                        for (int c = 0; c < 4; c++)
+                        {
+                            lanes[c] = isLaned && random.Next(2) == 0;
+                            setDirections.SetValue(emitters[c], directions[c]);
+                        }
+                        if (service.TransformMode != TransformMode.Individual) service.ChangeTransformMode();
+                        result = (ulong[])service.DoTransform((ulong[])groups.Clone()).Clone();
+                        for (int c = 0; c < 4; c++) setDirections.SetValue(emitters[c], TransformDirections.None);
+                    }
+
+                    var allowed = new int[64];      // the colours that may be at each cell afterwards, as bits
+                    for (int c = 0; c < 4; c++)
+                        for (int cell = 0; cell < 64; cell++)
+                        {
+                            if ((groups[c] & (1UL << cell)) == 0) continue;
+                            bool isMoving = directions[c] != TransformDirections.None;
+                            int to = isMoving ? MovedTo(type, directions[c], cell) : cell;
+                            int owner = isMoving && lanes[to / 16] ? to / 16 : c;
+                            allowed[to] |= 1 << owner;
+                        }
+
+                    bool isRight = true;
+                    for (int cell = 0; cell < 64; cell++)
+                    {
+                        int found = 0;
+                        for (int c = 0; c < 4; c++) if ((result[c] & (1UL << cell)) != 0) found |= 1 << c;
+                        if (allowed[cell] == 0 ? found != 0 : found == 0 || (found & ~allowed[cell]) != 0 || (found & (found - 1)) != 0) isRight = false;
+                        if (allowed[cell] != 0 && found == 0) emptied++;
+                    }
+                    if (isRight) continue;
+                    wrong++;
+                    if (example == "") example = $"\n     e.g. directions {string.Join(", ", directions)}";
+                }
+
+                sb.Append(Check(wrong == 0, $"{type}, {runs} random patterns{(isLaned ? " with 2-Lane on for some colours" : "")}: {wrong} wrong, {emptied} cells left empty that should be filled{example}"));
+            }
+        }
+
+        for (int c = 0; c < 4; c++) lanes[c] = savedLanes[c];
+        Press("TransformReset");
+        Find<MidiTempoManager>().SetBpm(600);
+        Find<ClockEngine>().SetBpm(600);
+        return sb.ToString();
+    }
+
     public static string Cleanup()
     {
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.ResetAndDisableNonBackgroundDevices;

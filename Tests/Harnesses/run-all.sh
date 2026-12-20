@@ -95,6 +95,8 @@ for e in ReplaceTouch ReplaceStartLength OverdubNow PunchIn; do run RecordTestHa
 run RecordTestHarness Receive start
 run RecordTestHarness Receive touch
 for e in Notes OverdubNotes TouchOnBeat HoldInTake NoteTouch Transforms UiStates; do run RecordTestHarness $e; done
+for e in Paused PunchInOnBeat Disarm CallOff ArmedChange ReceiveArmed; do run RecordTestHarness $e; done
+run RecordTestHarness TakeUndoStart; pause 10; run RecordTestHarness TakeUndoPoll
 run RecordTestHarness Cleanup
 
 fresh
@@ -129,7 +131,7 @@ echo "===== WorkflowHarness" >> $LOG
 run WorkflowHarness Setup
 run WorkflowHarness Slider
 run WorkflowHarness MouseStart; pause 15; run WorkflowHarness MousePoll
-for e in LoadNothing OldFiles ResetLatch Unlatch Cleanup; do run WorkflowHarness $e; done
+for e in LoadNothing OldFiles ResetLatch Unlatch TradePlaces Cleanup; do run WorkflowHarness $e; done
 
 fresh
 echo "===== UiHarness" >> $LOG

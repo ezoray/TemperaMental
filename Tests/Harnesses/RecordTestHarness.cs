@@ -525,6 +525,719 @@ public static class RecordTestHarness
         return fromKeys + fromOverlay;
     }
 
+    // --- PASS / FAIL checks: recording from pause, starting on the beat, disarming, and undo ---
+
+    static string Check(bool pass, string what) => (pass ? "PASS " : "FAIL ") + what + "\n";
+
+    // pumps Update for this long
+    static void Wait(double ms)
+    {
+        long until = Stopwatch.GetTimestamp() + Ticks(ms);
+        while (Stopwatch.GetTimestamp() < until)
+        {
+            Thread.Sleep(5);
+            PumpOnce();
+        }
+    }
+
+    // frame n has one Blue emitter, at cell n
+    static void SetNumberedFrames(int count) =>
+        SetFrames(Enumerable.Range(1, count).Select(i => new FrameSnapshot(Groups((0, i)), null)).ToArray());
+
+    static void SetRecorder(RecordMode mode, RecordTrigger trigger, RecordStartState start, int length, bool isOnBeat)
+    {
+        var recorder = Find<MidiRecorder>();
+        recorder.SetTouchOnBeat(isOnBeat);
+        recorder.SetSource(RecordSource.Tempera);
+        recorder.SetMode(mode);
+        recorder.SetTrigger(trigger);
+        recorder.SetStartState(start);
+        recorder.SetLength(length);
+        recorder.SetQuantise(0);
+    }
+
+    static string TransportSent()
+    {
+        var sent = new List<string>();
+        while (Captured.TryDequeue(out var m))
+            if (m.Kind == MidiMessageKind.Start || m.Kind == MidiMessageKind.Continue || m.Kind == MidiMessageKind.Stop) sent.Add(m.Kind.ToString());
+        return sent.Count == 0 ? "nothing" : string.Join(" ", sent);
+    }
+
+    // plays from frame 1 and pauses on frame 2
+    static void PauseOnFrame2()
+    {
+        var sequencer = Find<FrameSequenceManager>();
+        SetNumberedFrames(4);
+        sequencer.TogglePlayPause(1);
+        Wait(650);
+        sequencer.TogglePlayPause(1);
+        Wait(60);
+        Drain();
+    }
+
+    static void PressPlay() => Find<FrameSequenceManager>().TogglePlayPause(Find<FrameManager>().GetCurrentFrameNumber());
+
+    // a recording armed while playback is paused starts from the frame it's paused on when Play is pressed, as it does
+    // from stopped, with the count-in when there is one; with nothing armed Play carries on as before
+    public static string Paused()
+    {
+        var sb = new StringBuilder();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+        var frames = Find<FrameManager>();
+        Find<ClockEngine>().SetClockMode(ClockMode.Send);
+        Wait(50);
+
+        // the recording that should now be running began on frame 2 and takes what's played into it
+        string CheckTake(string what, string transport)
+        {
+            Wait(30);
+            var session = sequencer.RecordingSession;
+            bool isRunning = recorder.State == RecordState.Recording && session != null && !session.IsEnded;
+            string text = Check(isRunning && session.StartFrame == 2 && session.StartTick == 0 && !session.IsPunchIn,
+                $"{what}: recorder {recorder.State}, sequencer {sequencer.State}" + (isRunning ? $", from frame {session.StartFrame} tick {session.StartTick}" : ""));
+            string sent = TransportSent();
+            text += Check(sent == transport, $"  clock messages: {sent}");
+            Wait(170);
+            Place(40);
+            Wait(30);
+            if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+            Wait(30);
+            string second = Describe(frames.GetFrameSnapshot(2));
+            text += Check(second.Contains("@40"), "  what's played goes into frame 2: " + second);
+            text += Check(Describe(frames.GetFrameSnapshot(1)) == "[Blue@1] {}", "  frame 1 is untouched: " + Describe(frames.GetFrameSnapshot(1)));
+            StopAll();
+            Wait(30);
+            return text;
+        }
+
+        foreach (RecordTrigger trigger in new[] { RecordTrigger.Start, RecordTrigger.Either })
+        {
+            PauseOnFrame2();
+            SetRecorder(RecordMode.Replace, trigger, RecordStartState.Clear, 0, true);
+            recorder.ToggleRecord();
+            Wait(50);
+            PressPlay();
+            sb.Append(CheckTake($"armed for {trigger} while paused, then Play", "Start"));
+        }
+
+        // paused, armed, with a count-in of two beats
+        PauseOnFrame2();
+        SetRecorder(RecordMode.Replace, RecordTrigger.Start, RecordStartState.Clear, 0, true);
+        recorder.SetCountIn(2);
+        recorder.ToggleRecord();
+        Wait(50);
+        PressPlay();
+        Wait(200);
+        sb.Append(Check(sequencer.IsCountingIn && recorder.State == RecordState.Armed, $"with a count-in, Play counts in first: counting {sequencer.IsCountingIn}, recorder {recorder.State}"));
+        Wait(830);
+        sb.Append(CheckTake("  and then records", "Start"));
+
+        // Now with a count-in: Record alone counts in and records
+        PauseOnFrame2();
+        SetRecorder(RecordMode.Replace, RecordTrigger.Now, RecordStartState.Clear, 0, true);
+        recorder.ToggleRecord();
+        Wait(200);
+        sb.Append(Check(sequencer.IsCountingIn && recorder.State == RecordState.Armed, $"Now with a count-in while paused counts in: counting {sequencer.IsCountingIn}, recorder {recorder.State}"));
+        Wait(830);
+        sb.Append(CheckTake("  and then records", "Start"));
+
+        // pausing during the count-in leaves it armed: Play counts in again
+        SetNumberedFrames(4);
+        frames.GoToSelectedFrame(2);
+        recorder.ToggleRecord();
+        Wait(300);
+        PressPlay();
+        Wait(50);
+        bool isPausedArmed = sequencer.State == PlaybackState.Paused && recorder.State == RecordState.Armed;
+        Drain();
+        PressPlay();
+        Wait(200);
+        sb.Append(Check(isPausedArmed && sequencer.IsCountingIn, $"paused during the count-in (still armed {isPausedArmed}), Play counts in again: counting {sequencer.IsCountingIn}"));
+        Wait(830);
+        sb.Append(CheckTake("  and then records", "Start"));
+        recorder.SetCountIn(0);
+
+        // Now without a count-in starts at once
+        PauseOnFrame2();
+        SetRecorder(RecordMode.Replace, RecordTrigger.Now, RecordStartState.Clear, 0, true);
+        recorder.ToggleRecord();
+        sb.Append(CheckTake("Now while paused", "Start"));
+
+        // nothing armed: Play carries on from where it paused, and gear following is told to continue
+        PauseOnFrame2();
+        PressPlay();
+        Wait(100);
+        string resumed = TransportSent();
+        sb.Append(Check(sequencer.State == PlaybackState.Playing && resumed == "Continue" && sequencer.PlayFrame == 2 && recorder.State == RecordState.Idle,
+            $"nothing armed: Play resumes on frame {sequencer.PlayFrame}, sending {resumed}, recorder {recorder.State}"));
+        StopAll();
+
+        Find<ClockEngine>().SetClockMode(ClockMode.Internal);
+        Wait(50);
+        Drain();
+        return sb.ToString();
+    }
+
+    // a touch that punches in On the beat starts exactly on it, at any tempo, so a take isn't a beat short or written
+    // from the frame before
+    public static string PunchInOnBeat()
+    {
+        var sb = new StringBuilder();
+        var engine = Find<ClockEngine>();
+        var tempo = Find<MidiTempoManager>();
+        var sequencer = Find<FrameSequenceManager>();
+        var recorder = Find<MidiRecorder>();
+        var frames = Find<FrameManager>();
+
+        // the clock's own beat times, read back as ticks: each is on its beat, and two timestamp units before isn't
+        foreach (int bpm in new[] { 60, 90, 100, 120, 127, 128, 133, 140, 174, 200, 999 })
+        {
+            tempo.SetBpm(bpm);
+            engine.SetBpm(bpm);
+            Wait(40);
+            long beatLength = (long)(Stopwatch.Frequency * 60.0 / bpm), now = Stopwatch.GetTimestamp();
+            int wrong = 0, early = 0;
+            for (int i = 0; i < 64; i++)
+            {
+                engine.TryGetBeatTimes(now + i * beatLength, out long before, out _);
+                engine.TryGetTickAt(before, out _, out long tick);
+                if (tick % 96 != 0) wrong++;
+                engine.TryGetTickAt(before - 2, out _, out tick);
+                if ((tick % 96 + 96) % 96 != 95) early++;
+            }
+            sb.Append(Check(wrong == 0 && early == 0, $"{bpm} BPM: of 64 beats, {wrong} read as the tick before, {early} read as reached too soon"));
+        }
+
+        // takes two beats long, punched in by a touch after a beat and by one before it (which waits for the beat)
+        foreach (int bpm in new[] { 90, 120, 133, 140, 174 })
+        {
+            foreach (bool isAfter in new[] { true, false })
+            {
+                tempo.SetBpm(bpm);
+                engine.SetBpm(bpm);
+                SetNumberedFrames(8);
+                SetRecorder(RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 2, true);
+                Wait(40);
+                sequencer.TogglePlayPause(1);
+                Wait(60);
+                recorder.ToggleRecord();
+
+                // the beats of this playback: frame 3 plays on beat 2
+                engine.TryGetBeatTimes(Stopwatch.GetTimestamp(), out long first, out _);
+                long beatTwo = first + (long)(Stopwatch.Frequency * 120.0 / bpm);
+                Wait(Ms(beatTwo - Stopwatch.GetTimestamp()) + (isAfter ? 60 : -60));
+                Place(40);
+                Wait(60000.0 / bpm * 3);
+
+                var session = sequencer.RecordingSession;
+                string changed = string.Join(" ", Enumerable.Range(1, frames.GetFrames().Count).Where(n => Describe(frames.GetFrameSnapshot(n)) != $"[Blue@{n}] {{}}"));
+                long beats = session.IsEnded ? session.EndTick / 96 - session.StartBeat : -1;
+                sb.Append(Check(session.StartBeat == 2 && session.StartTick == 0 && session.StartFrame == 3 && beats == 2 && changed == "3 4",
+                    $"{bpm} BPM, touch {(isAfter ? "after" : "before")} beat 2 (frame 3), length 2: starts at beat {session.StartBeat} tick {session.StartTick}, " +
+                    $"frame {session.StartFrame}, lasts {beats} beats, frames written: {changed}"));
+                StopAll();
+                if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+            }
+        }
+
+        // Record pressed (Trigger Now) at the very moment a beat falls, before or after the clock thread has played it
+        tempo.SetBpm(200);
+        engine.SetBpm(200);
+        SetNumberedFrames(40);
+        SetRecorder(RecordMode.Overdub, RecordTrigger.Now, RecordStartState.Clear, 0, true);
+        Wait(40);
+        sequencer.TogglePlayPause(1);
+        Wait(60);
+        int right = 0, total = 24;
+        var misses = new List<string>();
+        for (int i = 0; i < total; i++)
+        {
+            engine.TryGetBeatTimes(Stopwatch.GetTimestamp(), out _, out long next);
+            Wait(Ms(next - Stopwatch.GetTimestamp()) - 12);
+            while (Stopwatch.GetTimestamp() < next) { }
+            recorder.ToggleRecord();
+            Wait(20);
+            var session = sequencer.RecordingSession;
+            bool isRunning = recorder.State == RecordState.Recording && !session.IsEnded;
+            if (isRunning && session.StartFrame == session.StartBeat + 1 && session.StartTick == 0) right++;
+            else misses.Add(isRunning ? $"beat {session.StartBeat} tick {session.StartTick} as frame {session.StartFrame}" : "recorder " + recorder.State);
+            recorder.ToggleRecord();
+            Wait(20);
+        }
+        sb.Append(Check(right == total, $"started at the moment of a beat: {right} of {total} on the frame that beat plays" + (misses.Count > 0 ? "; " + string.Join(", ", misses.Take(4)) : "")));
+        StopAll();
+        tempo.SetBpm(120);
+        engine.SetBpm(120);
+        Wait(40);
+        Drain();
+        return sb.ToString();
+    }
+
+    static string OnDevice() => Describe(Find<MidiOutputScheduler>().GetDeviceGroups());
+
+    // disarming puts back what arming took off the Tempera
+    public static string Disarm()
+    {
+        var sb = new StringBuilder();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+
+        void Show()
+        {
+            StopAll();
+            SetFrames(new FrameSnapshot(Groups((1, 18), (0, 3)), null), new FrameSnapshot(Groups((2, 40)), null));
+            Wait(60);
+            Drain();
+        }
+        const string frameOne = "[Blue@3 Red@18]";
+
+        foreach (RecordStartState start in new[] { RecordStartState.Clear, RecordStartState.Send })
+        {
+            Show();
+            SetRecorder(RecordMode.Replace, RecordTrigger.Start, start, 0, true);
+            recorder.ToggleRecord();
+            Wait(40);
+            string armed = OnDevice();
+            recorder.ToggleRecord();
+            Wait(40);
+            sb.Append(Check(armed == (start == RecordStartState.Clear ? "[]" : frameOne) && OnDevice() == frameOne && recorder.State == RecordState.Idle,
+                $"Start from {start}: the Tempera shows {armed} armed, {OnDevice()} disarmed"));
+
+            // with something played on it meanwhile
+            Show();
+            recorder.ToggleRecord();
+            Wait(20);
+            Select(3); Place(50);
+            Wait(40);
+            armed = OnDevice();
+            recorder.ToggleRecord();
+            Wait(40);
+            sb.Append(Check(armed.Contains("Green@50") && OnDevice() == frameOne, $"  with a placement on it meanwhile: {armed} armed, {OnDevice()} disarmed"));
+        }
+
+        // Keep sends nothing when armed, so there's nothing to put back
+        Show();
+        SetRecorder(RecordMode.Replace, RecordTrigger.Start, RecordStartState.Keep, 0, true);
+        recorder.ToggleRecord();
+        Wait(20);
+        Select(3); Place(50);
+        Wait(40);
+        Drain();
+        recorder.ToggleRecord();
+        Wait(40);
+        sb.Append(Check(OnDevice() == "[Blue@3 Red@18 Green@50]" && Captured.IsEmpty, $"Start from Keep: {OnDevice()} disarmed, {Captured.Count} messages sent"));
+
+        // Overdub doesn't change what's shown when armed
+        Show();
+        SetRecorder(RecordMode.Overdub, RecordTrigger.Start, RecordStartState.Clear, 0, true);
+        recorder.ToggleRecord();
+        Wait(40);
+        string overdub = OnDevice();
+        recorder.ToggleRecord();
+        Wait(40);
+        sb.Append(Check(overdub == frameOne && OnDevice() == frameOne && Captured.IsEmpty, $"Overdub: {overdub} armed, {OnDevice()} disarmed, {Captured.Count} messages sent"));
+
+        // Rec results (the other kind of recording) disarms too
+        Show();
+        SetRecorder(RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0, true);
+        recorder.ToggleRecord();
+        Wait(40);
+        recorder.SetSource(RecordSource.Transforms);
+        Wait(40);
+        sb.Append(Check(OnDevice() == frameOne && recorder.State == RecordState.Idle, $"Rec results pressed while armed: {OnDevice()}, recorder {recorder.State}"));
+        recorder.SetSource(RecordSource.Tempera);
+
+        // playing by then: playback decides what's shown
+        Show();
+        recorder.ToggleRecord();
+        Wait(40);
+        sequencer.TogglePlayPause(1);
+        Wait(600);
+        Drain();
+        recorder.ToggleRecord();
+        Wait(40);
+        sb.Append(Check(OnDevice() == "[Yellow@40]" && Captured.IsEmpty, $"disarmed while playing frame {sequencer.PlayFrame}: {OnDevice()}, {Captured.Count} messages sent"));
+        StopAll();
+        Wait(40);
+        Drain();
+        return sb.ToString();
+    }
+
+    // Record pressed again during the count-in, and Stop pressed between a touch and the beat it waits for, call the
+    // recording off: nothing starts by itself afterwards
+    public static string CallOff()
+    {
+        var sb = new StringBuilder();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+        var engine = Find<ClockEngine>();
+        var frames = Find<FrameManager>();
+
+        foreach (RecordTrigger trigger in new[] { RecordTrigger.Start, RecordTrigger.Now })
+        {
+            SetNumberedFrames(3);
+            frames.GoToSelectedFrame(2);
+            SetRecorder(RecordMode.Replace, trigger, RecordStartState.Clear, 0, true);
+            recorder.SetCountIn(4);
+            recorder.ToggleRecord();
+            if (trigger == RecordTrigger.Start) PressPlay();
+            Wait(700);
+            bool wasCounting = sequencer.IsCountingIn;
+            recorder.ToggleRecord();
+            Wait(1800);
+            sb.Append(Check(wasCounting && sequencer.State != PlaybackState.Playing && !sequencer.IsCountingIn && recorder.State == RecordState.Idle && OnDevice() == "[Blue@2]",
+                $"{trigger} with a count-in, Record pressed during it ({wasCounting}): then sequencer {sequencer.State}, recorder {recorder.State}, the Tempera shows {OnDevice()}"));
+            recorder.SetCountIn(0);
+            StopAll();
+        }
+
+        // a touch 300 ms into a 500 ms beat waits for the next one; Stop, or a pause, 50 ms later
+        foreach (bool isPause in new[] { false, true })
+        {
+            SetNumberedFrames(4);
+            SetRecorder(RecordMode.Overdub, RecordTrigger.Touch, RecordStartState.Clear, 0, true);
+            sequencer.TogglePlayPause(1);
+            Wait(60);
+            recorder.ToggleRecord();
+            engine.TryGetBeatTimes(Stopwatch.GetTimestamp(), out long first, out _);
+            Wait(Ms(first - Stopwatch.GetTimestamp()) + 800);
+            Place(40);
+            Wait(50);
+            if (isPause) PressPlay(); else sequencer.Stop();
+            Wait(700);
+            PlaybackState state = sequencer.State;
+            sb.Append(Check(state == (isPause ? PlaybackState.Paused : PlaybackState.Stopped) && recorder.State == RecordState.Armed,
+                $"{(isPause ? "paused" : "stopped")} while a touch waits for its beat: sequencer {state}, recorder {recorder.State}"));
+
+            // still armed: the next touch starts it
+            Place(41);
+            Wait(700);
+            sb.Append(Check(sequencer.State == PlaybackState.Playing && recorder.State == RecordState.Recording, $"  the next touch starts it: sequencer {sequencer.State}, recorder {recorder.State}"));
+            StopAll();
+            if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+        }
+
+        Wait(40);
+        Drain();
+        return sb.ToString();
+    }
+
+    // a take starts from what the Tempera shows, also when the frame was changed after arming
+    public static string ArmedChange()
+    {
+        var sb = new StringBuilder();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+        var frames = Find<FrameManager>();
+
+        void Show()
+        {
+            StopAll();
+            if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+            SetFrames(new FrameSnapshot(Groups((1, 18), (0, 3)), null), new FrameSnapshot(Groups((2, 40), (2, 41)), null), new FrameSnapshot(Groups((3, 9)), null));
+            Wait(60);
+        }
+
+        // starts the take on frame 2 and compares its first frame with what the Tempera showed
+        void CheckStart(RecordStartState start, string what)
+        {
+            Wait(80);
+            string shown = OnDevice();
+            PressPlay();
+            Wait(80);
+            string recorded = Describe(frames.GetFrameSnapshot(2).StartGroups);
+            string expected = start == RecordStartState.Clear ? "[]" : start == RecordStartState.Send ? Describe(Groups((2, 40), (2, 41))) : shown;
+            sb.Append(Check(recorder.State == RecordState.Recording && recorded == shown && shown == expected, $"Start from {start}, {what}: the Tempera shows {shown}, the take starts from {recorded}"));
+            recorder.ToggleRecord();
+            Wait(20);
+        }
+
+        foreach (RecordStartState start in new[] { RecordStartState.Clear, RecordStartState.Send, RecordStartState.Keep })
+        {
+            Show();
+            SetRecorder(RecordMode.Replace, RecordTrigger.Start, start, 0, true);
+            recorder.ToggleRecord();
+            Wait(40);
+            frames.GoToSelectedFrame(2);
+            CheckStart(start, "frame 2 picked after arming");
+        }
+
+        // armed for a touch, the frames played through meanwhile and stopped
+        foreach (RecordStartState start in new[] { RecordStartState.Clear, RecordStartState.Send })
+        {
+            Show();
+            frames.GoToSelectedFrame(2);
+            SetRecorder(RecordMode.Replace, RecordTrigger.Touch, start, 0, true);
+            recorder.ToggleRecord();
+            Wait(40);
+            PressPlay();
+            Wait(200);
+            sequencer.Stop();
+            Wait(40);
+            sequencer.Stop();
+            Wait(80);
+            string shown = OnDevice();
+            Place(60);
+            Wait(700);
+            string recorded = Describe(frames.GetFrameSnapshot(2).StartGroups);
+            sb.Append(Check(recorder.State == RecordState.Recording && recorded == shown && shown == (start == RecordStartState.Clear ? "[]" : Describe(Groups((2, 40), (2, 41)))),
+                $"Start from {start}, played and stopped after arming: the Tempera shows {shown}, the take starts from {recorded}"));
+            recorder.ToggleRecord();
+            Wait(20);
+        }
+
+        // armed while playing: a placement on a cell that was lit when Record was pressed, but isn't any more, is a touch
+        StopAll();
+        if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+        SetNumberedFrames(8);
+        SetRecorder(RecordMode.Overdub, RecordTrigger.Touch, RecordStartState.Clear, 0, false);
+        Wait(40);
+        sequencer.TogglePlayPause(1);
+        Wait(100);
+        recorder.ToggleRecord();
+        Wait(1100);
+        Select(0); Place(1);
+        Wait(30);
+        sb.Append(Check(recorder.State == RecordState.Recording, $"armed on frame 1 (Blue@1), Blue@1 placed on frame {sequencer.PlayFrame}: recorder {recorder.State}"));
+        if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+        Wait(20);
+
+        // something drawn in the app after arming
+        Show();
+        SetRecorder(RecordMode.Replace, RecordTrigger.Start, RecordStartState.Keep, 0, true);
+        recorder.ToggleRecord();
+        Wait(40);
+        frames.GoToSelectedFrame(2);
+        Wait(40);
+        frames.SetEmitterType(1);
+        frames.AddEmitter(EmitterUtils.IndexToPosition(50));
+        CheckStart(RecordStartState.Keep, "frame 2 picked and Red drawn after arming");
+
+        StopAll();
+        Wait(40);
+        Drain();
+        return sb.ToString();
+    }
+
+    // following clock: pulses at 120 BPM on their own thread, with messages sent just before some of them
+    static Thread StartMaster(long first, int pulses, Dictionary<int, MidiMessageData> before)
+    {
+        var engine = Find<ClockEngine>();
+        var master = new Thread(() =>
+        {
+            for (int i = 0; i < pulses; i++)
+            {
+                if (before.TryGetValue(i, out MidiMessageData message)) engine.ReceiveExternal(message);
+                long at = first + (long)(Stopwatch.Frequency * (0.5 / 24) * i);
+                while (Stopwatch.GetTimestamp() < at) Thread.SpinWait(10);
+                engine.ReceiveExternal(new MidiMessageData(Stopwatch.GetTimestamp(), MidiMessageKind.TimingClock));
+            }
+        }) { Priority = ThreadPriority.Highest };
+        master.Start();
+        return master;
+    }
+
+    static MidiMessageData Transport(MidiMessageKind kind, int data = 0) => new MidiMessageData(Stopwatch.GetTimestamp(), kind, 0, data);
+
+    // armed while following another device's clock, when it starts part way through its song, carries on after a pause,
+    // or when Play is pressed in the app and a touch comes before the source's next beat
+    public static string ReceiveArmed()
+    {
+        var sb = new StringBuilder();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+        var engine = Find<ClockEngine>();
+        var frames = Find<FrameManager>();
+        engine.SetClockMode(ClockMode.Receive);
+
+        string Session()
+        {
+            var session = sequencer.RecordingSession;
+            return session == null || session.IsEnded ? "no recording" : $"recording from beat {session.StartBeat} tick {session.StartTick}, frame {session.StartFrame}";
+        }
+
+        // started at bar 2 of its song: Song Position 16 sixteenths (beat 4, so frame 5), then Continue
+        SetNumberedFrames(8);
+        SetRecorder(RecordMode.Replace, RecordTrigger.Start, RecordStartState.Clear, 0, true);
+        recorder.ToggleRecord();
+        Wait(40);
+        var master = StartMaster(Stopwatch.GetTimestamp() + Ticks(20), 72, new Dictionary<int, MidiMessageData>
+        {
+            { 12, Transport(MidiMessageKind.SongPosition, 16) }, { 14, Transport(MidiMessageKind.Continue) }
+        });
+        Wait(560);                          // frame 5 plays from 312 to 812 ms
+        string started = Session();
+        Place(40);
+        Wait(30);
+        sb.Append(Check(recorder.State == RecordState.Recording && started == "recording from beat 0 tick 0, frame 5" && Describe(frames.GetFrameSnapshot(5)).Contains("@40"),
+            $"armed for Start, the source starts at bar 2: sequencer {sequencer.State} on frame {sequencer.PlayFrame}, recorder {recorder.State}, {started}; frame 5 {Describe(frames.GetFrameSnapshot(5))}"));
+        master.Join();
+        StopAll();
+        if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+        Wait(600);
+
+        // playing with the source, which pauses and carries on
+        SetNumberedFrames(8);
+        master = StartMaster(Stopwatch.GetTimestamp() + Ticks(20), 120, new Dictionary<int, MidiMessageData>
+        {
+            { 2, Transport(MidiMessageKind.Start) }, { 60, Transport(MidiMessageKind.Stop) }, { 80, Transport(MidiMessageKind.Continue) }
+        });
+        Wait(1400);
+        string paused = sequencer.State + " on frame " + sequencer.PlayFrame;
+        recorder.ToggleRecord();
+        Wait(500);
+        sb.Append(Check(recorder.State == RecordState.Recording, $"armed for Start while the source has paused ({paused}), it carries on: sequencer {sequencer.State} on frame {sequencer.PlayFrame}, recorder {recorder.State}, {Session()}"));
+        master.Join();
+        StopAll();
+        if (recorder.State != RecordState.Idle) recorder.ToggleRecord();
+        Wait(600);
+
+        // Play in the app waits for the source's next beat; a touch meanwhile
+        SetNumberedFrames(8);
+        SetRecorder(RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0, true);
+        master = StartMaster(Stopwatch.GetTimestamp() + Ticks(20), 260, new Dictionary<int, MidiMessageData> { { 2, Transport(MidiMessageKind.Start) } });
+        Wait(1850);                         // three beats played, on frame 4: beat 3 began at 1561 ms
+        sequencer.Stop(); sequencer.Stop();
+        Wait(60);
+        frames.GoToSelectedFrame(2);
+        recorder.ToggleRecord();
+        Wait(250);                          // 2160 ms: beat 4 began at 2061, beat 5 begins at 2561
+        PressPlay();
+        Wait(40);
+        Place(40);
+        Wait(60);
+        sb.Append(Check(Session() == "recording from beat 0 tick 0, frame 2", $"Play waiting for the source's beat, then a touch: {Session()}, sequencer {sequencer.State}"));
+        recorder.ToggleRecord();
+        Wait(20);
+        master.Join();
+        StopAll();
+
+        engine.SetClockMode(ClockMode.Internal);
+        Wait(50);
+        Drain();
+        return sb.ToString();
+    }
+
+    const string UndoResult = "tm_rec_undo";
+
+    // a take is one undo step, whatever is pressed while it runs (keys, the mouse, Record to stop it). Runs over a few
+    // seconds of Unity frames with a simulated keyboard and mouse; TakeUndoPoll reports when it's done. Leave the real
+    // ones alone meanwhile
+    public static string TakeUndoStart()
+    {
+        AppDomain.CurrentDomain.SetData(UndoResult, null);
+        TemperaMental.UI.Toolkit.UiRoot.Instance.StartCoroutine(TakeUndoChecks());
+        return "running";
+    }
+
+    public static string TakeUndoPoll() => (string)AppDomain.CurrentDomain.GetData(UndoResult) ?? "running";
+
+    static System.Collections.IList UndoList() => (System.Collections.IList)typeof(FrameManager).GetField("undoSteps", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Find<FrameManager>());
+
+    static int UndoSteps() => UndoList().Count;
+
+    static string Sequence() => string.Join(" | ", Find<FrameManager>().GetFrames().Select(f => Describe(f.GetSnapshot())));
+
+    static UnityEngine.Vector2 OnScreen(string name)
+    {
+        var root = TemperaMental.UI.Toolkit.UiRoot.Instance.Root;
+        var panel = root.panel;
+        UnityEngine.Vector2 zero = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, UnityEngine.Vector2.zero);
+        UnityEngine.Vector2 unit = UnityEngine.UIElements.RuntimePanelUtils.ScreenToPanel(panel, UnityEngine.Vector2.one) - zero;
+        UnityEngine.Vector2 at = UnityEngine.UIElements.UQueryExtensions.Q(root, name).worldBound.center;
+        return new UnityEngine.Vector2((at.x - zero.x) / unit.x, UnityEngine.Screen.height - (at.y - zero.y) / unit.y);
+    }
+
+    static System.Collections.IEnumerator PressKey(UnityEngine.InputSystem.Key key)
+    {
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Keyboard.current, new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+        for (int i = 0; i < 3; i++) yield return null;
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Keyboard.current, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+        for (int i = 0; i < 3; i++) yield return null;
+    }
+
+    static System.Collections.IEnumerator ClickOn(string name)
+    {
+        var at = OnScreen(name);
+        foreach (ushort buttons in new ushort[] { 0, 1, 0 })
+        {
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(UnityEngine.InputSystem.Mouse.current,
+                new UnityEngine.InputSystem.LowLevel.MouseState { position = at, buttons = buttons });
+            for (int i = 0; i < 3; i++) yield return null;
+        }
+    }
+
+    static System.Collections.IEnumerator TakeUndoChecks()
+    {
+        var settings = UnityEngine.InputSystem.InputSystem.settings;
+        var background = settings.backgroundBehavior;
+        var editorInput = settings.editorInputBehaviorInPlayMode;
+        settings.editorInputBehaviorInPlayMode = UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        settings.backgroundBehavior = UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
+
+        var sb = new StringBuilder();
+        var frames = Find<FrameManager>();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+        TemperaMental.UI.Toolkit.UiRoot.Instance.Press("TabRecord");
+        yield return null;
+
+        foreach (RecordMode mode in new[] { RecordMode.Replace, RecordMode.Overdub })
+        {
+            SetNumberedFrames(3);
+            if (IsLooped() != (mode == RecordMode.Overdub)) sequencer.ToggleLooping();
+            SetRecorder(mode, RecordTrigger.Now, RecordStartState.Clear, 0, true);
+            yield return null;
+            string before = Sequence();
+            UndoList().Clear();                 // it stops growing at 100 steps, and earlier scenarios may have filled it
+            int steps = UndoSteps();
+
+            // each colour select, placement, key and click comes in its own Unity frames, over about four beats
+            recorder.ToggleRecordTempera();
+            for (int i = 0; i < 4; i++)
+            {
+                yield return new UnityEngine.WaitForSecondsRealtime(0.2f);
+                Place(40 + i);
+                yield return new UnityEngine.WaitForSecondsRealtime(0.1f);
+                if (i == 0) yield return PressKey(UnityEngine.InputSystem.Key.Semicolon);
+                if (i == 1) yield return ClickOn("GridPanel");
+                if (i == 2) yield return PressKey(UnityEngine.InputSystem.Key.Quote);
+            }
+            Played(true, 1, 60);                // still held at the end, so stopping writes its Note Off
+            yield return new UnityEngine.WaitForSecondsRealtime(0.1f);
+            yield return ClickOn("RecordTransport");
+            yield return new UnityEngine.WaitForSecondsRealtime(0.1f);
+            Played(false, 1, 60);
+
+            RecordState stopped = recorder.State;
+            sequencer.Stop();
+            sequencer.Stop();
+            yield return new UnityEngine.WaitForSecondsRealtime(0.1f);
+
+            string after = Sequence();
+            int made = UndoSteps() - steps;
+            sb.Append(Check(stopped == RecordState.Idle && after != before && made == 1,
+                $"{mode} with keys and clicks during it, stopped by clicking Record (recorder {stopped}): {made} undo step{(made == 1 ? "" : "s")}"));
+            frames.Undo();
+            sb.Append(Check(Sequence() == before, "  one Undo takes it back" + (Sequence() == before ? "" : ": " + Sequence())));
+            frames.Redo();
+            sb.Append(Check(Sequence() == after, "  and Redo brings it back"));
+
+            // the next change is a step of its own, without a press between
+            int redone = UndoSteps();
+            frames.SetRecordedFrame(1, new FrameSnapshot(Groups((3, 60)), null));
+            frames.Undo();
+            sb.Append(Check(Sequence() == after && UndoSteps() == redone, "  a change straight after the take is a step of its own"));
+        }
+
+        if (IsLooped()) sequencer.ToggleLooping();
+        settings.backgroundBehavior = background;
+        settings.editorInputBehaviorInPlayMode = editorInput;
+        AppDomain.CurrentDomain.SetData(UndoResult, sb.ToString());
+    }
+
     // the Transform page's Rec results records transform results (the old Record button's job)
     public static string Transforms()
     {
