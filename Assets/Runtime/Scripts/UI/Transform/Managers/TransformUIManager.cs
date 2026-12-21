@@ -119,6 +119,8 @@ namespace TemperaMental.UI.Transforms
             ShowRow();
             SetDirectionsLit(TransformDirections.None, false);
             SetActiveEmitters(activeEmitters);
+            // Reset all chooses Blue again in Individual mode (the mode itself stays): the hint names it
+            if (mode == TransformMode.Individual) selectedEmitter = LowestColour(activeEmitters);
             ShowRate(1);
             ShowHint();
         }

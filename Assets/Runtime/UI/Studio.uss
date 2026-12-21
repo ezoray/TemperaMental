@@ -558,14 +558,20 @@
 .warning--shown { display: flex; }
 
 /* ---------- the frame strip on Compose and Play: the seven frames around the current one, drawn small ---------- */
-.sequence-strip { margin-top: 16px; margin-bottom: 0; }
+/* In a window under 900 points tall there isn't room for the columns and the strip at full size: the columns keep
+   their height (the strip had been drawn over Drawing's hint) and the thumbnails shrink, kept square by
+   FrameUIManager */
+#PageCompose > .cols, #PagePlay > .cols { flex-shrink: 0; }
+.sequence-strip { margin-top: 16px; margin-bottom: 0; flex-shrink: 1; min-height: 0; }
 .strip-head { height: 30px; margin-bottom: 8px; flex-shrink: 0; }
 .strip-head > .cap { margin-bottom: 0; }
-.sequence-cells { flex-direction: row; justify-content: space-between; padding: 2px 2px 0 2px; }
+.sequence-cells { flex-direction: row; justify-content: space-between; padding: 2px 2px 0 2px; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .seq-cell { align-items: center; }
 .seq-thumb {
     width: 88px;
     height: 88px;
+    flex-shrink: 1;
+    min-height: 24px;
     border-radius: 3px;
     background-color: #1A1C20;
     border-top-width: 2px;
@@ -575,7 +581,8 @@
 }
 .seq-cell:hover .seq-thumb { border-bottom-color: #5C626B; }
 .seq-cell--current .seq-thumb { border-width: 2px; border-color: #B4BCC8; }
-.seq-number { font-size: 13px; color: var(--muted); padding: 0; margin-top: 6px; }
+/* an empty place's number has no text: the same height keeps its picture the size of the others */
+.seq-number { font-size: 13px; color: var(--muted); padding: 0; margin-top: 6px; flex-shrink: 0; height: 16px; }
 .seq-cell--current .seq-number { color: #FFFFFF; -unity-font-style: bold; }
 .seq-cell--empty { opacity: 0; }
 

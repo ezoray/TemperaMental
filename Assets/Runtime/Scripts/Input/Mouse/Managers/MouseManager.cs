@@ -39,7 +39,18 @@ namespace TemperaMental.Input.Mouse
         Vector2 lastLeftDragPos;
         Vector2 lastRightDragPos;
 
+        // the cell each drag last acted on, and with which button's action (Cmd pressed mid-drag changes it)
+        Vector2Int lastLeftCell;
+        Vector2Int lastRightCell;
+        UnityEvent<Vector2> lastLeftAction;
+
         static readonly Vector2 NoPosition = new Vector2(float.NaN, float.NaN);
+        static readonly Vector2Int NoCell = new Vector2Int(-1, -1);
+
+        // A drag is walked in steps this many screen pixels apart, so every cell the pointer crossed between two frames
+        // is drawn, however fast it moved (a cell is 60 pixels or more). MaxDragSteps bounds a jump across the screen.
+        const float DragStepPixels = 4f;
+        const int MaxDragSteps = 2000;
 
         [SerializeField] UnityEvent<Vector2> onLeftClick;
         [SerializeField] UnityEvent<Vector2> onRightClick;
@@ -91,7 +102,11 @@ namespace TemperaMental.Input.Mouse
 
                 if (isLeftDragging && Time.time >= nextLeftProcessTime)
                 {
-                    HandleDrag(IsEraseHeld() ? onRightClick : onLeftClick, ref lastLeftDragPos);
+                    UnityEvent<Vector2> action = IsEraseHeld() ? onRightClick : onLeftClick;
+                    if (action != lastLeftAction)
+                        lastLeftCell = NoCell;
+                    lastLeftAction = action;
+                    HandleDrag(action, leftStartPos, ref lastLeftDragPos, ref lastLeftCell);
                     nextLeftProcessTime = Time.time + processRate;
                 }
             }
@@ -109,7 +124,7 @@ namespace TemperaMental.Input.Mouse
 
                 if (isRightDragging && Time.time >= nextRightProcessTime)
                 {
-                    HandleDrag(onRightClick, ref lastRightDragPos);
+                    HandleDrag(onRightClick, rightStartPos, ref lastRightDragPos, ref lastRightCell);
                     nextRightProcessTime = Time.time + processRate;
                 }
             }
@@ -127,6 +142,8 @@ namespace TemperaMental.Input.Mouse
             isLeftClickErasing = IsEraseHeld();
             // a new press acts even where the last drag ended (that position never equals NaN)
             lastLeftDragPos = NoPosition;
+            lastLeftCell = NoCell;
+            lastLeftAction = null;
         }
 
         private void OnLeftClickCanceled(InputAction.CallbackContext context)
@@ -148,6 +165,7 @@ namespace TemperaMental.Input.Mouse
             isRightDragging = false;
             rightStartPos = mousePosition;
             lastRightDragPos = NoPosition;
+            lastRightCell = NoCell;
         }
 
         private void OnRightClickCanceled(InputAction.CallbackContext context)
@@ -159,14 +177,32 @@ namespace TemperaMental.Input.Mouse
             isRightDragging = false;
         }
 
-        private void HandleDrag(UnityEvent<Vector2> actionEvent, ref Vector2 lastPos)
+        // Acts on every cell along the pointer's path since the last call: from the press itself on the drag's first
+        // call (the pointer has already left the press's cell when a drag starts by distance), else from where it was.
+        // Each cell once in a row, as the pointer can stay in a cell for many steps.
+        private void HandleDrag(UnityEvent<Vector2> actionEvent, Vector2 startPos, ref Vector2 lastPos, ref Vector2Int lastCell)
         {
             Vector2 mousePosition = mouseActions.Position.ReadValue<Vector2>();
 
             if (mousePosition == lastPos) return;
+            Vector2 from = float.IsNaN(lastPos.x) ? startPos : lastPos;
             lastPos = mousePosition;
 
-            actionEvent?.Invoke(mousePosition);
+            if (grid == null)
+            {
+                actionEvent?.Invoke(mousePosition);
+                return;
+            }
+
+            int steps = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(from, mousePosition) / DragStepPixels), 1, MaxDragSteps);
+            for (int i = 0; i <= steps; i++)
+            {
+                Vector2 point = Vector2.Lerp(from, mousePosition, (float)i / steps);
+                if (!grid.TryGetCellAtScreen(point, out Vector2Int cell) || cell == lastCell)
+                    continue;
+                lastCell = cell;
+                actionEvent?.Invoke(point);
+            }
         }
 
         private bool IsOnGrid(Vector2 mousePosition) => grid != null && grid.IsDrawingArea(mousePosition);

@@ -80,6 +80,13 @@ namespace TemperaMental.UI.Frames
                 cell.Thumb.AddToClassList("seq-thumb");
                 cell.Number.AddToClassList("seq-number");
                 cell.Thumb.generateVisualContent += context => DrawThumb(context, cell);
+                // the thumbnail's height gives way in a short window (Studio.uss): its width follows, so it stays square
+                VisualElement thumb = cell.Thumb;
+                thumb.RegisterCallback<GeometryChangedEvent>(evt =>
+                {
+                    float side = Mathf.Round(evt.newRect.height);
+                    if (Mathf.Abs(evt.newRect.width - side) > 0.5f) thumb.style.width = side;
+                });
                 cell.Root.Add(cell.Thumb);
                 cell.Root.Add(cell.Number);
                 cell.Root.RegisterCallback<ClickEvent>(_ => GoTo(FirstShown() + cell.Slot));

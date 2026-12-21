@@ -40,7 +40,8 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.Bind("BpmMinus", OnClickDecrementBpm, "Playback/MinusBpm", true, "BPM down");
             UiRoot.Bind("BpmPlus", OnClickIncrementBpm, "Playback/PlusBpm", true, "BPM up");
             UiRoot.Bind("Tap", OnClickTap, "Playback/Tap", tip: "Tap the tempo");
-            UiRoot.Bind("Click", () => metronome.ToggleClick(), "Playback/Click", tip: "Click on each beat");
+            // Click is a switch, so its key and tooltip go on the switch (there's no element named Click)
+            UiRoot.BindKey("Playback/Click", () => metronome.ToggleClick(), "ClickSeg", tip: "Click on each beat");
             UiRoot.BindSeg("ClickSeg", index => { if ((index == 1) != metronome.IsClickOn) metronome.ToggleClick(); });
             UiRoot.SetSeg("ClickSeg", metronome.IsClickOn ? 1 : 0);
 
@@ -135,7 +136,6 @@ namespace TemperaMental.UI.Playbacks
 
         public void ActionOnClickChanged(bool isOn)
         {
-            UiRoot.SetClass("Click", "btn--on", isOn);
             UiRoot.SetSeg("ClickSeg", isOn ? 1 : 0);
         }
 
