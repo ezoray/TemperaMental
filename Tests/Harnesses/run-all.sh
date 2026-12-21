@@ -130,8 +130,15 @@ fresh
 echo "===== WorkflowHarness" >> $LOG
 run WorkflowHarness Setup
 run WorkflowHarness Slider
-run WorkflowHarness MouseStart; pause 15; run WorkflowHarness MousePoll
+run WorkflowHarness MouseStart; pause 18; run WorkflowHarness MousePoll
 for e in LoadNothing OldFiles ResetLatch Unlatch TradePlaces Cleanup; do run WorkflowHarness $e; done
+
+fresh
+echo "===== OpenBugsHarness" >> $LOG
+for e in Setup Transforms Notes FailedPort Frames; do run OpenBugsHarness $e; done
+pause 1; run OpenBugsHarness LoopFitCheck
+run OpenBugsHarness UiStart; pause 2; run OpenBugsHarness UiCheck
+run OpenBugsHarness Cleanup
 
 fresh
 echo "===== UiHarness" >> $LOG

@@ -311,6 +311,15 @@ public static class WorkflowHarness
         yield return Gesture(new[] { Cell(5, 5) }, right: true, quick: true);
         sb.Append(Check(Drawn() == $"[Red@{Index(2, 2)}]", "a right-click erases: " + Drawn()));
 
+        // a press held still exactly where the last drag ended (here after that cell was right-clicked away) draws
+        SetFrame();
+        yield return Gesture(new[] { Cell(1, 4), Cell(2, 4) });
+        yield return Gesture(new[] { Cell(2, 4) }, right: true, quick: true);
+        string erased = Drawn();
+        yield return Gesture(new[] { Cell(2, 4) });
+        sb.Append(Check(erased == $"[Blue@{Index(1, 4)}]" && Drawn() == $"[Blue@{Index(1, 4)} Blue@{Index(2, 4)}]",
+            $"a drag, a right-click at its end ({erased}), then a press held still there draws: " + Drawn()));
+
         // presses that start on something else: the pointer passing over the grid afterwards draws nothing
         SetEmptyFrames(5);
         yield return Gesture(new[] { Centre("FrameSlider"), Cell(2, 0), Cell(3, 1), Cell(4, 2) });
