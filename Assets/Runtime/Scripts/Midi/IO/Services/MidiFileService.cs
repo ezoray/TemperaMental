@@ -15,6 +15,10 @@ namespace TemperaMental.Midi.IO
 
         ExtensionFilter[] fileExtensions;
 
+#if TM_DRIVE
+        // the test driver's answer to a dialog ("open" or "save", its title): a path, or null for Cancel
+        public static Func<string, string, string> StandIn;
+#endif
 
         private void Awake()
         {
@@ -29,7 +33,11 @@ namespace TemperaMental.Midi.IO
         {
             try
             {
+#if TM_DRIVE
+                string savePath = StandIn != null ? StandIn("save", saveTitle) : StandaloneFileBrowser.SaveFilePanel(saveTitle, "", "", fileExtensions);
+#else
                 string savePath = StandaloneFileBrowser.SaveFilePanel(saveTitle, "", "", fileExtensions);
+#endif
 
                 if (string.IsNullOrEmpty(savePath))
                 {
@@ -57,7 +65,11 @@ namespace TemperaMental.Midi.IO
 
             try
             {
+#if TM_DRIVE
+                string[] paths = StandIn != null ? new[] { StandIn("open", title) } : StandaloneFileBrowser.OpenFilePanel(title, "", fileExtensions, false);
+#else
                 string[] paths = StandaloneFileBrowser.OpenFilePanel(title, "", fileExtensions, false);
+#endif
 
                 if (paths == null || paths.Length == 0 || string.IsNullOrEmpty(paths[0]))
                 {
