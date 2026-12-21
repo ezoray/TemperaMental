@@ -34,6 +34,9 @@ namespace TemperaMental.UI.Transforms
         bool isWrapping;
         int rate = 1;
         TransformDirections currentDirections;
+        TransformMode mode;
+        // the colour being edited in Individual mode
+        int selectedEmitter;
 
         private void Awake()
         {
@@ -55,7 +58,8 @@ namespace TemperaMental.UI.Transforms
             for (int i = 0; i < TypeKeys.Length; i++)
             {
                 int index = i;
-                UiRoot.BindKey(TypeKeys[i], () => transforms.OnClickSetTransformType(index), "TransformTypeSeg");
+                UiRoot.BindKey(TypeKeys[i], () => transforms.OnClickSetTransformType(index), "TransformTypeSeg",
+                    tip: ((TransformType)i).ToString(), option: i);
             }
 
             for (int i = 0; i < EmitterNames.Length; i++)
@@ -71,9 +75,9 @@ namespace TemperaMental.UI.Transforms
             }
 
             UiRoot.BindSeg("LatchSeg", index => { if ((index == 1) != isLatched) transforms.OnClickToggleLatching(); });
-            UiRoot.BindKey("Transform/Latch", () => transforms.OnClickToggleLatching(), "LatchSeg");
+            UiRoot.BindKey("Transform/Latch", () => transforms.OnClickToggleLatching(), "LatchSeg", tip: "Latch");
             UiRoot.BindSeg("WrapSeg", index => { if ((index == 1) != isWrapping) transforms.OnClickToggleWrapping(); });
-            UiRoot.BindKey("Transform/Wrap", () => transforms.OnClickToggleWrapping(), "WrapSeg");
+            UiRoot.BindKey("Transform/Wrap", () => transforms.OnClickToggleWrapping(), "WrapSeg", tip: "Wrap");
             UiRoot.Bind("TransformReset", () => transforms.OnReset(), "Transform/Reset", tip: "Reset every transform");
 
             UiRoot.BindSeg("RateSeg", index =>
@@ -160,8 +164,12 @@ namespace TemperaMental.UI.Transforms
             if (transformDetail.TransformMode == TransformMode.Simple) SetActiveEmitters(transformDetail.ActiveEmitters);
             else SetSingleEmitter(emitterId);
 
+            mode = transformDetail.TransformMode;
+            selectedEmitter = emitterId;
             ShowDirections(transformDetail);
             ShowRate(transformDetail.Rate);
+            // in Individual mode each colour has its own directions and rate, so the hint changes with the colour
+            ShowHint();
         }
 
         public void ActionOnTransformEmitterToggled(int emitterId, bool isActive)
@@ -173,6 +181,8 @@ namespace TemperaMental.UI.Transforms
         {
             type = transformType;
             isLatched = transformDetail.IsLatched;
+            mode = transformDetail.TransformMode;
+            if (mode == TransformMode.Individual) selectedEmitter = LowestColour(transformDetail.ActiveEmitters);
 
             SetActiveEmitters(transformDetail.ActiveEmitters);
             UiRoot.SetSeg("TransformTypeSeg", (int)transformType);
@@ -234,12 +244,29 @@ namespace TemperaMental.UI.Transforms
         private void ShowHint()
         {
             string every = rate <= 1 ? "beat" : $"{rate} beats";
+            // Swap has no Individual mode, so it always works as Simple
+            bool isIndividual = mode == TransformMode.Individual && type != TransformType.Swap;
+            string who = isIndividual ? $"{Colours[selectedEmitter]}: " : "";
             string hint = !isLatched
-                ? $"Press a direction to {type} once. Latch makes it repeat at the rate while stopped."
+                ? isIndividual
+                    ? $"Press a direction to {type} {Colours[selectedEmitter]} once. Latch makes it repeat at the rate while stopped."
+                    : $"Press a direction to {type} once. Latch makes it repeat at the rate while stopped."
                 : currentDirections == TransformDirections.None
-                    ? $"{type} is latched: press directions to choose what repeats."
-                    : $"{type} is latched: {Describe(currentDirections)} every {every} while stopped. Rec results adds each result as a new frame.";
+                    ? $"{type} is latched: {(isIndividual ? $"press directions to choose what {Colours[selectedEmitter]} repeats." : "press directions to choose what repeats.")}"
+                    : rate <= 0
+                        ? $"{type} is latched: {who}{Describe(currentDirections)}, but Rate is Off, so nothing repeats. Pick a rate."
+                        : $"{type} is latched: {who}{Describe(currentDirections)} every {every} while stopped. Rec results adds each result as a new frame.";
             UiRoot.SetText("TransformHint", hint);
+        }
+
+        private static int LowestColour(TransformActiveEmitters emitters)
+        {
+            for (int i = 0; i < Colours.Length; i++)
+            {
+                if (((int)emitters & (1 << i)) != 0) return i;
+            }
+
+            return 0;
         }
 
         private static string Describe(TransformDirections directions)

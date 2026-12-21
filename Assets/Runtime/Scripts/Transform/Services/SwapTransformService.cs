@@ -115,9 +115,13 @@ namespace TemperaMental.Transforms
                     }
                 }
             }
-            else
+
+            // Up and Down can't both be latched (they're opposites), but either can be latched with Left or Right:
+            // the pair swap follows the rotation
+            bool isUp = (direction & TransformDirections.Up) != 0;
+            bool isDown = (direction & TransformDirections.Down) != 0;
+            if (isUp || isDown)
             {
-                bool isUp = (direction & TransformDirections.Up) != 0;
                 int a = isUp ? 0 : 1;
                 int b = isUp ? 3 : 2;
 

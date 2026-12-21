@@ -87,6 +87,15 @@ namespace TemperaMental.Logs
             Instance.LogTempToDisplay(message);
         }
 
+        // shown on the status line only, not kept in Setup › Log: incoming MIDI, which would soon fill its 100 entries
+        // (the MIDI monitor's own log file keeps every message)
+        public static void ShowTemp(string message)
+        {
+            if (Instance == null) return;
+
+            Instance.LogTempToDisplay(message);
+        }
+
         public static void Log(string message)
         {
             ProcessLog(message, info, LogType.Log);

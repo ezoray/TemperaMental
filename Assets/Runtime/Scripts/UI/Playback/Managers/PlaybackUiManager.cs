@@ -60,13 +60,13 @@ namespace TemperaMental.UI.Playbacks
             });
 
             UiRoot.BindSeg("LoopSeg", index => { if ((index == 1) != isLooped) sequence.OnClickChangeLoopState(); });
-            UiRoot.BindKey("Playback/Loop", () => sequence.OnClickChangeLoopState(), "LoopSeg");
+            UiRoot.BindKey("Playback/Loop", () => sequence.OnClickChangeLoopState(), "LoopSeg", tip: "Loop");
 
             UiRoot.BindSeg("DirectionSeg", index =>
             {
                 for (int i = 0; i < 3 && (int)direction != index; i++) sequence.OnClickToggleReverse();
             });
-            UiRoot.BindKey("Playback/Reverse", () => sequence.OnClickToggleReverse(), "DirectionSeg");
+            UiRoot.BindKey("Playback/Reverse", () => sequence.OnClickToggleReverse(), "DirectionSeg", tip: "Next direction");
         }
 
         public void ActionOnClockModeChanged(ClockMode clockMode)

@@ -141,7 +141,7 @@ namespace TemperaMental.UI.Sound
 
             var hold = new VisualElement();
             UiRoot.AddSectionLayer(hold);
-            hold.style.marginTop = 16;
+            // the Tracks section's own bottom margin is the 16 px gap, as between every other pair of sections
             hold.style.marginBottom = 0;
             hold.Add(Caption("HOLD"));
             var holdRow = new VisualElement();

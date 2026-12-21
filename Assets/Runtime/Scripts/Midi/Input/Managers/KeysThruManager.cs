@@ -66,8 +66,9 @@ namespace TemperaMental.Midi.Input
             {
                 try
                 {
+                    // only unsubscribes: the DeviceManager stops listening when it closes the device, which Clock from
+                    // may share
                     device.EventReceived -= OnEventReceived;
-                    if (device.IsListeningForEvents) device.StopEventsListening();
                 }
                 catch (Exception ex)
                 {

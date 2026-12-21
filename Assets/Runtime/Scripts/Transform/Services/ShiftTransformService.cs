@@ -137,6 +137,10 @@ namespace TemperaMental.Transforms
                     EmitterUtils.ReassignLaneBits(transformedGroups, mask, i, twoLaneActive);
                 }
 
+                // a bit reassigned into an active lane can land on a cell another colour still holds there (lane cells
+                // never block); the lane's owner takes it
+                EmitterUtils.ClaimLaneBits(transformedGroups, twoLaneActive);
+
                 return transformedGroups;
             }
         }

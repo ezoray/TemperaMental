@@ -16,8 +16,8 @@ namespace TemperaMental.UI.Frames
         {
             frames = UiRoot.Find<FrameEventController>();
 
-            UiRoot.Bind("Undo", () => frames.OnClickUndo(), "Edit/Undo");
-            UiRoot.Bind("Redo", () => frames.OnClickRedo(), "Edit/Redo");
+            UiRoot.Bind("Undo", () => frames.OnClickUndo(), "Edit/Undo", tip: "Undo");
+            UiRoot.Bind("Redo", () => frames.OnClickRedo(), "Edit/Redo", tip: "Redo");
 
             UiRoot.Bind("New", () => frames.OnClickNewFrame(), "Create/New", tip: "New frame");
             UiRoot.Bind("Duplicate", () => frames.OnClickDuplicateFrame(), "Create/Duplicate", tip: "Duplicate frame");
@@ -31,7 +31,7 @@ namespace TemperaMental.UI.Frames
             UiRoot.Bind("ClearColour", () => frames.OnClickClearDrawColour(), "Edit/ClearColour", tip: "Clear the draw colour from this frame");
 
             UiRoot.BindSeg("ToolSeg", index => { if ((index == 1) != isErasing) frames.OnClickEraseTool(); });
-            UiRoot.BindKey("Edit/Erase", () => frames.OnClickEraseTool(), "ToolSeg");
+            UiRoot.BindKey("Edit/Erase", () => frames.OnClickEraseTool(), "ToolSeg", tip: "Draw or erase");
             UiRoot.SetSeg("ToolSeg", 0);
             if (TemperaMental.Input.ChordInteraction.IsMac)
                 UiRoot.SetText("DrawHint", "Pick a colour above the grid, then click or drag on it. Cmd-drag erases; right-click removes one.");

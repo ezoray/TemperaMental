@@ -39,6 +39,8 @@ namespace TemperaMental.Input.Mouse
         Vector2 lastLeftDragPos;
         Vector2 lastRightDragPos;
 
+        static readonly Vector2 NoPosition = new Vector2(float.NaN, float.NaN);
+
         [SerializeField] UnityEvent<Vector2> onLeftClick;
         [SerializeField] UnityEvent<Vector2> onRightClick;
 
@@ -123,6 +125,8 @@ namespace TemperaMental.Input.Mouse
             isLeftDragging = false;
             leftStartPos = mousePosition;
             isLeftClickErasing = IsEraseHeld();
+            // a new press acts even where the last drag ended (that position never equals NaN)
+            lastLeftDragPos = NoPosition;
         }
 
         private void OnLeftClickCanceled(InputAction.CallbackContext context)
@@ -143,6 +147,7 @@ namespace TemperaMental.Input.Mouse
             rightHoldTimer = 0;
             isRightDragging = false;
             rightStartPos = mousePosition;
+            lastRightDragPos = NoPosition;
         }
 
         private void OnRightClickCanceled(InputAction.CallbackContext context)

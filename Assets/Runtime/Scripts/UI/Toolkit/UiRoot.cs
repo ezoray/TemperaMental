@@ -253,12 +253,29 @@ namespace TemperaMental.UI.Toolkit
 
         // a key with no button of its own (its control is a segmented switch): it works while the element named
         // `enabledBy` is enabled
-        public static void BindKey(string actionPath, Action onPress, string enabledBy, bool canRepeat = false)
+        // `enabledBy` is enabled. Its tooltip names the key: on the switch, or on its option number `option` where each
+        // option has a key of its own
+        public static void BindKey(string actionPath, Action onPress, string enabledBy, bool canRepeat = false, string tip = null,
+            int option = -1)
         {
             if (Instance == null) return;
-            var binding = Instance.BindInternal("key:" + actionPath, onPress, actionPath, canRepeat, null, false);
-            if (!string.IsNullOrEmpty(enabledBy)) Do(r => r.Query(enabledBy).ForEach(e => binding.Elements.Add(e)));
+            var binding = Instance.BindInternal("key:" + actionPath, onPress, actionPath, canRepeat, tip, false);
+            if (string.IsNullOrEmpty(enabledBy)) return;
+
+            Do(r => r.Query(enabledBy).ForEach(e =>
+            {
+                binding.Elements.Add(e);
+
+                VisualElement target = option < 0 ? e : option < e.childCount ? e[option] : null;
+                if (target == null || string.IsNullOrEmpty(tip)) return;
+
+                Instance.tipBindings[target] = binding;
+                Instance.RegisterTooltip(target);
+            }));
         }
+
+        // elements whose tooltip comes from a binding of another name (a switch, or one of its options, and its key)
+        readonly Dictionary<VisualElement, Binding> tipBindings = new Dictionary<VisualElement, Binding>();
 
         public static T Find<T>() where T : UnityEngine.Object => FindAnyObjectByType<T>(FindObjectsInactive.Include);
 
@@ -320,6 +337,11 @@ namespace TemperaMental.UI.Toolkit
 
             element.RegisterCallback<PointerDownEvent>(_ => heldSince = Time.unscaledTime, TrickleDown.TrickleDown);
 
+            RegisterTooltip(element);
+        }
+
+        private void RegisterTooltip(VisualElement element)
+        {
             element.RegisterCallback<PointerEnterEvent>(_ =>
             {
                 tooltipTarget = element;
@@ -431,16 +453,27 @@ namespace TemperaMental.UI.Toolkit
 
         private string TooltipText(VisualElement element)
         {
-            if (!bindings.TryGetValue(element.name, out Binding binding)) return null;
+            if (!tipBindings.TryGetValue(element, out Binding binding) && !bindings.TryGetValue(element.name, out binding)) return null;
 
             string name = binding.Tip;
-            if (string.IsNullOrEmpty(name) && element is Button button && !string.IsNullOrEmpty(button.text)) name = button.text;
+            // a button showing only a symbol (↩, −, ►) is named by its element instead
+            if (string.IsNullOrEmpty(name) && element is Button button && HasLetter(button.text)) name = button.text;
             if (string.IsNullOrEmpty(name)) name = SplitName(element.name);
 
             if (binding.Action == null || KeybindManager.Instance == null) return name;
 
             string key = KeybindManager.Instance.GetBindingDisplayString(binding.Action);
             return string.IsNullOrEmpty(key) ? name : $"{name}   ·   {key}";
+        }
+
+        private static bool HasLetter(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            foreach (char c in text)
+            {
+                if (char.IsLetterOrDigit(c)) return true;
+            }
+            return false;
         }
 
         private static string SplitName(string name)

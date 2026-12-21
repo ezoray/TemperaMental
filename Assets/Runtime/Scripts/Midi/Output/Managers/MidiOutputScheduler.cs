@@ -133,10 +133,16 @@ namespace TemperaMental.Midi.Output
         // the output device changes
         readonly int[] queuedControls = NewUnknownControls();
 
-        // notes sent and not yet released (channel * 128 + note), owned by the clock thread; released at quit
-        readonly ulong[] soundingNotes = new ulong[NoteSlots / 64];
+        // how many Note Ons of each note (channel * 128 + note) haven't been ended yet. Hold, Keys from and the frames
+        // can play the same note: a Note Off goes out only when the last of them ends it, so one never cuts another's.
+        // Under deviceLock; released at quit and before the Out device closes
+        readonly byte[] noteCounts = new byte[NoteSlots];
 
-        // called on the clock thread after every message sent (used by the MIDI monitor)
+        // the output device is never used by the clock thread while the main thread releases notes on it and closes it
+        readonly object deviceLock = new object();
+
+        // called after every message sent (used by the MIDI monitor): on the clock thread, or the main thread for the
+        // Note Offs sent when the Out device closes
         public event Action<MidiMessageData> MessageSent;
 
         [SerializeField] UnityEvent<bool> onPlaybackReadyStateChanged;
@@ -185,7 +191,14 @@ namespace TemperaMental.Midi.Output
 
         public void SetOutputDevice(IOutputDevice device)
         {
-            outputDevice = device;
+            lock (deviceLock)
+            {
+                outputDevice = device;
+
+                // a new device holds no notes
+                Array.Clear(noteCounts, 0, noteCounts.Length);
+            }
+
             ForgetControls();
             Enqueue(new OutputCommand(CommandType.ResetDevice));
 
@@ -324,17 +337,64 @@ namespace TemperaMental.Midi.Output
         // still on, so nothing keeps sounding on the device after the app quits
         public void ReleaseNotesNow()
         {
+            lock (deviceLock)
+            {
+                IOutputDevice device = outputDevice;
+                if (device != null) SendNoteOffs(device);
+
+                Array.Clear(noteCounts, 0, noteCounts.Length);
+            }
+        }
+
+        // main thread, just before the Out device is closed (changed or unplugged): a Note Off for every note still on,
+        // so nothing keeps sounding on it. The clock thread stops using it here, before it's disposed; Hold sends its
+        // note again to the next device
+        public void ReleaseNotes(IOutputDevice device)
+        {
+            if (device == null) return;
+
+            lock (deviceLock)
+            {
+                if (outputDevice == device) outputDevice = null;
+
+                SendNoteOffs(device);
+                Array.Clear(noteCounts, 0, noteCounts.Length);
+            }
+        }
+
+        // under deviceLock. A note Off of its own, as the clock thread's may be in a burst being sent
+        readonly NoteOffEvent releaseEvent = new NoteOffEvent();
+
+        private void SendNoteOffs(IOutputDevice device)
+        {
             for (int slot = 0; slot < NoteSlots; slot++)
             {
-                if ((soundingNotes[slot >> 6] & (1UL << (slot & 63))) == 0) continue;
+                if (noteCounts[slot] == 0) continue;
 
-                noteOffEvent.Channel = (FourBitNumber)(slot >> 7);
-                noteOffEvent.NoteNumber = (SevenBitNumber)(slot & 127);
-                noteOffEvent.Velocity = (SevenBitNumber)0;
-                Send(noteOffEvent);
+                releaseEvent.Channel = (FourBitNumber)(slot >> 7);
+                releaseEvent.NoteNumber = (SevenBitNumber)(slot & 127);
+                releaseEvent.Velocity = (SevenBitNumber)0;
+
+                try
+                {
+                    device.SendEvent(releaseEvent);
+                    MessageSent?.Invoke(MidiMessageData.FromEvent(releaseEvent, Stopwatch.GetTimestamp()));
+                }
+                catch (Exception)
+                {
+                    // unplugged: nothing can reach it
+                    return;
+                }
             }
+        }
 
-            Array.Clear(soundingNotes, 0, soundingNotes.Length);
+        // any thread, for tests: how many unended Note Ons the note has
+        public int NoteCount(int channel, int note)
+        {
+            lock (deviceLock)
+            {
+                return noteCounts[(channel & 15) * 128 + (note & 127)];
+            }
         }
 
         // any thread: a copy of what the device is known to show (what's been sent, and changes made on the Tempera).
@@ -443,26 +503,29 @@ namespace TemperaMental.Midi.Output
 
         private bool Send(MidiEvent midiEvent)
         {
-            IOutputDevice device = outputDevice;
-
-            if (device == null) return false;
-
-            try
+            lock (deviceLock)
             {
-                device.SendEvent(midiEvent);
-                return true;
-            }
-            catch (ObjectDisposedException)
-            {
-                // only drop the device we failed on, not one selected in the meantime
-                Interlocked.CompareExchange(ref outputDevice, null, device);
-            }
-            catch (MidiDeviceException)
-            {
-                Interlocked.CompareExchange(ref outputDevice, null, device);
-            }
+                IOutputDevice device = outputDevice;
 
-            return false;
+                if (device == null) return false;
+
+                try
+                {
+                    device.SendEvent(midiEvent);
+                    return true;
+                }
+                catch (ObjectDisposedException)
+                {
+                    // only drop the device we failed on, not one selected in the meantime
+                    Interlocked.CompareExchange(ref outputDevice, null, device);
+                }
+                catch (MidiDeviceException)
+                {
+                    Interlocked.CompareExchange(ref outputDevice, null, device);
+                }
+
+                return false;
+            }
         }
 
         private bool SendToClockOutput(MidiEvent midiEvent)
@@ -680,6 +743,9 @@ namespace TemperaMental.Midi.Output
             Array.Clear(deviceGroups, 0, deviceGroups.Length);
             Array.Clear(desiredGroups, 0, desiredGroups.Length);
 
+            // a device just chosen (or plugged back in) may have any colour selected, so the next select is sent
+            deviceActiveEmitter = -1;
+
             AddToBurst(removeCC, clearEmittersValue);
         }
 
@@ -706,16 +772,29 @@ namespace TemperaMental.Midi.Output
                 noteOnEvent.Velocity = (SevenBitNumber)Math.Min(velocity, (byte)127);
                 burst[burstCount++] = noteOnEvent;
 
-                soundingNotes[slot >> 6] |= 1UL << (slot & 63);
+                lock (deviceLock)
+                {
+                    if (noteCounts[slot] < byte.MaxValue) noteCounts[slot]++;
+                }
             }
             else
             {
+                lock (deviceLock)
+                {
+                    // another player still holds the note (Hold, Keys from or a frame): it keeps sounding
+                    if (noteCounts[slot] > 1)
+                    {
+                        noteCounts[slot]--;
+                        return;
+                    }
+
+                    noteCounts[slot] = 0;
+                }
+
                 noteOffEvent.Channel = (FourBitNumber)(channel & 15);
                 noteOffEvent.NoteNumber = (SevenBitNumber)(note & 127);
                 noteOffEvent.Velocity = (SevenBitNumber)0;
                 burst[burstCount++] = noteOffEvent;
-
-                soundingNotes[slot >> 6] &= ~(1UL << (slot & 63));
             }
         }
 

@@ -6,6 +6,7 @@ using Melanchall.DryWetMidi.Multimedia;
 using TemperaMental.Applications.Config;
 using TemperaMental.Logs;
 using TemperaMental.Midi.Clock;
+using TemperaMental.Midi.Output;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -62,6 +63,9 @@ namespace TemperaMental.Midi.Devices
 
         bool isWatcherSubscribed;
 
+        // releases the notes still on the Out device before it's closed
+        MidiOutputScheduler outputScheduler;
+
         [Header("Output")]
         [SerializeField] UnityEvent<string> onInitialDeviceFound;
         [SerializeField] UnityEvent<List<string>, string> onDevicesUpdated;
@@ -85,6 +89,7 @@ namespace TemperaMental.Midi.Devices
             inputPrefsKey = ConfigRegistry.Midi.InputDevicePrefsKey;
             clockToNone = ConfigRegistry.Midi.ClockToNoneValue;
             keysChoice = PlayerPrefs.GetString(KeysPrefsKey, "");
+            outputScheduler = FindAnyObjectByType<MidiOutputScheduler>();
         }
 
         // "" for none, else an input's name
@@ -121,7 +126,7 @@ namespace TemperaMental.Midi.Devices
                 {
                     try
                     {
-                        keysInput = InputDevice.GetByName(wanted);
+                        keysInput = OpenInput(wanted);
                         keysInputName = wanted;
                         KeysInputChanged?.Invoke(keysInput, keysInputName);
                     }
@@ -148,13 +153,42 @@ namespace TemperaMental.Midi.Devices
 
             KeysInputChanged?.Invoke(null, null);
 
+            DisposeInput(device, "Keys from");
+        }
+
+        // Clock from and Keys from can be the same port (a sequencer sending both). Windows lets a port be opened only
+        // once, so they share one handle
+        private InputDevice OpenInput(string name)
+        {
+            if (clockInput != null && clockInputName == name) return clockInput;
+            if (keysInput != null && keysInputName == name) return keysInput;
+
+            return InputDevice.GetByName(name);
+        }
+
+        // closes an input no longer used by In, Clock from or Keys from. Listeners only unsubscribe (a shared handle
+        // keeps listening for the other), so listening stops here
+        private void DisposeInput(InputDevice device, string label)
+        {
+            if (device == null || device == currentInput || device == clockInput || device == keysInput) return;
+
+            try
+            {
+                if (device.IsListeningForEvents) device.StopEventsListening();
+            }
+            catch (Exception ex)
+            {
+                // expected when the device has been unplugged
+                Debug.Log($"{label} stopped with: {ex.Message}");
+            }
+
             try
             {
                 device.Dispose();
             }
             catch (Exception ex)
             {
-                LogMan.LogWarning($"Error closing Keys from: {ex.Message}");
+                LogMan.LogWarning($"Error closing {label}: {ex.Message}");
             }
         }
 
@@ -280,7 +314,7 @@ namespace TemperaMental.Midi.Devices
                 {
                     try
                     {
-                        clockInput = InputDevice.GetByName(wantedInput);
+                        clockInput = OpenInput(wantedInput);
                         clockInputName = wantedInput;
                         LogMan.Log($"Clock from '{wantedInput}'");
                     }
@@ -346,14 +380,7 @@ namespace TemperaMental.Midi.Devices
 
             RaiseClockRouting();
 
-            try
-            {
-                device.Dispose();
-            }
-            catch (Exception ex)
-            {
-                LogMan.LogWarning($"Error closing clock input: {ex.Message}");
-            }
+            DisposeInput(device, "clock input");
         }
 
         private void CloseClockOutput()
@@ -450,7 +477,9 @@ namespace TemperaMental.Midi.Devices
                 currentOutput = null;
                 currentOutputName = null;
 
-                connectedOutputs.Remove(deviceName);
+                // the old Out is closed, so nothing can be played until another is chosen. The port stays in the menu,
+                // to try again (another app may be holding it)
+                onCurrentDeviceRemoved?.Invoke();
                 onDevicesUpdated?.Invoke(connectedOutputs, currentOutputName);
             }
 
@@ -491,7 +520,7 @@ namespace TemperaMental.Midi.Devices
                 currentInput = null;
                 currentInputName = null;
 
-                connectedInputs.Remove(deviceName);
+                // kept in the menu, to try again
                 onInputDevicesUpdated?.Invoke(connectedInputs, currentInputName);
             }
 
@@ -571,6 +600,9 @@ namespace TemperaMental.Midi.Devices
         {
             if (currentOutput == null) return;
 
+            // notes still on get their Note Offs first (Hold's, Keys from's, the frames')
+            if (outputScheduler != null) outputScheduler.ReleaseNotes(currentOutput);
+
             try
             {
                 currentOutput.Dispose();
@@ -592,6 +624,15 @@ namespace TemperaMental.Midi.Devices
             if (currentInput == null) return;
 
             onInputDeviceClosed?.Invoke();
+
+            try
+            {
+                if (currentInput.IsListeningForEvents) currentInput.StopEventsListening();
+            }
+            catch (Exception ex)
+            {
+                Debug.Log($"Input stopped with: {ex.Message}");
+            }
 
             try
             {

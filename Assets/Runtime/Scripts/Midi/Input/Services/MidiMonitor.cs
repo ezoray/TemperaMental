@@ -423,7 +423,7 @@ namespace TemperaMental.Midi.Input
 
             if (toStatusLine && lastStatusMessage != null)
             {
-                LogMan.LogTemp(lastStatusMessage);
+                LogMan.ShowTemp(lastStatusMessage);
             }
 
             lastStatusMessage = null;

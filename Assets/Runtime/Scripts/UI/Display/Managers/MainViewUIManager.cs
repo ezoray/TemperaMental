@@ -89,19 +89,33 @@ namespace TemperaMental.UI.Display.MainView
         }
 
         // the playing beat and the beats to the next transform change with the clock, so they're read while shown
+        // the polled readouts' last values: their text is made only when they change, not every frame
+        int shownNextIn = int.MinValue;
+        long shownPlayBeat = long.MinValue;
+
         private void Update()
         {
             if (IsShown(Readout.NextIn) && transformManager != null)
             {
                 int beats = transformManager.BeatsToNextTransform();
-                SetReadout(Readout.NextIn, beats > 0 ? (beats == 1 ? "1 beat" : $"{beats} beats") : noneText);
+                if (beats != shownNextIn)
+                {
+                    shownNextIn = beats;
+                    SetReadout(Readout.NextIn, beats > 0 ? (beats == 1 ? "1 beat" : $"{beats} beats") : noneText);
+                }
             }
+            else shownNextIn = int.MinValue;
 
             if (IsShown(Readout.PlayBeat) && metronome != null)
             {
                 long beat = metronome.PlayingBeat;
-                SetReadout(Readout.PlayBeat, beat >= 0 ? $"{beat / 4 + 1}.{beat % 4 + 1}" : noneText);
+                if (beat != shownPlayBeat)
+                {
+                    shownPlayBeat = beat;
+                    SetReadout(Readout.PlayBeat, beat >= 0 ? $"{beat / 4 + 1}.{beat % 4 + 1}" : noneText);
+                }
             }
+            else shownPlayBeat = long.MinValue;
         }
 
         private bool IsShown(Readout readout) => System.Array.IndexOf(shownReadouts, readout) >= 0;

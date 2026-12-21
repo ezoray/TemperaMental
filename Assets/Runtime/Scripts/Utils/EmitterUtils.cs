@@ -90,6 +90,24 @@ namespace TemperaMental.Utils
             }
             transformedGroups[sourceEmitterId] |= stays;
         }
+        // an active lane's owner takes every cell of its lane it holds: another colour left in the same cell (one placed
+        // there before 2-Lane was turned on, or loaded from a file) is removed, so no cell ever holds two colours
+        public static void ClaimLaneBits(ulong[] groups, bool[] twoLaneActive)
+        {
+            for (int laneEmitterId = 0; laneEmitterId < groups.Length; laneEmitterId++)
+            {
+                if (!twoLaneActive[laneEmitterId])
+                    continue;
+                ulong owned = groups[laneEmitterId] & LaneMasks[laneEmitterId];
+                if (owned == 0)
+                    continue;
+                for (int otherId = 0; otherId < groups.Length; otherId++)
+                {
+                    if (otherId != laneEmitterId)
+                        groups[otherId] &= ~owned;
+                }
+            }
+        }
         public static int GetLaneOwner(int temperaIndex, bool[] twoLaneActive)
         {
             int laneEmitterId = temperaIndex / cellsPerLane;

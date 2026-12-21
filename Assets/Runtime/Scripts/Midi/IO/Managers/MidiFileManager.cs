@@ -80,7 +80,8 @@ namespace TemperaMental.Midi.IO
 
             LogMan.Log($"File " + (isAppend ? appendLog : loadLog));
 
-            onBpmLoaded?.Invoke(bpm);
+            // appended frames join the sequence at its own tempo
+            if (!isAppend) onBpmLoaded?.Invoke(bpm);
             onFramesLoaded?.Invoke(frames, isAppend);
 
             if (!isAppend)

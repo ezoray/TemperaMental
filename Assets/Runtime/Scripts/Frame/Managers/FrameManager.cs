@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
@@ -32,6 +33,10 @@ namespace TemperaMental.Frames
         RecordState temperaRecordState;
 
         PlaybackState playbackState;
+
+        // a frame was inserted at, or removed from, this frame number (1-based): the loop range moves with its frames
+        public event Action<int> FrameInserted;
+        public event Action<int> FrameRemoved;
 
         public string onText;
         public string offText;
@@ -339,15 +344,19 @@ namespace TemperaMental.Frames
 
             LogMan.Log("Frame deleted");
 
+            // the only frame is cleared instead, as part of this step
             if (frames.Count == 1)
             {
-                ClearFrame();
+                currentFrame.Clear();
+                NotifyFrameChanged();
                 return;
             }
 
+            int removedNumber = currentFrameIndex + 1;
             frames.RemoveAt(currentFrameIndex);
 
             SetCurrentFrame(currentFrameIndex);
+            FrameRemoved?.Invoke(removedNumber);
         }
 
         public void DeleteAllFrames()
@@ -789,6 +798,7 @@ namespace TemperaMental.Frames
         {        
             frames.Insert(index, frame);
             SetCurrentFrame(index);
+            FrameInserted?.Invoke(index + 1);
         }
 
         public FrameSnapshot[] PublishedSequence => publishedSequence;

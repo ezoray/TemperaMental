@@ -33,11 +33,14 @@ namespace TemperaMental.Midi.Core
         int channel;
         bool isHolding;
 
+        // the saved channel may already have been set by MidiSettingsManager, whose Awake can run first
+        bool isChannelSet;
+
         private void Awake()
         {
             note = Mathf.Clamp(PlayerPrefs.GetInt(NotePrefsKey, ConfigRegistry.Midi.HoldNote), 0, 127);
             velocity = Mathf.Clamp(PlayerPrefs.GetInt(VelocityPrefsKey, ConfigRegistry.Midi.HoldVelocity), 1, 127);
-            channel = ConfigRegistry.Midi.DefaultMidiChannel - 1;
+            if (!isChannelSet) channel = ConfigRegistry.Midi.DefaultMidiChannel - 1;
         }
 
         private void Start()
@@ -122,8 +125,10 @@ namespace TemperaMental.Midi.Core
         public void SetMidiChannel(int newChannel)
         {
             int zeroBased = Mathf.Clamp(newChannel - 1, 0, 15);
+            bool isFirst = !isChannelSet;
+            isChannelSet = true;
 
-            if (zeroBased == channel) return;
+            if (zeroBased == channel && !isFirst) return;
 
             if (isHolding) SendOff();
 

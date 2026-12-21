@@ -28,6 +28,10 @@ namespace TemperaMental.Applications.Core
 
         float pixelsPerPoint = 1f;
 
+        // Unity remembers the window's size in pixels, so a window last used on a screen of another density comes back at
+        // half or twice its size. The pixels per point it had are kept beside it, to turn the size back into points
+        const string ScalePrefsKey = "WindowPixelsPerPoint";
+
         private void Awake()
         {
             lastWidth = Screen.width;
@@ -53,10 +57,17 @@ namespace TemperaMental.Applications.Core
             Debug.Log($"Work area {area.x} × {area.y} points");
 
             int width = Screen.width, height = Screen.height;
+            float savedScale = PlayerPrefs.GetFloat(ScalePrefsKey, 0f);
             if (!IsLargeEnough() || IsFirstRunSize())
             {
                 width = InPixels(defaultWidth);
                 height = InPixels(defaultHeight);
+            }
+            else if (savedScale >= 1f && Mathf.Abs(savedScale - pixelsPerPoint) > 0.01f)
+            {
+                width = Mathf.Max(InPixels(minWidth), Mathf.RoundToInt(Screen.width / savedScale * pixelsPerPoint));
+                height = Mathf.Max(InPixels(minHeight), Mathf.RoundToInt(Screen.height / savedScale * pixelsPerPoint));
+                Debug.Log($"Window was saved at {savedScale} pixels a point: {Screen.width} × {Screen.height} becomes {width} × {height}");
             }
 
             // the window's content inside the work area, leaving room for the title bar
@@ -67,11 +78,12 @@ namespace TemperaMental.Applications.Core
             }
 
             if (width != Screen.width || height != Screen.height) Resize(width, height);
+            SaveScale();
             StartCoroutine(KeepInWorkArea());
         }
 
-        // a window remembered low on the screen can still reach under the Dock or taskbar: once the size has settled,
-        // move it up so its bottom is inside the work area
+        // a window remembered low on the screen can still reach under the Dock or taskbar, and one that grew past the
+        // screen's side: once the size has settled, move it so it's inside the work area
         System.Collections.IEnumerator KeepInWorkArea()
         {
             for (int i = 0; i < 10; i++) yield return null;
@@ -95,15 +107,21 @@ namespace TemperaMental.Applications.Core
             RectInt area = display.workArea;
             Vector2Int position = Screen.mainWindowPosition;
             int windowHeight = Screen.height + TitleBarPoints;
-            if (area.height <= 0 || position.y + windowHeight <= area.yMax) return;
+            if (area.height <= 0 || area.width <= 0) return;
 
-            var target = new Vector2Int(position.x, Mathf.Max(area.y, area.yMax - windowHeight));
-            Debug.Log($"Window moved from {position.x}, {position.y} to {target.x}, {target.y}, clear of the taskbar");
+            // up, clear of the taskbar, and sideways onto the screen (a window that grew can reach past its edges)
+            int x = Mathf.Max(area.x, Mathf.Min(position.x, area.xMax - Screen.width));
+            int y = position.y + windowHeight > area.yMax ? Mathf.Max(area.y, area.yMax - windowHeight) : position.y;
+            if (x == position.x && y == position.y) return;
+
+            var target = new Vector2Int(x, y);
+            Debug.Log($"Window moved from {position.x}, {position.y} to {target.x}, {target.y}, inside the work area");
             Screen.MoveMainWindowTo(display, target);
         }
 
         // macOS: the window's frame and its screen's visible frame, both in points from the bottom left (Cocoa's
-        // coordinates); a window whose bottom is below the visible frame (under the Dock) is raised to sit on it
+        // coordinates); a window whose bottom is below the visible frame (under the Dock) is raised to sit on it, and
+        // one past its left or right edge is moved in
         static void MacKeepInVisibleFrame()
         {
             IntPtr window = MacWindow();
@@ -114,12 +132,18 @@ namespace TemperaMental.Applications.Core
             NSRect visible = GetRect(screen, "visibleFrame");
             Debug.Log($"Window frame {frame.X}, {frame.Y}, {frame.Width} × {frame.Height}; visible {visible.X}, {visible.Y}, " +
                       $"{visible.Width} × {visible.Height} (points, from the bottom left)");
-            if (visible.Height < 1 || frame.Y >= visible.Y - 0.5) return;
+            if (visible.Height < 1 || visible.Width < 1) return;
 
-            double top = Math.Min(visible.Y + frame.Height, visible.Y + visible.Height);
-            var origin = new NSPoint { X = frame.X, Y = top - frame.Height };
+            // up, clear of the Dock, and sideways onto the screen: a window that grew (opened at its size in points)
+            // can reach past the screen's left or right edge
+            double y = frame.Y;
+            if (frame.Y < visible.Y - 0.5) y = Math.Min(visible.Y + frame.Height, visible.Y + visible.Height) - frame.Height;
+            double x = Math.Max(visible.X, Math.Min(frame.X, visible.X + visible.Width - frame.Width));
+            if (Math.Abs(x - frame.X) < 0.5 && Math.Abs(y - frame.Y) < 0.5) return;
+
+            var origin = new NSPoint { X = x, Y = y };
             SendMessagePoint(window, Selector("setFrameOrigin:"), origin);
-            Debug.Log($"Window moved up to {origin.X}, {origin.Y}, clear of the Dock");
+            Debug.Log($"Window moved to {origin.X}, {origin.Y}, inside the screen's visible frame");
         }
 
         // the app's window: the one with the keyboard focus, or its main one. It has neither while another app is in
@@ -197,9 +221,18 @@ namespace TemperaMental.Applications.Core
 
             // the window may have moved to a screen with another density
             pixelsPerPoint = PixelsPerPoint(pixelsPerPoint);
+            SaveScale();
             if (IsLargeEnough()) return;
 
             Resize(Mathf.Max(Screen.width, InPixels(minWidth)), Mathf.Max(Screen.height, InPixels(minHeight)));
+        }
+
+        void SaveScale()
+        {
+            if (Mathf.Abs(PlayerPrefs.GetFloat(ScalePrefsKey, 0f) - pixelsPerPoint) < 0.01f) return;
+
+            PlayerPrefs.SetFloat(ScalePrefsKey, pixelsPerPoint);
+            PlayerPrefs.Save();
         }
 
         bool IsLargeEnough() => Screen.width >= InPixels(minWidth) && Screen.height >= InPixels(minHeight);

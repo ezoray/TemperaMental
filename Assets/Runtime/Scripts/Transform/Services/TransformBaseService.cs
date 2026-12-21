@@ -125,6 +125,11 @@ namespace TemperaMental.Transforms
                 OnDirectionLatchStateChanged?.Invoke(opposing, false);
             }
 
+            // the first direction to repeat starts the count of beats, so at a rate of N it first fires N beats from
+            // now, not after whatever the counter had reached while nothing repeated
+            if (currentModeState.BeatsToNextFire(tickCounter) < 0)
+                tickCounter = 0;
+
             // enable new direction
             activeDirections |= direction;
             currentModeState.SetDirections(activeDirections);
@@ -274,6 +279,8 @@ namespace TemperaMental.Transforms
 
             if (!isLatched)
                 ClearDirections();
+            else
+                tickCounter = 0;
 
             onLatchStateChanged?.Invoke(isLatched);
         }

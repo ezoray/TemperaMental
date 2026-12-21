@@ -161,6 +161,8 @@ namespace TemperaMental.Midi.Playbacks
             clockEngine.OnBeat += HandleBeat;
             clockEngine.OnTick += HandleTick;
             clockEngine.OnExternalTransport += HandleExternalTransport;
+            frameManager.FrameInserted += ActionOnFrameInserted;
+            frameManager.FrameRemoved += ActionOnFrameRemoved;
         }
 
         private void Start()
@@ -174,6 +176,8 @@ namespace TemperaMental.Midi.Playbacks
 
         private void Update()
         {
+            FitLoopRange();
+
             int left = countInLeft;
             if (left != raisedCountInLeft)
             {
@@ -390,6 +394,54 @@ namespace TemperaMental.Midi.Playbacks
             if (start > 0) LogMan.LogTemp($"Loop range {start} to {end}");
             else LogMan.LogTemp("Loop range: all frames");
 
+            onLoopRangeChanged?.Invoke(LoopRange);
+        }
+
+        // a frame inserted before the range moves it on; one inserted inside it makes it longer
+        private void ActionOnFrameInserted(int frameNumber)
+        {
+            if (!HasLoopRange) return;
+
+            if (frameNumber <= loopStart) MoveLoopRange(loopStart + 1, loopEnd + 1);
+            else if (frameNumber <= loopEnd) MoveLoopRange(loopStart, loopEnd + 1);
+        }
+
+        // a frame removed before the range moves it back; one removed inside it makes it shorter, and the range goes
+        // when its last frame does
+        private void ActionOnFrameRemoved(int frameNumber)
+        {
+            if (!HasLoopRange) return;
+
+            if (frameNumber < loopStart) MoveLoopRange(loopStart - 1, loopEnd - 1);
+            else if (frameNumber <= loopEnd) MoveLoopRange(loopStart, loopEnd - 1);
+        }
+
+        // frames that went another way (Delete all, Undo, a recording that shortened them): the range never reaches past
+        // the last frame, so it never plays or saves frames that aren't there
+        private void FitLoopRange()
+        {
+            int count = FrameCount;
+            if (count == fittedFrameCount) return;
+
+            fittedFrameCount = count;
+            if (!HasLoopRange || count == 0 || loopEnd <= count) return;
+
+            MoveLoopRange(loopStart > count ? 0 : loopStart, loopStart > count ? 0 : count);
+        }
+
+        int fittedFrameCount;
+
+        // as SetLoopRange, without the message: the frames changed, not the range
+        private void MoveLoopRange(int start, int end)
+        {
+            if (start <= 0 || end < start)
+            {
+                start = 0;
+                end = 0;
+            }
+
+            loopStart = start;
+            loopEnd = end;
             onLoopRangeChanged?.Invoke(LoopRange);
         }
 
@@ -1098,6 +1150,8 @@ namespace TemperaMental.Midi.Playbacks
             clockEngine.OnBeat -= HandleBeat;
             clockEngine.OnTick -= HandleTick;
             clockEngine.OnExternalTransport -= HandleExternalTransport;
+            frameManager.FrameInserted -= ActionOnFrameInserted;
+            frameManager.FrameRemoved -= ActionOnFrameRemoved;
         }
     }
 }
