@@ -264,7 +264,7 @@
 <ul>
   <li><strong>Loop</strong> (N) repeats playback.</li>
   <li><strong>Direction</strong> (M) steps through Forward, Reverse and Ping-pong. Ping-pong goes forwards, then back, without playing the end frame twice. With Loop off it goes there and back once.</li>
-  <li><strong>Loop start</strong> (comma) and <strong>Loop end</strong> (full stop) set a loop range at the current frame; <strong>All frames</strong> (slash) clears it. They're in the frame bar under the grid. With Loop on, playback wraps inside the range; from outside it, playback runs into the range. The frame bar shows the range ("Loop 2 – 5 of 8"), and it's saved with the file.</li>
+  <li><strong>Loop start</strong> (comma) and <strong>Loop end</strong> (full stop) set a loop range at the current frame; <strong>All frames</strong> (slash) clears it. They're in the frame bar under the grid. With Loop on, playback wraps inside the range; from outside it, playback runs into the range. The frame bar shows the range ("Loop 2 – 5 of 8"), and it's saved with the file. The range keeps to its frames: a frame added or deleted before it moves it, one added or deleted inside it makes it longer or shorter.</li>
   <li><strong>Mute</strong> (the circles in Mute, or Alt+1 to Alt+4): a muted colour is taken off the Tempera and dimmed on the grid. The frames keep it, and unmuting puts it back.</li>
   <li><strong>Tap</strong> (P): tap a few times to set the BPM.</li>
   <li><strong>Click</strong> (Shift+P): a metronome through your computer's speakers while playing, accented every 4 beats. It also ticks while a recording is armed.</li>
@@ -403,7 +403,7 @@
 <ul>
   <li><strong>Settings</strong>: things you set once, in three groups, each with a line on what it's for. <strong>Ports</strong>: In, Out, Clock from, Clock to and Keys from (the same menus as in the header and on the Play and Record pages). <strong>Tempera</strong>: the MIDI channel, the Control channel, and 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour). <strong>App</strong>: Max BPM (200 to 1000) and Load sends.</li>
   <li><strong>Keys</strong>: every key in one list, and the place to change them. Click a key, then press the new one, holding Shift, Ctrl or Alt (Cmd or Option on the Mac) if you want them; Escape or a click elsewhere cancels. If another action already has that key, a line under the row says which, with <strong>Swap</strong> (the other action takes your old key) and <strong>Cancel</strong>. Keys you've changed are amber, with ↺ beside them to put back the default; <strong>Reset all keys</strong> puts back all of them. Escape, and the system's own shortcuts (Cmd+Q on the Mac, Alt+F4 on Windows), can't be used.</li>
-  <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time; warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
+  <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time, apart from the incoming MIDI it shows (the MIDI log file keeps those); warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
 </ul>
 
 <h2>Undo and Redo</h2>
@@ -412,7 +412,7 @@
 
 <h2>Saving and Loading</h2>
 
-<p>Load replaces the sequence with a file's; Append adds a file's frames to the end. Save writes the sequence as a MIDI file with its frames and their timing, notes, BPM, canvas, loop range and Sound settings. Files from versions 1.0 and 1.1 still load.</p>
+<p>Load replaces the sequence with a file's; Append adds a file's frames to the end, at the sequence's own tempo. Save writes the sequence as a MIDI file with its frames and their timing, notes, BPM, canvas, loop range and Sound settings. Files from versions 1.0 and 1.1 still load.</p>
 
 <h2>Keybindings Reference</h2>
 
