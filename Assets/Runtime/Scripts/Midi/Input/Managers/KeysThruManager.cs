@@ -25,6 +25,10 @@ namespace TemperaMental.Midi.Input
         // each note as it was sent to the Tempera (on the app's MIDI channel)
         [SerializeField] UnityEvent<TemperaNoteEvent> onPlayedNote = new UnityEvent<TemperaNoteEvent>();
 
+        // every message from the device as it came, for the MIDI log (driver thread). Not raised while Clock from is the
+        // same port: its router passes them on already
+        public event Action<MidiMessageData> MessageReceived;
+
         InputDevice device;
         string deviceName;
 
@@ -106,6 +110,8 @@ namespace TemperaMental.Midi.Input
             try
             {
                 MidiMessageData message = MidiMessageData.FromEvent(eventArgs.Event, Stopwatch.GetTimestamp());
+
+                if (!deviceManager.IsKeysInputShared) MessageReceived?.Invoke(message);
 
                 if (message.Kind != MidiMessageKind.NoteOn && message.Kind != MidiMessageKind.NoteOff) return;
 

@@ -44,11 +44,14 @@ namespace TemperaMental.UI.Sound
             var sound = UiRoot.Find<SoundEventController>();
             UiRoot.Bind("SendAll", () => sound.OnClickSendAllParameters(), tip: "Send every set value to the Tempera");
             UiRoot.Bind("UnsetAll", () => sound.OnClickUnsetAllParameters());
-            // LoadSends / PerFrame have no elements of their own now: the harnesses press them by name
-            UiRoot.Bind("LoadSends", () => sound.OnClickToggleLoadSends(), tip: "Loading a file sends its sound values");
-            UiRoot.Bind("PerFrame", () => sound.OnClickTogglePerFrame(), tip: "Slider moves go into the current frame");
+            // LoadSends / PerFrame have no elements of their own now (UiRoot.Press can still press them by name); the
+            // controls are the switches, which carry the tooltips
+            UiRoot.Bind("LoadSends", () => sound.OnClickToggleLoadSends());
+            UiRoot.Bind("PerFrame", () => sound.OnClickTogglePerFrame());
             UiRoot.BindSeg("LoadSendsSeg", index => { if ((index == 1) != isLoadSends) sound.OnClickToggleLoadSends(); });
             UiRoot.BindSeg("PerFrameSeg", index => { if ((index == 1) != isPerFrame) sound.OnClickTogglePerFrame(); });
+            UiRoot.Tip("LoadSendsSeg", "Loading a file sends its sound values");
+            UiRoot.Tip("PerFrameSeg", "Slider moves go into the current frame");
             ShowSubtitle();
         }
 
@@ -141,8 +144,6 @@ namespace TemperaMental.UI.Sound
 
             var hold = new VisualElement();
             UiRoot.AddSectionLayer(hold);
-            // the Tracks section's own bottom margin is the 16 px gap, as between every other pair of sections
-            hold.style.marginBottom = 0;
             hold.Add(Caption("HOLD"));
             var holdRow = new VisualElement();
             holdRow.AddToClassList("bar-row");
@@ -196,7 +197,7 @@ namespace TemperaMental.UI.Sound
             section.Add(filler);
             var help = new Label { name = "SoundHelp" };
             help.AddToClassList("hint");
-            help.style.marginTop = 12;
+            help.style.marginTop = 10;
             section.Add(help);
         }
 
@@ -278,6 +279,7 @@ namespace TemperaMental.UI.Sound
                 var slider = new SliderInt(0, 127) { value = 64, fill = true };
                 slider.AddToClassList("slider");
                 slider.RegisterValueChangedCallback(evt => parameterManager.SetValue(index, evt.newValue));
+                SetToZeroWhenReleased(slider, index);
                 sliders[index] = slider;
                 cell.Add(slider);
             }
@@ -295,6 +297,24 @@ namespace TemperaMental.UI.Sound
             }, TrickleDown.TrickleDown);
 
             return cell;
+        }
+
+        // an unset slider's knob already sits at 0, so leaving it there changes nothing the slider would report: letting go
+        // of it is what sets it to 0. The part that's dragged captures the pointer, so only it hears of the release
+        private void SetToZeroWhenReleased(SliderInt slider, int index)
+        {
+            VisualElement track = slider.Q(className: SliderInt.dragContainerUssClassName);
+            bool isPressed = false;
+
+            track.RegisterCallback<PointerDownEvent>(evt => isPressed = evt.button == 0, TrickleDown.TrickleDown);
+            track.RegisterCallback<PointerUpEvent>(evt =>
+            {
+                bool isReleased = isPressed && evt.button == 0;
+                isPressed = false;
+
+                if (isReleased && slider.value == 0 && shownValues[index] == SoundParameterManager.Unset)
+                    parameterManager.SetValue(index, 0);
+            }, TrickleDown.TrickleDown);
         }
 
         public void ActionOnParameterShown(int index, int value, int kind)

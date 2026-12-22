@@ -4185,6 +4185,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TemperaMental.Recording.RecordEventController
   recorder: {fileID: 1824094381}
   takeManager: {fileID: 1824094383}
+  inputRouter: {fileID: 621611057}
 --- !u!1 &1318150993
 GameObject:
   m_ObjectHideFlags: 0

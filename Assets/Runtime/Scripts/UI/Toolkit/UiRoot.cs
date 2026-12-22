@@ -25,6 +25,8 @@ namespace TemperaMental.UI.Toolkit
         [SerializeField] UIDocument document;
 
         const float TooltipDelay = 0.6f;
+        const float TooltipGap = 6f;      // between a control and its tooltip
+        const float TooltipMargin = 4f;   // kept clear at the window's edges, as round the panels
 
         VisualElement root;
         readonly List<Action<VisualElement>> pending = new List<Action<VisualElement>>();
@@ -68,7 +70,14 @@ namespace TemperaMental.UI.Toolkit
 
             root = document.rootVisualElement;
             tooltip = root.Q<Label>("Tooltip");
+            // its size is known once its text has been laid out
+            tooltip?.RegisterCallback<GeometryChangedEvent>(_ => PlaceTooltip());
             AddPanelLayers();
+
+            // The keys are the app's own (Setup › Keys), so no control keeps the keyboard after a click: UI Toolkit would
+            // have Enter press it again, and the arrows and WASD move its slider or pick another control. An open menu's
+            // list isn't in the document, so it still takes the arrows, Enter and Escape
+            root.RegisterCallback<FocusEvent>(evt => (evt.target as VisualElement)?.Blur(), TrickleDown.TrickleDown);
 
             var queued = pending.ToArray();
             pending.Clear();
@@ -274,6 +283,18 @@ namespace TemperaMental.UI.Toolkit
             }));
         }
 
+        // a tooltip alone, for a control with no key (a switch bound with BindSeg): on every element named `name`
+        public static void Tip(string name, string tip)
+        {
+            if (Instance == null || string.IsNullOrEmpty(tip)) return;
+            var binding = new Binding { Name = "tip:" + name, Tip = tip };
+            Do(r => r.Query(name).ForEach(e =>
+            {
+                Instance.tipBindings[e] = binding;
+                Instance.RegisterTooltip(e);
+            }));
+        }
+
         // elements whose tooltip comes from a binding of another name (a switch, or one of its options, and its key)
         readonly Dictionary<VisualElement, Binding> tipBindings = new Dictionary<VisualElement, Binding>();
 
@@ -442,13 +463,29 @@ namespace TemperaMental.UI.Toolkit
             }
 
             tooltip.text = text;
-            Rect bounds = tooltipTarget.worldBound;
-            Vector2 local = root.WorldToLocal(new Vector2(bounds.xMin, bounds.yMax + 6f));
-            float maxX = root.layout.width - 260f;
-            tooltip.style.left = Mathf.Clamp(local.x, 4f, Mathf.Max(4f, maxX));
-            tooltip.style.top = local.y;
             tooltip.AddToClassList("tooltip--shown");
             tooltip.BringToFront();
+            PlaceTooltip();
+        }
+
+        // under its control with their left edges in line; with their right edges in line where it would pass the window's
+        // right edge, and above the control where there's no room below
+        private void PlaceTooltip()
+        {
+            if (tooltipTarget == null || tooltipTarget.panel == null) return;
+
+            VisualElement window = tooltip.parent;
+            Rect target = window.WorldToLocal(tooltipTarget.worldBound);
+            Vector2 size = tooltip.layout.size;
+            if (float.IsNaN(size.x) || float.IsNaN(size.y)) size = Vector2.zero;
+
+            float right = window.layout.width - TooltipMargin;
+            float left = target.xMin + size.x <= right ? target.xMin : target.xMax - size.x;
+            float top = target.yMax + TooltipGap;
+            if (top + size.y > window.layout.height - TooltipMargin) top = target.yMin - TooltipGap - size.y;
+
+            tooltip.style.left = Mathf.Max(TooltipMargin, Mathf.Min(left, right - size.x));
+            tooltip.style.top = Mathf.Max(TooltipMargin, top);
         }
 
         private string TooltipText(VisualElement element)

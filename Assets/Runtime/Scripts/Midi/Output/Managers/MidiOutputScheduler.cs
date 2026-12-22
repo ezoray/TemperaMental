@@ -58,13 +58,18 @@ namespace TemperaMental.Midi.Output
             public readonly byte CellIndex;
             public readonly byte Value;
 
-            public OutputCommand(CommandType type, ulong[] groups = null, byte emitterId = 0, byte cellIndex = 0, byte value = 0)
+            // for notes: the Out device it's for (OutputNumber), -1 for whichever is chosen
+            public readonly int Output;
+
+            public OutputCommand(CommandType type, ulong[] groups = null, byte emitterId = 0, byte cellIndex = 0, byte value = 0,
+                                 int output = -1)
             {
                 Type = type;
                 Groups = groups;
                 EmitterId = emitterId;
                 CellIndex = cellIndex;
                 Value = value;
+                Output = output;
             }
         }
 
@@ -141,6 +146,13 @@ namespace TemperaMental.Midi.Output
         // the output device is never used by the clock thread while the main thread releases notes on it and closes it
         readonly object deviceLock = new object();
 
+        // goes up each time an Out device is chosen
+        int outputNumber;
+
+        // any thread: which Out device is chosen, to see that another has been since. The sequencer sends the notes its
+        // frames hold again to a new one, which has none of them
+        public int OutputNumber => Volatile.Read(ref outputNumber);
+
         // called after every message sent (used by the MIDI monitor): on the clock thread, or the main thread for the
         // Note Offs sent when the Out device closes
         public event Action<MidiMessageData> MessageSent;
@@ -197,6 +209,7 @@ namespace TemperaMental.Midi.Output
 
                 // a new device holds no notes
                 Array.Clear(noteCounts, 0, noteCounts.Length);
+                Interlocked.Increment(ref outputNumber);
             }
 
             ForgetControls();
@@ -264,15 +277,17 @@ namespace TemperaMental.Midi.Output
             Enqueue(new OutputCommand(CommandType.ResetDevice));
         }
 
-        // channel 0–15, note and velocity 0–127
-        public void EnqueueNoteOn(int channel, int note, int velocity)
+        // channel 0–15, note and velocity 0–127. With an output (OutputNumber), the note is for that device only: it isn't
+        // sent if another has been chosen by the time its turn comes
+        public void EnqueueNoteOn(int channel, int note, int velocity, int output = -1)
         {
-            Enqueue(new OutputCommand(CommandType.NoteOn, emitterId: (byte)channel, cellIndex: (byte)note, value: (byte)velocity));
+            Enqueue(new OutputCommand(CommandType.NoteOn, emitterId: (byte)channel, cellIndex: (byte)note, value: (byte)velocity,
+                output: output));
         }
 
-        public void EnqueueNoteOff(int channel, int note)
+        public void EnqueueNoteOff(int channel, int note, int output = -1)
         {
-            Enqueue(new OutputCommand(CommandType.NoteOff, emitterId: (byte)channel, cellIndex: (byte)note));
+            Enqueue(new OutputCommand(CommandType.NoteOff, emitterId: (byte)channel, cellIndex: (byte)note, output: output));
         }
 
         // program 0–127, on the MIDI channel (on the Tempera: loads a canvas)
@@ -613,6 +628,8 @@ namespace TemperaMental.Midi.Output
 
                     case CommandType.NoteOn:
                     case CommandType.NoteOff:
+                        // for a device that has been replaced since
+                        if (command.Output >= 0 && command.Output != OutputNumber) continue;
                         BuildNote(command.Type == CommandType.NoteOn, command.EmitterId, command.CellIndex, command.Value);
                         break;
 

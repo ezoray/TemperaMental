@@ -126,6 +126,7 @@ namespace TemperaMental.Midi.Clock
         // main thread
         bool wasExternalClockPresent;
         float displayedTempo;
+        int bpmAfterExternal;       // the app's BPM once that tempo had been raised
 
         Thread clockThread;
         AutoResetEvent wakeSignal;
@@ -428,11 +429,15 @@ namespace TemperaMental.Midi.Clock
             }
 
             double tempo = MeasuredTempo;
+            if (!isPresent || tempo <= 0) return;
 
-            if (isPresent && tempo > 0 && Math.Abs(tempo - displayedTempo) >= tempoHysteresis)
+            // raised again when something else has changed the app's BPM since: a loaded file, or the app's own tempo
+            // before Receive was chosen again
+            if (Math.Abs(tempo - displayedTempo) >= tempoHysteresis || requestedBpm != bpmAfterExternal)
             {
                 displayedTempo = (float)tempo;
                 onExternalTempoChanged?.Invoke((int)Math.Round(tempo));
+                bpmAfterExternal = requestedBpm;
             }
         }
 
@@ -923,6 +928,7 @@ namespace TemperaMental.Midi.Clock
             intervalCount = 0;
             intervalIndex = 0;
             intervalSum = 0;
+            Interlocked.Exchange(ref measuredTempoBits, 0);     // no tempo until two pulses have come
         }
 
         private void CheckClockTimeout(long now)

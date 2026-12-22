@@ -175,6 +175,7 @@
                                         <ui:VisualElement class="field"><ui:Label text="Clock to" class="field-label" /><ui:DropdownField name="ClockToMenu" class="menu" /></ui:VisualElement>
                                         <ui:Label name="ClockToWarning" text="! Nothing goes out until you choose where" class="warning" />
                                         <ui:VisualElement name="ClockFromField" class="field"><ui:Label text="Clock from" class="field-label" /><ui:DropdownField name="ClockFromMenu" class="menu" /></ui:VisualElement>
+                                        <ui:Label name="ClockFromWarning" text="! Not connected, so nothing comes in" class="warning" />
                                         <ui:VisualElement class="field"><ui:Label text="Start/Stop" class="field-label" /><ui:VisualElement name="StartStopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="filler" />
                                         <ui:Label text="Send: the app keeps time and Clock to follows it. Receive: the app follows Clock from." class="hint" />
@@ -297,7 +298,7 @@
                                         <ui:SliderInt name="RandomCount" low-value="0" high-value="64" class="slider" />
                                         <ui:Label name="RandomCountValue" text="0" class="valbox" style="width: 52px;" />
                                     </ui:VisualElement>
-                                    <ui:Button name="TransformReset" text="Reset all" class="btn btn--quiet gate-transform" style="margin-top: 12px;" />
+                                    <ui:Button name="TransformReset" text="Reset all" class="btn btn--quiet gate-transform" style="margin-top: 10px;" />
                                 </ui:VisualElement>
                             </ui:VisualElement>
                         </ui:VisualElement>

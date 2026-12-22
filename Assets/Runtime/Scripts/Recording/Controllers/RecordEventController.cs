@@ -9,23 +9,23 @@ namespace TemperaMental.Recording
         [SerializeField] MidiRecorder recorder;
         [SerializeField] TakeManager takeManager;
 
+        [Tooltip("The In device's router, not the one for a separate Clock from: recording from the Tempera needs it")]
+        [SerializeField] MidiInputRouter inputRouter;
+
+        // whether In is set and heard. The Record page's Status shows it too, so it always agrees with the button
+        public bool IsInputListening => inputRouter != null && inputRouter.IsListening;
+
         // the Record page's Takes < > (keys - and =): -1 an earlier take, +1 a later one
         public void OnClickTake(int direction) => takeManager.Step(direction);
-
-        MidiInputRouter inputRouter;
 
         // the Record page's Record: arms, disarms or stops a recording from the Tempera. It won't arm with no In, as
         // nothing could be heard (disarming and stopping always work)
         public void OnClickRecordTempera()
         {
-            if (recorder.State == RecordState.Idle)
+            if (recorder.State == RecordState.Idle && !IsInputListening)
             {
-                if (inputRouter == null) inputRouter = FindAnyObjectByType<MidiInputRouter>();
-                if (inputRouter != null && !inputRouter.IsListening)
-                {
-                    Logs.LogMan.Log("Choose the Tempera as In (top right) to record");
-                    return;
-                }
+                Logs.LogMan.Log("Choose the Tempera as In (top right) to record");
+                return;
             }
 
             recorder.ToggleRecordTempera();

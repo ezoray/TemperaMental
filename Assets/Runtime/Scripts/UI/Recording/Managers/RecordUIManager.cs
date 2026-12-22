@@ -24,7 +24,7 @@ namespace TemperaMental.UI.Recording
         float flashInterval;
         RecordState temperaState;
         Coroutine flashing;
-        MidiInputRouter inputRouter;
+        RecordEventController record;
         MidiRecorder recorder;
         float nextCheck;
         bool isListening;
@@ -43,8 +43,7 @@ namespace TemperaMental.UI.Recording
 
         private void Start()
         {
-            var record = UiRoot.Find<RecordEventController>();
-            inputRouter = UiRoot.Find<MidiInputRouter>();
+            record = UiRoot.Find<RecordEventController>();
             recorder = UiRoot.Find<MidiRecorder>();
 
             UiRoot.Bind("RecordTransport", () => record.OnClickRecordTempera(), "Transform/Record", tip: "Record from the Tempera");
@@ -128,7 +127,7 @@ namespace TemperaMental.UI.Recording
             if (Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 0.1f;
 
-            isListening = inputRouter != null && inputRouter.IsListening;
+            isListening = record != null && record.IsInputListening;
             UiRoot.SetText("CheckInMark", isListening ? "✓" : "!");
             UiRoot.SetClass("CheckInMark", "check-mark--missing", !isListening);
             UiRoot.SetText("CheckInText", isListening ? "In is set" : "Choose the Tempera as In (top right)");

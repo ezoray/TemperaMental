@@ -15,9 +15,24 @@ namespace TemperaMental.UI.Pages
         [SerializeField] MidiInputRouter inputRouter;
         [SerializeField] ClockSettingsManager clockSettings;
 
+        bool isStarted;
+
+        // the first page's hint leaves a warning or an error from starting up (no MIDI devices, a port that wouldn't open)
+        // on the line
         public void ActionOnPageChanged(AppPage page)
         {
+            bool isStarting = !isStarted;
+            isStarted = true;
+
+            if (isStarting && IsWarningShown()) return;
+
             LogMan.Log(GetHint(page));
+        }
+
+        private static bool IsWarningShown()
+        {
+            var history = LogMan.History;
+            return history.Count > 0 && history[history.Count - 1].Level != LogMan.Level.Info;
         }
 
         private string GetHint(AppPage page)

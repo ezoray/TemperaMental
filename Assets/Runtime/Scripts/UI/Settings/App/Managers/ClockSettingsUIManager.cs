@@ -9,8 +9,8 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Settings.App
 {
-    // The clock, in the Play page's Clock section: Mode, Clock to (a menu, with a warning while it's None in Send),
-    // Clock from (a menu, dimmed outside Receive) and Start/Stop. Setup › Ports has the same two menus.
+    // The clock, in the Play page's Clock section: Mode, Clock to (a menu, with a warning in Send while it's None or a
+    // port that isn't connected), Clock from (a menu, dimmed outside Receive) and Start/Stop. Setup › Ports has the same two menus.
     // ClockTo / ClockFrom (no elements) step through the choices, for the harnesses.
     public class ClockSettingsUIManager : MonoBehaviour
     {
@@ -45,13 +45,13 @@ namespace TemperaMental.UI.Settings.App
                     field.RegisterValueChangedCallback(evt => clock.OnPickClockTo(ToChoice(evt.newValue)));
             });
 
-            if (devices != null) devices.PortsChanged += ShowMenus;
-            ShowMenus();
+            if (devices != null) devices.PortsChanged += ShowPorts;
+            ShowPorts();
         }
 
         private void OnDestroy()
         {
-            if (devices != null) devices.PortsChanged -= ShowMenus;
+            if (devices != null) devices.PortsChanged -= ShowPorts;
         }
 
         // the menus show "Same as In" / "Same as Out" / "None" for the settings' "" / none values
@@ -66,6 +66,12 @@ namespace TemperaMental.UI.Settings.App
         private static string ToChoice(string text) => text == ConfigRegistry.UI.SameAsOutText ? ""
             : text == ConfigRegistry.UI.NoneText ? ConfigRegistry.Midi.ClockToNoneValue
             : text;
+
+        private void ShowPorts()
+        {
+            ShowMenus();
+            ShowWarning();
+        }
 
         private void ShowMenus()
         {
@@ -104,7 +110,19 @@ namespace TemperaMental.UI.Settings.App
             ShowMenus();
         }
 
-        // only Send sends a clock, so None only matters there
-        private void ShowWarning() => UiRoot.SetClass("ClockToWarning", "warning--shown", mode == ClockMode.Send && isClockToNone);
+        // only Send sends a clock, so having nowhere to send it only matters there
+        private void ShowWarning()
+        {
+            bool isMissing = devices != null && devices.IsClockOutputMissing;
+
+            UiRoot.SetText("ClockToWarning", isMissing
+                ? "! Not connected, so nothing goes out"
+                : "! Nothing goes out until you choose where");
+            UiRoot.SetClass("ClockToWarning", "warning--shown", mode == ClockMode.Send && (isClockToNone || isMissing));
+
+            // and only Receive listens for one
+            UiRoot.SetClass("ClockFromWarning", "warning--shown",
+                mode == ClockMode.Receive && devices != null && devices.IsClockInputMissing);
+        }
     }
 }

@@ -539,7 +539,11 @@ namespace TemperaMental.Frames
 
         public void AddEmitter(Vector2Int cellPosition)
         {
-            if (IsDrawingBlocked || currentFrame.CheckSameEmitterAtPosition(cellPosition, currentEmitterId)) return;
+            if (IsDrawingBlocked) return;
+
+            // nothing changes when the cell already holds the colour it would get, which in a 2-Lane lane is the lane's
+            int drawnColour = Frame.GetDrawnColour(cellPosition, currentEmitterId);
+            if (currentFrame.CheckSameEmitterAtPosition(cellPosition, drawnColour)) return;
 
             BeginEdit("drawing");
 

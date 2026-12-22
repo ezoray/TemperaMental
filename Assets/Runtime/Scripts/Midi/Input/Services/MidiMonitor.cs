@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using TemperaMental.Applications.Config;
+using TemperaMental.Core;
 using TemperaMental.Logs;
 using TemperaMental.Midi.Clock;
 using TemperaMental.Midi.Core;
@@ -26,8 +27,12 @@ namespace TemperaMental.Midi.Input
         [SerializeField] MidiOutputScheduler outputScheduler;
         [SerializeField] ClockEngine clockEngine;
 
-        // IN: the In device, CLK: a separate Clock from device, OUT: everything the app sends
-        enum Source { In, ClockIn, Out }
+        // Keys from's device
+        KeysThruManager keysThru;
+
+        // IN: the In device, CLK: a separate Clock from device, KEY: the Keys from device (CLK when it's Clock from's
+        // too, so each message is logged once), OUT: everything the app sends
+        enum Source { In, ClockIn, Keys, Out }
 
         readonly struct Entry
         {
@@ -42,7 +47,13 @@ namespace TemperaMental.Midi.Input
 
             public bool IsInput => Source != Source.Out;
 
-            public string Direction => Source == Source.In ? "IN " : Source == Source.ClockIn ? "CLK" : "OUT";
+            public string Direction => Source switch
+            {
+                Source.In => "IN ",
+                Source.ClockIn => "CLK",
+                Source.Keys => "KEY",
+                _ => "OUT"
+            };
         }
 
         class ClockStats
@@ -74,6 +85,7 @@ namespace TemperaMental.Midi.Input
         readonly StringBuilder lines = new StringBuilder();
         readonly ClockStats inClock = new ClockStats();
         readonly ClockStats clockInClock = new ClockStats();
+        readonly ClockStats keysClock = new ClockStats();
         readonly ClockStats outClock = new ClockStats();
 
         StreamWriter writer;
@@ -118,6 +130,8 @@ namespace TemperaMental.Midi.Input
             toConsole = ConfigRegistry.Midi.MonitorToConsole;
             toStatusLine = ConfigRegistry.Midi.MonitorToStatusLine;
 
+            keysThru = FindAnyObjectByType<KeysThruManager>();
+
             if (!ConfigRegistry.Midi.MonitorEnabled)
             {
                 enabled = false;
@@ -132,6 +146,7 @@ namespace TemperaMental.Midi.Input
 
             inputRouter.MessageReceived += OnMessageReceived;
             clockInputRouter.MessageReceived += OnClockInputReceived;
+            if (keysThru != null) keysThru.MessageReceived += OnKeysReceived;
             outputScheduler.MessageSent += OnMessageSent;
         }
 
@@ -147,7 +162,8 @@ namespace TemperaMental.Midi.Input
                     File.Copy(logPath, previousPath, true);
                 }
 
-                writer = new StreamWriter(logPath, false, Encoding.UTF8) { AutoFlush = true };
+                // no byte order mark: it would show as a stray character before the first line in some readers
+                writer = new StreamWriter(logPath, false, new UTF8Encoding(false)) { AutoFlush = true };
                 writer.WriteLine($"TemperaMental MIDI monitor, started {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
                 writer.WriteLine("    time s       +ms  dir   message");
             }
@@ -171,6 +187,12 @@ namespace TemperaMental.Midi.Input
         private void OnClockInputReceived(MidiMessageData message)
         {
             entries.Enqueue(new Entry(Source.ClockIn, message));
+        }
+
+        // driver thread
+        private void OnKeysReceived(MidiMessageData message)
+        {
+            entries.Enqueue(new Entry(Source.Keys, message));
         }
 
         // clock thread
@@ -199,6 +221,7 @@ namespace TemperaMental.Midi.Input
             long now = Stopwatch.GetTimestamp();
             CheckClockTimeout(inClock, "IN ", now);
             CheckClockTimeout(clockInClock, "CLK", now);
+            CheckClockTimeout(keysClock, "KEY", now);
             CheckClockTimeout(outClock, "OUT", now);
 
             Flush();
@@ -212,8 +235,7 @@ namespace TemperaMental.Midi.Input
             switch (message.Kind)
             {
                 case MidiMessageKind.TimingClock:
-                    ClockStats stats = entry.Source == Source.In ? inClock : entry.Source == Source.ClockIn ? clockInClock : outClock;
-                    OnPulse(stats, direction, message.Timestamp, entry.IsInput);
+                    OnPulse(StatsOf(entry.Source), direction, message.Timestamp, entry.IsInput);
                     return;
 
                 case MidiMessageKind.ActiveSensing:
@@ -225,7 +247,7 @@ namespace TemperaMental.Midi.Input
                     return;
             }
 
-            string description = Describe(message);
+            string description = Describe(message, entry.Source);
             AddLine(message.Timestamp, direction, description);
 
             if (entry.IsInput)
@@ -233,6 +255,17 @@ namespace TemperaMental.Midi.Input
                 lastStatusMessage = direction + " " + description;
             }
         }
+
+        private ClockStats StatsOf(Source source) => source switch
+        {
+            Source.In => inClock,
+            Source.ClockIn => clockInClock,
+            Source.Keys => keysClock,
+            _ => outClock
+        };
+
+        // in Receive the app says itself when the clock it follows is found or lost, so this doesn't cover that
+        private bool IsClockShown => clockEngine == null || clockEngine.Mode != ClockMode.Receive;
 
         private void OnPulse(ClockStats stats, string direction, long timestamp, bool isInput)
         {
@@ -244,7 +277,7 @@ namespace TemperaMental.Midi.Input
 
                 AddLine(timestamp, direction, "Clock started");
 
-                if (isInput) lastStatusMessage = direction + " clock started";
+                if (isInput && IsClockShown) lastStatusMessage = direction + " clock started";
             }
             else
             {
@@ -300,20 +333,23 @@ namespace TemperaMental.Midi.Input
             AddLine(stats.LastPulse, direction,
                 $"Clock stopped after {stats.PulseCount} pulses ({stats.PulseCount / (double)pulsesPerBeat:F1} beats)");
 
-            if (direction != "OUT") lastStatusMessage = direction + " clock stopped";
+            if (direction != "OUT" && IsClockShown) lastStatusMessage = direction + " clock stopped";
         }
 
-        private string Describe(MidiMessageData message)
+        private string Describe(MidiMessageData message, Source source)
         {
+            // a keyboard's notes are only notes, whatever the same ones would mean from the Tempera
+            string OnTempera(bool isNoteOn) => source == Source.Keys ? "" : DescribeControlNote(message.Data1, isNoteOn);
+
             string channel = message.IsChannelMessage ? $"ch{message.Channel + 1,-2} " : "";
 
             switch (message.Kind)
             {
                 case MidiMessageKind.NoteOn:
-                    return $"{channel}Note On  {message.Data1,3} v{message.Data2,-3}  {DescribeControlNote(message.Data1, true)}";
+                    return $"{channel}Note On  {message.Data1,3} v{message.Data2,-3}  {OnTempera(true)}";
 
                 case MidiMessageKind.NoteOff:
-                    return $"{channel}Note Off {message.Data1,3}        {DescribeControlNote(message.Data1, false)}";
+                    return $"{channel}Note Off {message.Data1,3}        {OnTempera(false)}";
 
                 case MidiMessageKind.ControlChange:
                     return $"{channel}CC {message.Data1,3} = {message.Data2,-3}   {DescribeEmitterCC(message.Data1, message.Data2)}";
@@ -433,6 +469,7 @@ namespace TemperaMental.Midi.Input
         {
             if (inputRouter != null) inputRouter.MessageReceived -= OnMessageReceived;
             if (clockInputRouter != null) clockInputRouter.MessageReceived -= OnClockInputReceived;
+            if (keysThru != null) keysThru.MessageReceived -= OnKeysReceived;
             if (outputScheduler != null) outputScheduler.MessageSent -= OnMessageSent;
 
             Flush();

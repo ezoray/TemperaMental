@@ -25,13 +25,13 @@ namespace TemperaMental.Settings
             maxBpmPrefsKey = ConfigRegistry.Midi.MaxBpmPrefsKey;
 
             midiChannelCount = ConfigRegistry.Midi.MidiChannelCount;
-            midiChannel = PlayerPrefs.GetInt($"{channelPrefsKey}", ConfigRegistry.Midi.DefaultMidiChannel);
+            midiChannel = Mathf.Clamp(PlayerPrefs.GetInt($"{channelPrefsKey}", ConfigRegistry.Midi.DefaultMidiChannel), 1, midiChannelCount);
 
             onMidiChannelChanged?.Invoke(midiChannel);
 
             minimumMaxBpm = ConfigRegistry.Midi.MinimumMaxBpm;
             defaultMaxBpm = ConfigRegistry.Midi.MaxBpm;
-            maxBpm = PlayerPrefs.GetInt($"{maxBpmPrefsKey}", ConfigRegistry.Midi.MaxBpm);
+            maxBpm = Mathf.Clamp(PlayerPrefs.GetInt($"{maxBpmPrefsKey}", ConfigRegistry.Midi.MaxBpm), minimumMaxBpm, defaultMaxBpm);
 
             onMaxBpmChanged?.Invoke(maxBpm);
         }

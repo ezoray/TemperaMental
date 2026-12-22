@@ -104,9 +104,11 @@ namespace TemperaMental.Midi.Playbacks
         int lastSessionId;
         volatile RecordingSession recordingSession;
 
-        // notes the sequencer has turned on (channel * 128 + note), under playbackStateLock
+        // notes the sequencer has turned on (channel * 128 + note), and the Out device it turned them on on, under
+        // playbackStateLock
         const int NoteSlots = 16 * 128;
         readonly ulong[] soundingNotes = new ulong[NoteSlots / 64];
+        int soundingOutput;
 
         // notes being held on the Tempera right now, from the recorder; replaced, never changed in place
         volatile ulong[] liveNotes = new ulong[NoteSlots / 64];
@@ -843,14 +845,16 @@ namespace TemperaMental.Midi.Playbacks
                     break;
 
                 case FrameEventType.NoteOn:
+                    ForgetReplacedOutput();
                     if (IsBitSet(liveNotes, NoteSlot(frameEvent))) break;
-                    outputScheduler.EnqueueNoteOn(frameEvent.Channel, frameEvent.Note, frameEvent.Velocity);
+                    outputScheduler.EnqueueNoteOn(frameEvent.Channel, frameEvent.Note, frameEvent.Velocity, soundingOutput);
                     SetBit(soundingNotes, NoteSlot(frameEvent), true);
                     break;
 
                 case FrameEventType.NoteOff:
+                    ForgetReplacedOutput();
                     if (!IsBitSet(soundingNotes, NoteSlot(frameEvent))) break;
-                    outputScheduler.EnqueueNoteOff(frameEvent.Channel, frameEvent.Note);
+                    outputScheduler.EnqueueNoteOff(frameEvent.Channel, frameEvent.Note, soundingOutput);
                     SetBit(soundingNotes, NoteSlot(frameEvent), false);
                     break;
 
@@ -896,9 +900,22 @@ namespace TemperaMental.Midi.Playbacks
             }
         }
 
+        // an Out device chosen since the last note has none of the notes turned on before (they were ended on the old
+        // one), so the next frame turns on those it still holds
+        private void ForgetReplacedOutput()
+        {
+            int output = outputScheduler.OutputNumber;
+            if (output == soundingOutput) return;
+
+            soundingOutput = output;
+            Array.Clear(soundingNotes, 0, soundingNotes.Length);
+        }
+
         // turns off the notes that shouldn't be sounding at the start of this frame and turns on those that should
         private void CorrectSoundingNotes(FrameSnapshot[] sequence, int index)
         {
+            ForgetReplacedOutput();
+
             if (!ReferenceEquals(sequence, heldSequence) || index < heldIndex)
             {
                 Array.Clear(heldNotes, 0, heldNotes.Length);
@@ -933,8 +950,8 @@ namespace TemperaMental.Midi.Playbacks
                     ulong mask = 1UL << bit;
                     int slot = word * 64 + bit;
 
-                    if ((toStop & mask) != 0) outputScheduler.EnqueueNoteOff(slot >> 7, slot & 127);
-                    else if ((toStart & mask) != 0) outputScheduler.EnqueueNoteOn(slot >> 7, slot & 127, heldVelocities[slot]);
+                    if ((toStop & mask) != 0) outputScheduler.EnqueueNoteOff(slot >> 7, slot & 127, soundingOutput);
+                    else if ((toStart & mask) != 0) outputScheduler.EnqueueNoteOn(slot >> 7, slot & 127, heldVelocities[slot], soundingOutput);
 
                     toStop &= ~mask;
                     toStart &= ~mask;
@@ -968,6 +985,8 @@ namespace TemperaMental.Midi.Playbacks
         // turns off every note the sequencer turned on
         private void ReleaseNotes()
         {
+            ForgetReplacedOutput();
+
             for (int word = 0; word < soundingNotes.Length; word++)
             {
                 ulong sounding = soundingNotes[word];
@@ -977,7 +996,7 @@ namespace TemperaMental.Midi.Playbacks
                     if ((sounding & (1UL << bit)) == 0) continue;
 
                     int slot = word * 64 + bit;
-                    outputScheduler.EnqueueNoteOff(slot >> 7, slot & 127);
+                    outputScheduler.EnqueueNoteOff(slot >> 7, slot & 127, soundingOutput);
                     sounding &= ~(1UL << bit);
                 }
 
@@ -1050,7 +1069,9 @@ namespace TemperaMental.Midi.Playbacks
 
             if (direction == PlaybackDirection.PingPong)
             {
-                AdvancePingPong(frameTick, isInRange ? rangeStart : anchorFrame, isInRange ? rangeEnd : frameCount);
+                // from outside the range, turning at the first and last frames always leads into it
+                int low = isInRange ? rangeStart : hasRange ? 1 : anchorFrame;
+                AdvancePingPong(frameTick, low, isInRange ? rangeEnd : frameCount);
                 return;
             }
 

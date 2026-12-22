@@ -26,8 +26,12 @@ namespace TemperaMental.Midi.Clock
             else
                 clockInputRouter.ClearInputDevice();
 
+            // while the chosen Clock from device is missing, its closed router is still the one listened to, so the In
+            // device's clock doesn't take its place
+            bool isInputSeparate = routing.SeparateInput != null || routing.IsInputMissing;
+
             outputScheduler.SetClockDestination(routing.Destination, routing.SeparateOutput);
-            clockEngine.SetClockRouting(routing.SeparateInput != null, routing.Destination, routing.IsForwardingAllowed);
+            clockEngine.SetClockRouting(isInputSeparate, routing.Destination, routing.IsForwardingAllowed);
         }
     }
 }

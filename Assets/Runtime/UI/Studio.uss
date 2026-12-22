@@ -10,7 +10,11 @@
    - Opacity fades each layer of an element on its own, so the colour under a sprite shows through a faded control (a
      disabled field, an unset Sound row) and at rounded corners: the background colours under the button sprites
      matter.
-   - A dropdown's open list is put outside this document, so nothing here reaches it. */
+   - A dropdown's open list is put outside this document, so nothing here reaches it.
+   - Every page fits 1440 × 854 (what a MacBook's screen leaves the 1440 × 900 window between the menu bar and the
+     Dock), and the panel scales so that at least that much always shows (MainPanelSettings: Expand): a window of
+     another shape gets more room across or down, never less. Gaps: 12 between sections and round them, 10 between
+     the rows in one. */
 
 :root {
     --text: #ECECED;
@@ -62,28 +66,14 @@
 .spacer { flex-grow: 1; }
 /* the page tabs are a switch, the page shown chosen as an option is; the tab rules come after the switch's */
 .tabs { width: 600px; height: 36px; flex-shrink: 1; }
-/* Undo / Redo: small outlined icons beside the tabs */
-.icon-btn, .icon-btn:hover, .icon-btn:active {
-    width: 32px;
-    height: 30px;
-    padding: 0;
-    background-image: none;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 1px;
-    border-color: #4A4F57;
-    border-radius: 3px;
-    color: #DADCE0;
-    font-size: 17px;
-}
-.icon-btn:hover { background-color: rgba(255, 255, 255, 0.05); border-color: #5C626B; }
-.icon-btn:disabled { color: #5A5E66; border-color: #3A3E45; }
 .device-label { color: var(--muted); font-size: 11px; -unity-font-style: bold; letter-spacing: 1px; margin-left: 16px; margin-right: 8px; }
 .device { width: 170px; margin: 0; font-size: 13px; }
 
 /* ---------- body: the grid's column on the left, everything else on the right ---------- */
 .body { flex-grow: 1; flex-direction: row; padding: 4px 8px 8px 4px; }
 .left { flex-direction: column; flex-shrink: 0; margin-right: 8px; }
-.right { flex-grow: 1; flex-direction: column; min-width: 560px; }
+/* the grid grows with the window's height, but never leaves less than this width (GridManager reads it) */
+.right { flex-grow: 1; flex-direction: column; min-width: 770px; }
 
 /* ---------- panels: the window's slate, each with its own blocks and a raised edge (UiRoot adds both) ---------- */
 .panel { background-color: var(--slate); }
@@ -236,6 +226,7 @@
 .btn:active { background-color: var(--inset); }  /* before the hover rule below, which wins while both apply */
 .btn--small { height: 30px; font-size: 13px; }
 .btn--square { width: 36px; padding: 0; font-size: 15px; }
+.icon-btn { width: 32px; padding: 0; }   /* Undo / Redo, beside the tabs */
 .grow { flex-grow: 1; flex-basis: 0; }
 .gap > * { margin-right: 8px; }
 .filler { flex-grow: 1; }
@@ -397,7 +388,7 @@
 
 /* ---------- the readout screen: an OLED panel, true black glass sunk in a raised housing; bright white values with a
    soft glow, dimmed labels, and the status line a slightly lifted strip on the same glass ---------- */
-.readouts { flex-shrink: 0; padding: 12px 10px 10px 10px; background-color: #030405; }
+.readouts { flex-shrink: 0; padding: 10px 10px 8px 10px; background-color: #030405; }
 .readout-row { flex-direction: row; }
 .readout {
     flex-grow: 1;
@@ -425,7 +416,7 @@
     flex-direction: row;
     align-items: center;
     height: 32px;
-    margin-top: 12px;
+    margin-top: 8px;
     padding: 0 12px;
     border-radius: var(--radius);
     background-color: #0A0C0E;
@@ -460,17 +451,17 @@
 .page-panel { flex-grow: 1; padding: 12px; }
 .page { flex-grow: 1; display: none; }
 .page--shown { display: flex; }
-/* two columns on every page, 16 apart and ending on one line: the main one takes the room, the side one is 300 wide
-   (Setup's two are halves) */
+/* two columns on every page, 12 apart (as the sections in them) and ending on one line: the main one takes the room,
+   the side one is 300 wide (Setup's two are halves) */
 .cols { flex-direction: row; flex-grow: 1; }
-.col { flex-direction: column; margin-left: 16px; }
+.col { flex-direction: column; margin-left: 12px; }
 .col--main, .col--half { flex-grow: 1; flex-basis: 0; }
 .col--side { width: 300px; flex-shrink: 0; }
 .col.is-first { margin-left: 0; }
 
 /* each group of controls is a section, sunk like the grid but only 2 px deep, with the grid's grain (UiRoot adds both
    layers). Sections in a row of columns end on one line: a column's last section takes the rest of its height */
-.section { flex-shrink: 0; padding: 12px; margin-bottom: 16px; background-color: var(--slate); }
+.section { flex-shrink: 0; padding: 12px; margin-bottom: 12px; background-color: var(--slate); }
 .section > .is-last { margin-bottom: 0; }
 /* the default theme gives labels a top and bottom margin: none here, so rows are as tall as their controls */
 .cap, .field-label, .valbox, .setting-note, .hint, .check-mark, .check-text { margin-top: 0; margin-bottom: 0; }
@@ -486,7 +477,7 @@
     padding: 0;
     margin-bottom: 8px;
 }
-.field { flex-direction: row; align-items: center; margin-bottom: 12px; }
+.field { flex-direction: row; align-items: center; margin-bottom: 10px; }
 .field--last { margin-bottom: 0; }
 .field-label { width: 112px; color: var(--muted); padding: 0; }
 /* a field that doesn't apply (Clock from outside Receive, Count-in for Touch) dims as a whole, label too */
@@ -505,10 +496,11 @@
     -unity-font-style: bold;
     font-size: 15px;
 }
-/* help: plain text at the foot of its section, no box (a box read as a field) */
+/* help: plain text at the foot of its section, no box (a box read as a field), in line with the section's headings and
+   labels */
 .hint {
     padding: 0;
-    margin: 0;
+    margin: 0 0 0 2px;
     color: var(--muted);
     font-size: 13px;
     white-space: normal;
@@ -543,26 +535,27 @@
 .pad-row > .is-last { margin-right: 0; }
 
 /* Play: the mute circles */
-.mute-row { justify-content: space-between; padding: 2px 4px; margin-bottom: 12px; }
+.mute-row { justify-content: space-between; padding: 2px 4px; margin-bottom: 10px; }
 
-/* Record: what's needed, ticked or not */
+/* Record: what's needed, ticked or not. One line each, however many notes are sounding: the page hasn't room for
+   more */
 .check { flex-direction: row; margin-bottom: 4px; }
 .check-mark { width: 16px; -unity-font-style: bold; color: #4CC38A; padding: 0; }
 .check-mark--missing { color: var(--on); }
-.check-text { padding: 0; }
-.status-title { font-size: 20px; -unity-font-style: bold; padding: 0; margin: 0 0 8px 0; }
+.check-text { padding: 0; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-title { font-size: 20px; -unity-font-style: bold; padding: 0; margin: 0 0 6px 0; }
 .status-title--rec { color: #FF8A8D; }
 
-/* Play: Clock to None in Send, said once under it */
-.warning { display: none; color: var(--on); font-size: 13px; padding: 0; margin: -4px 0 12px 112px; }
+/* Play: why no clock goes out (Clock to is None, or a port that isn't connected) or comes in (Clock from's isn't), said once
+   under that menu, its left edge in line with it (a field's label is 112 wide with 2 and 4 px either side) */
+.warning { display: none; color: var(--on); font-size: 13px; padding: 0; margin: -4px 0 10px 118px; }
 .warning--shown { display: flex; }
 
 /* ---------- the frame strip on Compose and Play: the seven frames around the current one, drawn small ---------- */
-/* In a window under 900 points tall there isn't room for the columns and the strip at full size: the columns keep
-   their height (the strip had been drawn over Drawing's hint) and the thumbnails shrink, kept square by
-   FrameUIManager */
+/* Where the page hasn't room for the columns and the strip at full size (at 854, the least the panel scales to), the
+   columns keep their height and the pictures shrink (to 72 there), kept square by FrameUIManager */
 #PageCompose > .cols, #PagePlay > .cols { flex-shrink: 0; }
-.sequence-strip { margin-top: 16px; margin-bottom: 0; flex-shrink: 1; min-height: 0; }
+.sequence-strip { margin-top: 12px; margin-bottom: 0; flex-shrink: 1; min-height: 0; }
 .strip-head { height: 30px; margin-bottom: 8px; flex-shrink: 0; }
 .strip-head > .cap { margin-bottom: 0; }
 .sequence-cells { flex-direction: row; justify-content: space-between; padding: 2px 2px 0 2px; flex-grow: 1; flex-shrink: 1; min-height: 0; }
@@ -610,12 +603,12 @@
    Hold ---------- */
 /* the section switch heads the page (with Per frame on Sound); it doesn't shrink when a section (the Keys list) is
    taller than the page */
-.sound-head, .setup-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 16px; }
+.sound-head, .setup-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 12px; }
 .sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 13px; white-space: normal; padding: 0; margin-right: 16px; }
 .sound-section { display: none; flex-grow: 1; flex-direction: column; }
 .sound-section--shown { display: flex; }
 .sound-section.cols { flex-direction: row; }  /* Setup › Settings: two columns */
-.sound-section.section { margin-bottom: 0; }
+.sound-section.section, .sound-section > .section.is-last { margin-bottom: 0; }  /* every section ends at the page's foot */
 /* a Keys or Log section's top row keeps its height (and its buttons their width) however long the list under it is;
    the list takes what's left and scrolls */
 .sound-section > .bar-row { flex-shrink: 0; }
@@ -623,7 +616,7 @@
 #KeyScroll, #LogList, .log-box { flex-basis: 0; min-height: 0; }
 /* Effects and Tracks: two columns in one section, 32 apart */
 .sound-columns { flex-direction: row; flex-shrink: 0; }
-.sound-row { flex-direction: row; align-items: center; height: 25px; }
+.sound-row { flex-direction: row; align-items: center; height: 23px; }
 .sound-name { width: 120px; padding: 0; font-size: 13px; white-space: nowrap; overflow: hidden; }
 .sound-cell { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; margin-left: 18px; }
 /* an unset slider keeps a hollow knob (at 0) and no fill, so it still reads as a control; its value is - */
@@ -636,7 +629,7 @@
 }
 .sound-cell--unset .sound-value { color: var(--muted); }
 /* the Damper: Off / On, neither chosen until it's set */
-.seg--mini { height: 24px; padding: 1px; flex-grow: 1; }
+.seg--mini { height: 22px; padding: 1px; flex-grow: 1; }
 .seg--mini > .seg-opt { font-size: 11px; }
 .sound-value { width: 34px; -unity-text-align: middle-center; font-size: 11px; -unity-font-style: bold; padding: 1px 0; border-radius: 3px; margin-left: 6px; }
 .sound-value--this { background-color: var(--on); color: var(--on-text); }
@@ -644,10 +637,13 @@
 .sound-col { flex-grow: 1; flex-basis: 0; margin-right: 32px; }
 .sound-col.is-last { margin-right: 0; }
 .sound-col > .cap { margin-bottom: 8px; }
-.arm { width: 46px; height: 24px; font-size: 11px; padding: 0; margin-left: 10px; }
+.arm { width: 46px; height: 20px; font-size: 11px; padding: 0; margin-left: 10px; }
 
 /* sliders: a thin groove, the amber fill, a small raised knob */
-.slider, .slider.unity-base-field { flex-grow: 1; margin: 0; padding: 0; min-width: 40px; height: 16px; }
+.slider, .slider.unity-base-field { flex-grow: 1; margin: 0; padding: 0; min-width: 40px; height: 16px; min-height: 16px; }  /* the default theme's 24 px left it above its row's middle */
+.stack > .bpm-slider.slider { margin-bottom: 8px; }  /* as far from Tap under it as from the value above it */
+.gap > .slider.unity-base-field { margin-right: 8px; }  /* the margin above would put it against what follows it */
+.gap6 > .slider.unity-base-field { margin-right: 6px; }
 .slider .unity-base-slider__input { height: 16px; }
 .slider .unity-base-slider__drag-container { height: 16px; }
 .slider #unity-tracker {
@@ -681,7 +677,7 @@
 .setting { margin-bottom: 16px; }
 .setting.is-last { margin-bottom: 0; }
 .setting > .field { margin-bottom: 4px; }
-.setting-note { color: var(--muted); font-size: 13px; white-space: normal; padding: 0 0 0 112px; margin: 0; }
+.setting-note { color: var(--muted); font-size: 13px; white-space: normal; padding: 0 0 0 118px; margin: 0; }  /* in line with its control */
 /* 2-Lane: four chips, lit amber when on */
 .chips > * { margin-right: 6px; }
 .chips > .is-last { margin-right: 0; }
@@ -689,7 +685,7 @@
 
 /* Keys: one section per column */
 .key-columns { flex-direction: row; flex-grow: 1; }
-.key-column { flex-grow: 1; flex-basis: 0; margin-right: 12px; margin-bottom: 0; padding-top: 2px; }
+.key-column { flex-grow: 1; flex-basis: 0; margin-right: 12px; margin-bottom: 0; }
 .key-column.is-last { margin-right: 0; }
 .key-group { margin-bottom: 4px; }
 /* a gap above each group's heading but the column's first (these outrank .section > .cap) */
@@ -758,6 +754,7 @@
 /* ---------- tooltip ---------- */
 .tooltip {
     position: absolute;
+    margin: 0;   /* the default theme's put it 2 px right of its control and 4 px low */
     padding: 6px 9px;
     border-radius: 5px;
     background-color: #0F1012;

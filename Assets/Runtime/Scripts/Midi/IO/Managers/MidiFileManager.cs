@@ -80,8 +80,6 @@ namespace TemperaMental.Midi.IO
 
             LogMan.Log($"File " + (isAppend ? appendLog : loadLog));
 
-            // appended frames join the sequence at its own tempo
-            if (!isAppend) onBpmLoaded?.Invoke(bpm);
             onFramesLoaded?.Invoke(frames, isAppend);
 
             if (!isAppend)
@@ -90,6 +88,10 @@ namespace TemperaMental.Midi.IO
                 onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
                 onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
                     ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC, ConfigRegistry.Midi.FrameStartPrefix));
+
+                // last, so that a tempo over Max BPM is what the message line ends on. Appended frames join the sequence at
+                // its own tempo
+                onBpmLoaded?.Invoke(bpm);
             }
         }
     }

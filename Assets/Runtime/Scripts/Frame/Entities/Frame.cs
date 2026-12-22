@@ -90,18 +90,19 @@ namespace TemperaMental.Frames
             return snapshot;
         }
 
+        // the colour an emitter drawn in this cell gets: in a 2-Lane colour's lane, always that colour
+        public static int GetDrawnColour(Vector2Int position, int emitterId)
+        {
+            int laneOwner = EmitterUtils.GetLaneOwner(EmitterUtils.PositionToIndex(position), EmitterSettingsManager.CurrentTwoLanes);
+
+            return laneOwner != -1 ? laneOwner : emitterId;
+        }
+
         public int AddEmitter(Vector2Int position, int emitterId, bool enforceTwoLane = true)
         {
             int pos = EmitterUtils.PositionToIndex(position);
 
-            if (enforceTwoLane)
-            {
-                int laneOwner = EmitterUtils.GetLaneOwner(pos, EmitterSettingsManager.CurrentTwoLanes);
-                if (laneOwner != -1)
-                {
-                    emitterId = laneOwner;
-                }
-            }
+            if (enforceTwoLane) emitterId = GetDrawnColour(position, emitterId);
 
             for (int i = 0; i < EmitterCount; i++)
             {

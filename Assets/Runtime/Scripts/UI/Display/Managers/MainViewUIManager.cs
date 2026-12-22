@@ -4,6 +4,7 @@ using Melanchall.DryWetMidi.Multimedia;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
 using TemperaMental.Frames;
+using TemperaMental.Midi.Devices;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
 
@@ -39,6 +40,7 @@ namespace TemperaMental.UI.Display.MainView
 
         TemperaMental.Transforms.TransformManager transformManager;
         TemperaMental.Midi.Playbacks.MetronomeManager metronome;
+        DeviceManager devices;
         AppPage shownPage;
 
         readonly string[] readoutTexts = new string[ReadoutNames.Length];
@@ -86,6 +88,15 @@ namespace TemperaMental.UI.Display.MainView
         {
             transformManager = UiRoot.Find<TemperaMental.Transforms.TransformManager>();
             metronome = UiRoot.Find<TemperaMental.Midi.Playbacks.MetronomeManager>();
+
+            devices = UiRoot.Find<DeviceManager>();
+            if (devices != null) devices.PortsChanged += RefreshClockStatus;
+            RefreshClockStatus();
+        }
+
+        private void OnDestroy()
+        {
+            if (devices != null) devices.PortsChanged -= RefreshClockStatus;
         }
 
         // the playing beat and the beats to the next transform change with the clock, so they're read while shown
@@ -403,13 +414,28 @@ namespace TemperaMental.UI.Display.MainView
             RefreshRecordStatus();
         }
 
+        // Send with nowhere to send it says so. Play's Clock section says it under Clock to, so the status line doesn't
+        // say it twice there
+        private string SendingStatus()
+        {
+            if (shownPage == AppPage.Play) return "Sending clock";
+            if (isClockToNone) return "Clock to: none";
+            return devices != null && devices.IsClockOutputMissing ? "Clock to: not connected" : "Sending clock";
+        }
+
+        // Receive with the chosen Clock from port gone says so, except on Play, which says it under Clock from
+        private string ReceivingStatus()
+        {
+            if (isExternalClockPresent) return "External clock";
+            return shownPage != AppPage.Play && devices != null && devices.IsClockInputMissing ? "Clock from: not connected" : "No clock";
+        }
+
         private void RefreshClockStatus()
         {
             UiRoot.SetText("ClockStatus", clockMode switch
             {
-                // Play's Clock section says it under Clock to, so the status line doesn't say it twice there
-                ClockMode.Send => isClockToNone ? (shownPage == AppPage.Play ? "Sending clock" : "Clock to: none") : "Sending clock",
-                ClockMode.Receive => isExternalClockPresent ? "External clock" : "No clock",
+                ClockMode.Send => SendingStatus(),
+                ClockMode.Receive => ReceivingStatus(),
                 _ => "Internal clock"
             });
         }

@@ -9,7 +9,7 @@ namespace TemperaMental.Grid
 {
     // The 8×8 grid, drawn by UI Toolkit with the app's own cell sprite and colours (GridConfig): grey cells, a lane's
     // cells tinted while 2-Lane is on for its colour, a placed emitter's cell in that colour, a muted colour dimmed.
-    // It's the size the left column allows: as tall as the window lets it be, in whole pixels per cell.
+    // It's as tall as the window lets it be, in whole pixels per cell, as long as the right column keeps its width.
     // Cells are addressed as before: (x, y) with y = 0 at the bottom row.
     public class GridManager : MonoBehaviour
     {
@@ -97,7 +97,8 @@ namespace TemperaMental.Grid
             RedrawAll();
         }
 
-        // the grid takes the left column's height; the column is as wide as the grid
+        // the grid takes the left column's height, or in a squarish window the width the right column leaves it; the left
+        // column is as wide as the grid
         private void Resize(VisualElement root)
         {
             // the grid panel fills the left column's height; the grid takes what's left under the colour circles
@@ -105,15 +106,18 @@ namespace TemperaMental.Grid
             if (float.IsNaN(gridPanel.contentRect.height) || gridPanel.contentRect.height <= 0) return;
 
             const float panelPadding = 16f * 2f + 2f;
-            float available = gridPanel.contentRect.height - colours.layout.height - 6f;
-            int cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(available / height));
+            VisualElement left = root.Q("Left");
+            float roomDown = gridPanel.contentRect.height - colours.layout.height - 6f;
+            float roomAcross = left.parent.contentRect.width - left.resolvedStyle.marginRight - panelPadding
+                               - root.Q("Right").resolvedStyle.minWidth.value;
+            int cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(Mathf.Min(roomDown / height, roomAcross / width)));
             float side = cellSize * width;
 
             if (Mathf.Approximately(gridElement.style.width.value.value, side)) return;
 
             gridElement.style.width = side;
             gridElement.style.height = cellSize * height;
-            root.Q("Left").style.width = side + panelPadding;
+            left.style.width = side + panelPadding;
             foreach (VisualElement cell in cells)
             {
                 cell.style.width = cellSize;
