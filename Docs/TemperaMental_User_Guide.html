@@ -202,7 +202,7 @@
 
 <ol>
   <li>Connect the Tempera over USB and switch it on.</li>
-  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, and the app reconnects to the devices you last used.</li>
+  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, also if you switch it on after opening the app (unless you've chosen another device), and the app reconnects to the devices you last used.</li>
   <li>In <strong>Setup › Settings</strong>, check the MIDI channel matches the Tempera's MIDI channel (default 1).</li>
   <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click to remove one, or Ctrl+drag (Cmd+drag on the Mac) to erase.</li>
   <li>Press <strong>Hold</strong> to hear the result.</li>
@@ -274,8 +274,8 @@
 <p>The <strong>Clock</strong> section holds the clock settings:</p>
 <ul>
   <li><strong>Clock</strong> (Mode): <em>Internal</em> (no MIDI clock), <em>Send</em> (the app leads: it sends MIDI clock) or <em>Receive</em> (the app follows another device's clock; BPM then follows it).</li>
-  <li><strong>Clock to</strong> (a menu): where the clock is sent in Send mode: Same as Out, another device, or None. With None in Send mode, an amber line under it says nothing goes out until you choose where.</li>
-  <li><strong>Clock from</strong> (a menu, dimmed outside Receive): which device's clock to follow in Receive mode: Same as In, or another device.</li>
+  <li><strong>Clock to</strong> (a menu): where the clock is sent in Send mode: Same as Out, another device, or None. With None in Send mode, an amber line under it says nothing goes out until you choose where. If the device you chose isn't connected, no clock is sent until it's back, and the line says that instead.</li>
+  <li><strong>Clock from</strong> (a menu, dimmed outside Receive): which device's clock to follow in Receive mode: Same as In, or another device. If the device you chose isn't connected, no clock comes in until it's back, and a line under the menu says so.</li>
   <li><strong>Start/Stop</strong>: whether Start, Stop and Continue are sent with the clock.</li>
 </ul>
 <p>The same two menus are in Setup › Settings › Ports.</p>
@@ -363,7 +363,7 @@
 </ul>
 
 <ul>
-  <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> and a hollow knob until you set it here or a file sets it. Only set values are sent.</li>
+  <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> and a hollow knob until you set it here or a file sets it (click the knob to set it to 0). Only set values are sent.</li>
   <li>Right-click a slider to unset it.</li>
   <li>Set values are saved with the sequence. Loading it sends them while <strong>Load sends</strong> (in Setup › Settings › App) is On, so a file never changes sounds it doesn't mention.</li>
   <li><strong>Send all</strong> sends every set value again (what's in effect at the current frame), for example after switching the Tempera on.</li>
