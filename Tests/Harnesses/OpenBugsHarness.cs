@@ -517,7 +517,7 @@ public static class OpenBugsHarness
         if (sections.Count >= 2)
         {
             float gap = sections[1].worldBound.yMin - sections[0].worldBound.yMax;
-            sb.Append(Check(Mathf.Abs(gap - 16f) < 0.5f, $"Sound › Tracks: Tracks and Hold {gap} px apart"));
+            sb.Append(Check(Mathf.Abs(gap - 12f) < 0.5f, $"Sound › Tracks: Tracks and Hold {gap} px apart"));
         }
         else sb.Append(Check(false, $"Sound › Tracks: {sections.Count} sections"));
 

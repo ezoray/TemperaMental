@@ -39,7 +39,7 @@ Game view's size first with `UnityEditor.PlayModeWindow.SetCustomRenderingResolu
   been modified externally" (Ignore / Reload), and every command waits behind the dialog until someone answers it.
 - Settings buttons save as soon as they're pressed, and so do page tabs (`AppPage`). Run `UiHarness Prefs` first and
   hand its output to `UiHarness RestorePrefs` afterwards; also delete device names a session saved
-  (`MidiOutputDevice`, `MidiInputDevice`).
+  (`MidiOutputDevice`, `MidiInputDevice`, `MidiOutputStandIn`).
 - Don't press Load, Append or Save: the native file dialog blocks the Editor until a person closes it.
 
 ## How they work

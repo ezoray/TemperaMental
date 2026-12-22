@@ -87,3 +87,6 @@ crashlytics-build.properties
 /[Aa]ssets/StandaloneFileBrowser
 # Mono crash dumps written to the project root when the Editor crashes
 mono_crash.*
+
+# Python's compiled scripts (Tests/Drive)
+__pycache__/

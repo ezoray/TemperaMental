@@ -12,13 +12,15 @@ named), manual (nothing the driver can judge), error (the script couldn't finish
 not a finding about the app). Results go to Builds/Drive/results/<plan id>.json, pictures beside them.
 """
 
+import contextlib
+import fcntl
 import json
 import os
 import subprocess
 import time
 import traceback
 
-from drive import TemperaMental, Midi, PROJECT, DriveError
+from drive import TemperaMental, Midi, PROJECT, WORK, DriveError
 
 RESULTS = os.path.join(PROJECT, "Builds", "Drive", "results")
 PLAN_DIR = os.path.join(PROJECT, "Docs", "test-plan")
@@ -81,7 +83,30 @@ def commit():
     return r.stdout.strip() + (" + uncommitted" if dirty else "")
 
 
+@contextlib.contextmanager
+def exclusive():
+    """The build and the helper's ports to yourself: only one build and one set of ports can be up at a time, so several
+    runners (say, one per area) take turns. Wrap any use of TemperaMental / Midi outside run() in it, and keep it short.
+
+        with plan.exclusive(), Midi() as midi, TemperaMental(fresh=True) as app:
+            ...
+    """
+    os.makedirs(WORK, exist_ok=True)
+    with open(os.path.join(WORK, "run.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 def run(draft_id, pid):
+    """One check, alone (see exclusive)."""
+    with exclusive():
+        return run_alone(draft_id, pid)
+
+
+def run_alone(draft_id, pid):
     fn = CHECKS[draft_id]
     os.makedirs(RESULTS, exist_ok=True)
     started = time.time()

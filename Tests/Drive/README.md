@@ -15,8 +15,11 @@ with virtual MIDI ports in place of the Tempera and a monitor.
   arrives with times, and sends at set moments (clock pulses with a spin for the last 1.5 ms).
 - **`drive.py`**: `TemperaMental` (start / stop the build, click, drag, keys, read elements, menus, switches, pages,
   cells, readouts, pictures, dialogs) and `Midi` (ports, sending, what arrived, `wait_for`).
-- **`plan.py`, `run.py`, `common.py`, `checks_*.py`**: the checks as scripts, each marked with the plan draft's id
-  (`@check("compose-12")`, which `Docs/test-plan/sources.json` maps to its number, M408).
+- **`plan.py`, `run.py`, `common.py`, `*_helpers.py`, `checks_*.py`**: the checks as scripts, each marked with the plan
+  draft's id (`@check("compose-12")`, which `Docs/test-plan/sources.json` maps to its number, M408).
+- **`Tests/Files/`**: the files the checks load, made by `make.py` there. It copies two demos from the author's folder, of
+  which `pacman.mid` isn't in the repo.
+- **`publish.py`**: gathers the results into one file for the plan's page.
 
 ## Use
 
@@ -34,6 +37,8 @@ a person, named), manual and error (the script couldn't finish).
 
 ## Things to know
 
+- There's one build and one set of ports, so runs take turns through a lock. Anything else that uses `drive.py` takes it
+  too: `with plan.exclusive(), Midi() as midi, TemperaMental() as app:`.
 - The build runs as `com.ezoray.TemperaMental.drive`, with its own home in
   `~/Library/Caches/com.ezoray.TemperaMental.drive` (prefs, log, command folder). So it never touches the user's own
   build's settings. **Keep everything it opens outside `~/Documents`**: a newly signed app that opens a file there

@@ -296,7 +296,14 @@ class TemperaMental:
         self._kill_left_over()
         if self.fresh:
             if os.path.isdir(self.home):
-                shutil.rmtree(self.home)
+                try:
+                    shutil.rmtree(self.home)
+                except PermissionError:
+                    # macOS protects a folder named for the app under Application Support (app data protection):
+                    # it can't be deleted, but the home holding it can be moved aside
+                    trash = os.path.join(os.path.dirname(self.home), "trash")
+                    os.makedirs(trash, exist_ok=True)
+                    os.rename(self.home, os.path.join(trash, "home-%d" % time.time_ns()))
             # its settings, kept by macOS under the drive build's own identity (never the user's com.ezoray.TemperaMental)
             subprocess.run(["defaults", "delete", DOMAIN], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.makedirs(os.path.join(self.home, "Library", "Preferences"), exist_ok=True)
@@ -558,4 +565,6 @@ class TemperaMental:
 
     def readouts(self):
         """The display's four readouts, label to value: {"FRAME": "1 / 1", "EMITTERS": "0", …}."""
-        return {self.text("ReadoutLabel%d" % i): self.text("ReadoutValue%d" % i) for i in range(4)}
+        # in one command: one each took 350 ms in all, and the four could be from different moments
+        shown = {e["name"]: e.get("text") for e in self.tree(within={"name": "Readouts"}, all=True)}
+        return {shown.get("ReadoutLabel%d" % i): shown.get("ReadoutValue%d" % i) for i in range(4)}
