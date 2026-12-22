@@ -516,6 +516,7 @@ def transform_111(app, midi, ev):
     before = next_in(app)
     setting(app, "Latch", "Off")
     setting(app, "Latch", "On")
+    after_beat(app)
     press(app, "Right")
     ev.equal(next_in(app), "4 beats", "Next in shows “4 beats”")
     ev.note("Next in before Latch › Off: %s" % before)
