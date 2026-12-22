@@ -14,15 +14,27 @@ public static class DriveBuild
     {
         if (EditorApplication.isPlaying) return "stop play mode first";
         UnityEditor.OSXStandalone.UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.x64ARM64;
-        BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        // no splash screen, only here: every check starts the build afresh, so it would be waited for 1,700 times
+        bool isSplashShown = PlayerSettings.SplashScreen.show;
+        PlayerSettings.SplashScreen.show = false;
+        BuildReport report;
+        try
         {
-            scenes = new[] { "Assets/Runtime/Scenes/MainScene.unity" },
-            locationPathName = Path,
-            target = BuildTarget.StandaloneOSX,
-            targetGroup = BuildTargetGroup.Standalone,
-            options = BuildOptions.None,
-            extraScriptingDefines = new[] { "TM_DRIVE" },
-        });
+            report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Runtime/Scenes/MainScene.unity" },
+                locationPathName = Path,
+                target = BuildTarget.StandaloneOSX,
+                targetGroup = BuildTargetGroup.Standalone,
+                options = BuildOptions.None,
+                extraScriptingDefines = new[] { "TM_DRIVE" },
+            });
+        }
+        finally
+        {
+            PlayerSettings.SplashScreen.show = isSplashShown;
+            AssetDatabase.SaveAssets();   // the build saved the project settings with it off
+        }
         var errors = new System.Text.StringBuilder();
         foreach (BuildStep step in report.steps)
         {
