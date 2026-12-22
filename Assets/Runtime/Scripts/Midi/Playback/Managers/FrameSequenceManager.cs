@@ -8,6 +8,7 @@ using TemperaMental.Midi.Clock;
 using TemperaMental.Midi.Core;
 using TemperaMental.Midi.Output;
 using TemperaMental.Recording;
+using TemperaMental.Utils;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Serialization;
@@ -82,11 +83,13 @@ namespace TemperaMental.Midi.Playbacks
         {
             public readonly int FrameNumber;
             public readonly ulong[] Groups;
+            public readonly CoveredEmitters Covered;
 
-            public PlaybackView(int frameNumber, ulong[] groups)
+            public PlaybackView(int frameNumber, ulong[] groups, CoveredEmitters covered)
             {
                 FrameNumber = frameNumber;
                 Groups = groups;
+                Covered = covered;
             }
         }
 
@@ -203,7 +206,7 @@ namespace TemperaMental.Midi.Playbacks
 
                 if (playbackState == PlaybackState.Playing && view.FrameNumber == playFrame)
                 {
-                    onPlaybackEmittersChanged?.Invoke(new FrameDetail(view.FrameNumber, FrameCount, view.Groups));
+                    onPlaybackEmittersChanged?.Invoke(new FrameDetail(view.FrameNumber, FrameCount, view.Groups, view.Covered));
                 }
             }
 
@@ -815,13 +818,19 @@ namespace TemperaMental.Midi.Playbacks
 
             if (nextEventIndex > firstIndex)
             {
-                pendingView = new PlaybackView(playFrame, (ulong[])playingGroups.Clone());
+                pendingView = new PlaybackView(playFrame, (ulong[])playingGroups.Clone(), GetCoveredNow());
             }
 
             if (nextEventIndex < events.Length)
             {
                 clockEngine.ScheduleTick(playingFrameTick + events[nextEventIndex].Tick);
             }
+        }
+
+        // the frame's covered emitters, but for those in cells its events have changed since its beat began
+        private CoveredEmitters GetCoveredNow()
+        {
+            return playingFrame.Covered.Without(EmitterUtils.GetChangedCells(playingFrame.StartGroups, playingGroups), playingGroups);
         }
 
         private void SendEvent(FrameEvent frameEvent)

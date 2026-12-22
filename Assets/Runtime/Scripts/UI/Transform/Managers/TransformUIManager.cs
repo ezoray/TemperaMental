@@ -9,8 +9,8 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Transforms
 {
-    // The Transform page: the type, the colours taking part, the rate, Latch and Wrap, the direction pad, Random count
-    // and Reset. A hint says what the selected transform will do.
+    // The Transform page: the type, the colours taking part, the rate, Latch, Wrap and Overlap, the direction pad, Random
+    // count and Reset. A hint says what the selected transform will do, and how many emitters are covered by others.
     public class TransformUIManager : MonoBehaviour
     {
         static readonly string[] EmitterNames = { "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen" };
@@ -25,6 +25,7 @@ namespace TemperaMental.UI.Transforms
         [SerializeField] UnityEvent<float> onTransformRateChanged;
 
         TransformEventController transforms;
+        TransformManager manager;
 
         float[] transformRates;
         string[] rateLabels;
@@ -37,6 +38,9 @@ namespace TemperaMental.UI.Transforms
         TransformMode mode;
         // the colour being edited in Individual mode
         int selectedEmitter;
+        TransformOverlap overlap;
+        // the current frame's emitters that don't show (Overlap)
+        int coveredCount;
 
         private void Awake()
         {
@@ -53,6 +57,7 @@ namespace TemperaMental.UI.Transforms
         private void Start()
         {
             transforms = UiRoot.Find<TransformEventController>();
+            manager = UiRoot.Find<TransformManager>();
 
             UiRoot.BindSeg("TransformTypeSeg", index => transforms.OnClickSetTransformType(index));
             for (int i = 0; i < TypeKeys.Length; i++)
@@ -78,6 +83,11 @@ namespace TemperaMental.UI.Transforms
             UiRoot.BindKey("Transform/Latch", () => transforms.OnClickToggleLatching(), "LatchSeg", tip: "Latch");
             UiRoot.BindSeg("WrapSeg", index => { if ((index == 1) != isWrapping) transforms.OnClickToggleWrapping(); });
             UiRoot.BindKey("Transform/Wrap", () => transforms.OnClickToggleWrapping(), "WrapSeg", tip: "Wrap");
+            UiRoot.BindSeg("OverlapSeg", index => transforms.OnClickOverlap(index));
+            UiRoot.BindKey("Transform/Overlap", () => transforms.OnClickNextOverlap(), "OverlapSeg");
+            UiRoot.Tip("OverlapSeg", "An emitter that lands on another is deleted", 0, "Transform/Overlap");
+            UiRoot.Tip("OverlapSeg", "An emitter that lands on another goes under it", 1, "Transform/Overlap");
+            UiRoot.Tip("OverlapSeg", "An emitter that lands on another goes over it", 2, "Transform/Overlap");
             UiRoot.Bind("TransformReset", () => transforms.OnReset(), "Transform/Reset", tip: "Reset every transform");
 
             UiRoot.BindSeg("RateSeg", index =>
@@ -101,7 +111,20 @@ namespace TemperaMental.UI.Transforms
                 });
             });
 
+            manager.OverlapChanged += ShowOverlap;
             ShowRate(rate);
+            ShowOverlap(manager.Overlap);
+        }
+
+        private void OnDestroy()
+        {
+            if (manager != null) manager.OverlapChanged -= ShowOverlap;
+        }
+
+        private void ShowOverlap(TransformOverlap newOverlap)
+        {
+            overlap = newOverlap;
+            UiRoot.SetSeg("OverlapSeg", (int)overlap);
             ShowHint();
         }
 
@@ -155,11 +178,21 @@ namespace TemperaMental.UI.Transforms
             ShowRow();
         }
 
-        public void ActionOnRemoveEmitter(EmitterDetail emitterDetail) => ShowRandomCount(emitterDetail.EmitterCount);
+        public void ActionOnRemoveEmitter(EmitterDetail emitterDetail) => ShowCounts(emitterDetail.EmitterCount, emitterDetail.CoveredCount);
 
-        public void ActionOnAddEmitter(EmitterDetail emitterDetail) => ShowRandomCount(emitterDetail.EmitterCount);
+        public void ActionOnAddEmitter(EmitterDetail emitterDetail) => ShowCounts(emitterDetail.EmitterCount, emitterDetail.CoveredCount);
 
-        public void ActionOnFrameChanged(FrameDetail frameDetail) => ShowRandomCount(frameDetail.EmitterCount);
+        public void ActionOnFrameChanged(FrameDetail frameDetail) => ShowCounts(frameDetail.EmitterCount, frameDetail.Covered.Count);
+
+        private void ShowCounts(int emitters, int covered)
+        {
+            ShowRandomCount(emitters);
+
+            if (covered == coveredCount) return;
+
+            coveredCount = covered;
+            ShowHint();
+        }
 
         public void ActionOnEmitterSelected(int emitterId, TransformDetail transformDetail)
         {
@@ -249,16 +282,41 @@ namespace TemperaMental.UI.Transforms
             // Swap has no Individual mode, so it always works as Simple
             bool isIndividual = mode == TransformMode.Individual && type != TransformType.Swap;
             string who = isIndividual ? $"{Colours[selectedEmitter]}: " : "";
-            string hint = !isLatched
-                ? isIndividual
-                    ? $"Press a direction to {type} {Colours[selectedEmitter]} once. Latch makes it repeat at the rate while stopped."
-                    : $"Press a direction to {type} once. Latch makes it repeat at the rate while stopped."
-                : currentDirections == TransformDirections.None
-                    ? $"{type} is latched: {(isIndividual ? $"press directions to choose what {Colours[selectedEmitter]} repeats." : "press directions to choose what repeats.")}"
-                    : rate <= 0
-                        ? $"{type} is latched: {who}{Describe(currentDirections)}, but Rate is Off, so nothing repeats. Pick a rate."
-                        : $"{type} is latched: {who}{Describe(currentDirections)} every {every} while stopped. Rec results adds each result as a new frame.";
-            UiRoot.SetText("TransformHint", hint);
+            string hint, tip = "";
+
+            if (!isLatched)
+            {
+                hint = $"Press a direction to {type}{(isIndividual ? " " + Colours[selectedEmitter] : "")} once.";
+                tip = "Latch makes it repeat at the rate while stopped.";
+            }
+            else if (currentDirections == TransformDirections.None)
+            {
+                hint = $"{type} is latched: press directions to choose what {(isIndividual ? Colours[selectedEmitter] + " " : "")}repeats.";
+            }
+            else if (rate <= 0)
+            {
+                hint = $"{type} is latched: {who}{Describe(currentDirections)}, but Rate is Off, so nothing repeats. Pick a rate.";
+            }
+            else
+            {
+                hint = $"{type} is latched: {who}{Describe(currentDirections)} every {every} while stopped.";
+                tip = "Rec results adds each result as a new frame.";
+            }
+
+            // emitters that can't be seen matter more than a tip
+            if (coveredCount > 0) tip = DescribeCovered();
+
+            UiRoot.SetText("TransformHint", tip.Length > 0 ? $"{hint} {tip}" : hint);
+        }
+
+        private string DescribeCovered()
+        {
+            bool isOne = coveredCount == 1;
+            string emitters = isOne ? "1 covered emitter" : $"{coveredCount} covered emitters";
+
+            return overlap == TransformOverlap.Delete
+                ? $"With Overlap at Delete, the next change deletes the {emitters}."
+                : $"{emitters} {(isOne ? "shows" : "show")} again when the way is clear.";
         }
 
         private static int LowestColour(TransformActiveEmitters emitters)

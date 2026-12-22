@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TemperaMental.Core;
 using UnityEngine;
 
 namespace TemperaMental.Applications.Config
@@ -13,6 +14,10 @@ namespace TemperaMental.Applications.Config
 
         // transform trigger time relative to a single beat
         public List<TransformRatePair> RatePairs;
+
+        // what becomes of an emitter that lands on another colour's
+        public TransformOverlap DefaultOverlap = TransformOverlap.Under;
+        public string OverlapPrefsKey = "TransformOverlap";
 
         private void Reset()
         {

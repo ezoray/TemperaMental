@@ -172,6 +172,8 @@
 .grain-spray--green { background-image: url("project://database/Assets/Runtime/UI/Textures/spray_green.png"); }
 .grid { flex-direction: row; flex-wrap: wrap; align-self: center; }
 .cell { -unity-background-scale-mode: stretch-to-fill; }
+/* a covered emitter's small brackets (CoveredBrackets draws them where they go in the cell) */
+.covered-mark { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
 /* round colour circles (1.2's emitter_circle_v4.png, tinted in code) */
 .emitter {

@@ -119,6 +119,10 @@ namespace TemperaMental.Applications.Config
         public string FileFormatMarker = "TEMPERAMENTAL_FORMAT_2";
         public string FrameEventsMarker = "FRAME_EVENTS";
 
+        // a frame's covered emitters (Overlap), a marker after its start state: COVERED_EMITTERS_12RB_40YG, each cell with
+        // the initials of the colours in it from front to back
+        public string CoveredEmittersPrefix = "COVERED_EMITTERS_";
+
         // the loop range, a marker at the start of the file: LOOP_RANGE_<start>_<end> (1-based frames)
         public string LoopRangeMarkerPrefix = "LOOP_RANGE_";
     }

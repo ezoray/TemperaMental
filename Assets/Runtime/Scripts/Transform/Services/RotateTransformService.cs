@@ -76,6 +76,26 @@ namespace TemperaMental.Transforms
             }
         }
 
+        protected override ulong MoveEmitters(ulong mask, TransformDirections directions)
+        {
+            bool clockwise = (directions & TransformDirections.Right) != 0;
+            ulong result = 0;
+
+            for (int x = 0; x < gridWidth; x++)
+            {
+                for (int y = 0; y < gridHeight; y++)
+                {
+                    if ((mask & (1UL << (x * gridHeight + y))) == 0) continue;
+
+                    int newX = clockwise ? gridHeight - 1 - y : y;
+                    int newY = clockwise ? x : gridWidth - 1 - x;
+                    result |= 1UL << (newX * gridHeight + newY);
+                }
+            }
+
+            return result;
+        }
+
         // immediate (unlatched) single-press transform for Individual mode
         protected override ulong[] DoSingleTransformForSelectedEmitter(ulong[] groups, TransformDirections direction)
         {

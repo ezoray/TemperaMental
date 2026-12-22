@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Text;
 using Melanchall.DryWetMidi.Common;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -17,7 +19,8 @@ namespace TemperaMental.Midi.Transforms
     // all emitters and the frame's start groups (CC10 colour, CC11 cells), so every frame is absolute and seekable. If
     // the frame has events, a FRAME_EVENTS marker follows, then each event at its tick: Select = CC10,
     // Place = CC10 + CC11, Remove = CC12 cell, ClearAll = CC12 64, notes as Note On / Note Off on their channels, and
-    // sound changes as their CCs (any CC but 10–12).
+    // sound changes as their CCs (any CC but 10–12). If it has emitters covered by others (Overlap), a COVERED_EMITTERS_
+    // marker lists them: they don't show, so there's nothing to send.
     // A Program Change at time 0 recalls the Tempera canvas. A DAW playing the file therefore drives the Tempera as
     // the app would.
     // Reading relies on the order of events on the same tick. If the markers and CCs are in different tracks (a DAW
@@ -31,6 +34,9 @@ namespace TemperaMental.Midi.Transforms
     {
         const int MICROSECONDS_PER_MINUTE = 60_000_000;
 
+        // the colours in a COVERED_EMITTERS_ marker, in emitter order: Blue, Red, Yellow, Green
+        const string ColourInitials = "BRYG";
+
         short ticksPerFrame;
         int activateCC;
         int placeCC;
@@ -42,6 +48,7 @@ namespace TemperaMental.Midi.Transforms
         string formatMarker;
         string loopRangePrefix;
         string eventsMarker;
+        string coveredPrefix;
 
         int gridWidth;
         int gridHeight;
@@ -55,6 +62,7 @@ namespace TemperaMental.Midi.Transforms
             formatMarker = ConfigRegistry.Midi.FileFormatMarker;
             loopRangePrefix = ConfigRegistry.Midi.LoopRangeMarkerPrefix;
             eventsMarker = ConfigRegistry.Midi.FrameEventsMarker;
+            coveredPrefix = ConfigRegistry.Midi.CoveredEmittersPrefix;
 
             ticksPerFrame = (short)ConfigRegistry.Midi.TicksPerBeat;
 
@@ -155,6 +163,9 @@ namespace TemperaMental.Midi.Transforms
 
                 WriteStartGroups(events, frameTick, frame.GetEmitterGroups());
 
+                if (frame.Covered.IsAny)
+                    events.Add(new TimedEvent(new MarkerEvent(coveredPrefix + DescribeCovered(frame)), frameTick));
+
                 if (!frame.HasEvents) continue;
 
                 events.Add(new TimedEvent(new MarkerEvent(eventsMarker), frameTick));
@@ -187,6 +198,39 @@ namespace TemperaMental.Midi.Transforms
                         AddControlChange(events, tick, placeCC, pos);
                     }
                 }
+            }
+        }
+
+        // each cell where something doesn't show, with the colours in it from front to back: 12RB_40YG
+        private string DescribeCovered(Frame frame)
+        {
+            ulong[] front = frame.Covered.GetFront(frame.GetEmitterGroups());
+            ulong[] behind = frame.Covered.Behind;
+            ulong cells = 0;
+
+            foreach (ulong group in frame.Covered.Groups)
+                cells |= group;
+
+            var text = new StringBuilder();
+
+            for (int cell = 0; cell < gridSize; cell++)
+            {
+                if ((cells & (1UL << cell)) == 0) continue;
+
+                if (text.Length > 0) text.Append('_');
+                text.Append(cell);
+                AppendColours(text, front, cell);
+                AppendColours(text, behind, cell);
+            }
+
+            return text.ToString();
+        }
+
+        private static void AppendColours(StringBuilder text, ulong[] groups, int cell)
+        {
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if ((groups[i] & (1UL << cell)) != 0) text.Append(ColourInitials[i]);
             }
         }
 
@@ -289,13 +333,17 @@ namespace TemperaMental.Midi.Transforms
             {
                 switch (timedEvent.Event)
                 {
-                    case MarkerEvent marker when marker.Text.StartsWith(frameStartPrefix, System.StringComparison.Ordinal):
+                    case MarkerEvent marker when marker.Text.StartsWith(frameStartPrefix, StringComparison.Ordinal):
                         reader.Finish(frames);
                         reader.Begin(timedEvent.Time);
                         break;
 
                     case MarkerEvent marker when marker.Text == eventsMarker:
                         reader.BeginEvents();
+                        break;
+
+                    case MarkerEvent marker when marker.Text.StartsWith(coveredPrefix, StringComparison.Ordinal):
+                        reader.SetCovered(marker.Text.Substring(coveredPrefix.Length));
                         break;
 
                     case MarkerEvent marker when marker.Text == seqEndMarker:
@@ -339,6 +387,8 @@ namespace TemperaMental.Midi.Transforms
 
             readonly List<FrameEvent> events = new List<FrameEvent>();
             ulong[] startGroups;
+            // the frame's covered emitters as they were written, read once its start groups are complete
+            string coveredText;
             long frameTime;
             bool isReadingEvents;
             int currentEmitter;
@@ -363,6 +413,7 @@ namespace TemperaMental.Midi.Transforms
             public void Begin(long time)
             {
                 startGroups = new ulong[emitterCount];
+                coveredText = null;
                 events.Clear();
                 frameTime = time;
                 isReadingEvents = false;
@@ -372,6 +423,11 @@ namespace TemperaMental.Midi.Transforms
             public void BeginEvents()
             {
                 if (startGroups != null) isReadingEvents = true;
+            }
+
+            public void SetCovered(string text)
+            {
+                if (startGroups != null) coveredText = text;
             }
 
             public void Read(long time, int controlNumber, int value)
@@ -418,7 +474,7 @@ namespace TemperaMental.Midi.Transforms
                 else if (controlNumber == removeCC)
                 {
                     if (value == clearValue)
-                        System.Array.Clear(startGroups, 0, startGroups.Length);
+                        Array.Clear(startGroups, 0, startGroups.Length);
                     else if (value < 64)
                         Remove(startGroups, value);
                 }
@@ -490,11 +546,69 @@ namespace TemperaMental.Midi.Transforms
 
                 FlushPendingSelect();
 
-                var frame = new Frame(startGroups);
-                frame.SetEvents(events);
-                frames.Add(frame);
+                frames.Add(new Frame(new FrameSnapshot(startGroups, events.ToArray(), ReadCovered(coveredText, startGroups))));
 
                 startGroups = null;
+            }
+
+            // cells that don't fit what shows there are left out, so a file changed elsewhere still loads
+            private static CoveredEmitters ReadCovered(string text, ulong[] shown)
+            {
+                if (string.IsNullOrEmpty(text)) return CoveredEmitters.None;
+
+                ulong[] front = (ulong[])shown.Clone();
+                ulong[] behind = new ulong[shown.Length];
+
+                foreach (string entry in text.Split('_'))
+                {
+                    int digits = 0;
+                    while (digits < entry.Length && entry[digits] >= '0' && entry[digits] <= '9') digits++;
+
+                    if (!int.TryParse(entry.Substring(0, digits), out int cell) || cell >= 64) continue;
+                    if (!TryReadColours(entry.Substring(digits), shown.Length, out List<int> colours)) continue;
+                    if (!IsShowing(shown, cell, colours[0])) continue;
+
+                    Remove(front, cell);
+                    Remove(behind, cell);
+                    front[colours[0]] |= 1UL << cell;
+
+                    for (int i = 1; i < colours.Count; i++)
+                        behind[colours[i]] |= 1UL << cell;
+                }
+
+                return CoveredEmitters.Create(front, behind, shown);
+            }
+
+            // the emitter ids of the colours' initials, if there are any and each is there once
+            private static bool TryReadColours(string initials, int emitterCount, out List<int> colours)
+            {
+                colours = new List<int>();
+
+                foreach (char initial in initials)
+                {
+                    int emitterId = ColourInitials.IndexOf(initial);
+
+                    if (emitterId < 0 || emitterId >= emitterCount || colours.Contains(emitterId)) return false;
+
+                    colours.Add(emitterId);
+                }
+
+                return colours.Count > 0;
+            }
+
+            // an emitter in front shows in its own colour, or in its lane's if 2-Lane was on for it
+            private static bool IsShowing(ulong[] shown, int cell, int emitterId)
+            {
+                ulong bit = 1UL << cell;
+
+                if ((shown[emitterId] & bit) != 0) return true;
+
+                for (int i = 0; i < shown.Length; i++)
+                {
+                    if ((shown[i] & EmitterUtils.LaneMasks[i] & bit) != 0) return true;
+                }
+
+                return false;
             }
 
             private static void Place(ulong[] groups, int emitterId, int cell)

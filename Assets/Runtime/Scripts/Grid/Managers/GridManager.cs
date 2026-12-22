@@ -9,6 +9,7 @@ namespace TemperaMental.Grid
 {
     // The 8×8 grid, drawn by UI Toolkit with the app's own cell sprite and colours (GridConfig): grey cells, a lane's
     // cells tinted while 2-Lane is on for its colour, a placed emitter's cell in that colour, a muted colour dimmed.
+    // An emitter that's covered by another (Overlap) is a smaller set of brackets in its colour, inside the cell's.
     // It's as tall as the window lets it be, in whole pixels per cell, as long as the right column keeps its width.
     // Cells are addressed as before: (x, y) with y = 0 at the bottom row.
     public class GridManager : MonoBehaviour
@@ -29,12 +30,17 @@ namespace TemperaMental.Grid
 
         // the colour placed in each cell (-1 for none), by Tempera index
         int[] cellColours;
+        // the colours covered in each cell, from front to back, and how many they are
+        int[][] coveredColours;
+        int[] coveredCounts;
         readonly bool[] isTwoLane = new bool[4];
         readonly bool[] isMuted = new bool[4];
 
         VisualElement gridPanel;          // the sunk area: the colour circles, and the grid under them
         VisualElement gridElement;
-        VisualElement[] cells;            // by Tempera index
+        VisualElement[] cells;            // by Tempera index. A cell's children are its covered emitters' brackets
+        int cellSize = MinCell;
+        float pixelsPerUnit;
 
         private void Awake()
         {
@@ -48,6 +54,9 @@ namespace TemperaMental.Grid
 
             cellColours = new int[width * height];
             for (int i = 0; i < cellColours.Length; i++) cellColours[i] = -1;
+            coveredColours = new int[width * height][];
+            for (int i = 0; i < coveredColours.Length; i++) coveredColours[i] = new int[CoveredBrackets.MaxCount];
+            coveredCounts = new int[width * height];
         }
 
         private void Start()
@@ -97,6 +106,16 @@ namespace TemperaMental.Grid
             RedrawAll();
         }
 
+        // a window moved to a screen of another density, or resized to the same shape, has as many units as before, so
+        // nothing is laid out again. The covered emitters' brackets are worked out in pixels, so they're redrawn here
+        private void Update()
+        {
+            if (cells == null || gridElement.scaledPixelsPerPoint == pixelsPerUnit) return;
+
+            pixelsPerUnit = gridElement.scaledPixelsPerPoint;
+            RedrawAll();
+        }
+
         // the grid takes the left column's height, or in a squarish window the width the right column leaves it; the left
         // column is as wide as the grid
         private void Resize(VisualElement root)
@@ -110,7 +129,7 @@ namespace TemperaMental.Grid
             float roomDown = gridPanel.contentRect.height - colours.layout.height - 6f;
             float roomAcross = left.parent.contentRect.width - left.resolvedStyle.marginRight - panelPadding
                                - root.Q("Right").resolvedStyle.minWidth.value;
-            int cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(Mathf.Min(roomDown / height, roomAcross / width)));
+            cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(Mathf.Min(roomDown / height, roomAcross / width)));
             float side = cellSize * width;
 
             if (Mathf.Approximately(gridElement.style.width.value.value, side)) return;
@@ -123,6 +142,9 @@ namespace TemperaMental.Grid
                 cell.style.width = cellSize;
                 cell.style.height = cellSize;
             }
+
+            // the covered emitters' brackets are sized with the cells
+            RedrawAll();
         }
 
         public void SetBackgroundBlockColor(int blockId, bool isSet)
@@ -172,6 +194,7 @@ namespace TemperaMental.Grid
         {
             int index = EmitterUtils.PositionToIndex(position);
             cellColours[index] = -1;
+            coveredCounts[index] = 0;
             Redraw(index);
         }
 
@@ -179,6 +202,7 @@ namespace TemperaMental.Grid
         {
             int index = EmitterUtils.PositionToIndex(emitterDetail.Position);
             cellColours[index] = emitterDetail.EmitterId;
+            coveredCounts[index] = 0;
             Redraw(index);
         }
 
@@ -192,7 +216,11 @@ namespace TemperaMental.Grid
 
         public void DrawFrame(FrameDetail frameDetail)
         {
-            for (int i = 0; i < cellColours.Length; i++) cellColours[i] = -1;
+            for (int i = 0; i < cellColours.Length; i++)
+            {
+                cellColours[i] = -1;
+                coveredCounts[i] = frameDetail.Covered.GetColours(i, coveredColours[i]);
+            }
 
             ulong[] groups = frameDetail.EmitterGroups;
             for (int emitterId = 0; groups != null && emitterId < groups.Length; emitterId++)
@@ -223,8 +251,7 @@ namespace TemperaMental.Grid
 
             if (emitterId >= 0)
             {
-                colour = emitterColours[emitterId];
-                if (isMuted[emitterId]) colour.a *= MutedAlpha;
+                colour = GetEmitterColour(emitterId);
             }
             else
             {
@@ -234,6 +261,31 @@ namespace TemperaMental.Grid
             }
 
             cells[index].style.unityBackgroundImageTintColor = colour;
+            RedrawCovered(index);
+        }
+
+        private void RedrawCovered(int index)
+        {
+            VisualElement cell = cells[index];
+            int count = coveredCounts[index];
+
+            // made when the cell first needs them
+            while (cell.childCount < count) cell.Add(new CoveredBrackets());
+
+            for (int i = 0; i < cell.childCount; i++)
+            {
+                var brackets = (CoveredBrackets)cell[i];
+
+                if (i < count) brackets.Show(i, count, GetEmitterColour(coveredColours[index][i]), cellSize);
+                else brackets.Hide();
+            }
+        }
+
+        private Color GetEmitterColour(int emitterId)
+        {
+            Color colour = emitterColours[emitterId];
+            if (isMuted[emitterId]) colour.a *= MutedAlpha;
+            return colour;
         }
     }
 }

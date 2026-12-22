@@ -8,7 +8,6 @@ using TemperaMental.Logs;
 using TemperaMental.Midi.Clock;
 using TemperaMental.Midi.Output;
 using TemperaMental.Midi.Playbacks;
-using TemperaMental.Utils;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -17,7 +16,7 @@ namespace TemperaMental.Transforms
     // Latched transforms run on the clock thread at each beat (while the sequencer isn't playing), so their
     // output is sent exactly on the beat. Each result is also queued for the main thread, which applies it to the
     // current frame (or records it) in Update. A frame's timed events are moved along with its emitters (Random drops
-    // them when it changes the emitters).
+    // them when it changes the emitters), and so are the emitters covered by others (Overlap).
     // The transform services are shared between the clock thread and the main thread (button presses), so every
     // use of them is guarded by transformLock. UnityEvents are raised on the main thread only.
     public class TransformManager : MonoBehaviour
@@ -36,9 +35,11 @@ namespace TemperaMental.Transforms
 
         TransformType currentTransformType;
 
+        // for every transform, and remembered between runs. Written under transformLock
+        TransformOverlap overlap;
+        string overlapPrefsKey;
+
         // clock thread
-        ulong[] beatGroups;
-        ulong[] stepInputGroups;
         FrameSnapshot lastSeenPublished;
         FrameSnapshot lastBeatOutput;
 
@@ -55,14 +56,17 @@ namespace TemperaMental.Transforms
         [SerializeField] UnityEvent<int> onTransformRateChanged;
         [SerializeField] UnityEvent<TransformType, TransformMode> onTransformModeChanged;
 
+        public event Action<TransformOverlap> OverlapChanged;
+
         private void Awake()
         {
             randomTransformService = (RandomTransformService)transformServices[(int)TransformType.Random];
             shiftTransformService = (ShiftTransformService)transformServices[(int)TransformType.Shift];
             currentTransformType = TransformType.Shift;
 
-            beatGroups = new ulong[ConfigRegistry.Grid.EmitterCount];
-            stepInputGroups = new ulong[ConfigRegistry.Grid.EmitterCount];
+            overlapPrefsKey = ConfigRegistry.Transform.OverlapPrefsKey;
+            overlap = (TransformOverlap)PlayerPrefs.GetInt(overlapPrefsKey, (int)ConfigRegistry.Transform.DefaultOverlap);
+            if (!Enum.IsDefined(typeof(TransformOverlap), overlap)) overlap = ConfigRegistry.Transform.DefaultOverlap;
         }
 
         private void OnEnable()
@@ -114,32 +118,24 @@ namespace TemperaMental.Transforms
             FrameSnapshot input = published == lastSeenPublished && lastBeatOutput != null ? lastBeatOutput : published;
             lastSeenPublished = published;
 
-            FrameEvent[] events = input.Events;
+            FrameSnapshot output = input;
 
             lock (transformLock)
             {
-                Array.Copy(input.StartGroups, beatGroups, beatGroups.Length);
-
                 foreach (var transformService in transformServices)
                 {
                     if (!transformService.IsLatched || !transformService.TickAndCheck()) continue;
 
-                    Array.Copy(beatGroups, stepInputGroups, beatGroups.Length);
-
-                    ulong[] resultGroups = transformService.DoTransform(stepInputGroups);
-                    Array.Copy(resultGroups, beatGroups, beatGroups.Length);
-
-                    events = transformService.TransformEventsLatched(stepInputGroups, beatGroups, events);
+                    output = transformService.TransformLatched(output, overlap);
                 }
             }
 
-            if (!EmitterUtils.CheckGroupsDifferent(input.StartGroups, beatGroups) && FrameEvent.AreSame(events, input.Events))
+            if (output.HasSameContent(input))
             {
                 lastBeatOutput = input;
                 return;
             }
 
-            var output = new FrameSnapshot((ulong[])beatGroups.Clone(), events);
             lastBeatOutput = output;
 
             if (!outputScheduler.AreEditsHeld) outputScheduler.EnqueueFrame(output.StartGroups);
@@ -171,7 +167,7 @@ namespace TemperaMental.Transforms
         {
             lock (transformLock)
             {
-                transformServices[(int)currentTransformType].HandleDirectionChange(frame, directionValue);
+                transformServices[(int)currentTransformType].HandleDirectionChange(frame, directionValue, overlap);
             }
 
             RaiseImmediateResult();
@@ -183,6 +179,30 @@ namespace TemperaMental.Transforms
             {
                 shiftTransformService.ToggleWrap();
             }
+        }
+
+        public TransformOverlap Overlap => overlap;
+
+        public void SetOverlap(TransformOverlap newOverlap)
+        {
+            if (newOverlap == overlap) return;
+
+            lock (transformLock)
+            {
+                overlap = newOverlap;
+            }
+
+            PlayerPrefs.SetInt(overlapPrefsKey, (int)overlap);
+            PlayerPrefs.Save();
+
+            LogMan.LogTemp(overlap switch
+            {
+                TransformOverlap.Under => "Overlap Under: an emitter that lands on another goes under it",
+                TransformOverlap.Over => "Overlap Over: an emitter that lands on another goes over it",
+                _ => "Overlap Delete: an emitter that lands on another is deleted"
+            });
+
+            OverlapChanged?.Invoke(overlap);
         }
 
         public void ToggleLatching()
@@ -203,20 +223,17 @@ namespace TemperaMental.Transforms
             onTransformRateChanged?.Invoke(rate);
         }
 
-        // the Random slider sets a number of emitters; the frame's timed emitter events are dropped, as for any random
-        // change, and its notes kept
-        public void RandomiseEmitters(ulong[] emitterGroup, int targetCount)
+        // the Random slider sets a number of emitters
+        public void RandomiseEmitters(FrameSnapshot frame, int targetCount)
         {
-            ulong[] transformedGroups;
+            FrameSnapshot result;
 
             lock (transformLock)
             {
-                transformedGroups = (ulong[])randomTransformService
-                    .DoRandomTransform(emitterGroup, targetCount, randomTransformService.TransformMode).Clone();
+                result = randomTransformService.SetEmitterCount(frame, targetCount, overlap);
             }
 
-            FrameEvent[] notes = RandomTransformService.KeepNotes(frameManager.GetCurrentFrameSnapshot().Events);
-            onEmittersTransformed?.Invoke(new FrameSnapshot(transformedGroups, notes));
+            onEmittersTransformed?.Invoke(result);
         }
 
         public void SelectEmitter(int emitterId)

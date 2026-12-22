@@ -29,6 +29,18 @@ namespace TemperaMental.Transforms
 
         public void OnClickToggleWrapping() => transformManager.ToggleWrapping();
 
+        public void OnClickOverlap(int overlap)
+        {
+            if (Enum.IsDefined(typeof(TransformOverlap), overlap)) transformManager.SetOverlap((TransformOverlap)overlap);
+        }
+
+        // Delete, Under, Over and round again
+        public void OnClickNextOverlap()
+        {
+            int count = Enum.GetValues(typeof(TransformOverlap)).Length;
+            OnClickOverlap(((int)transformManager.Overlap + 1) % count);
+        }
+
         public void ActionOnFramesLoaded(List<Frame> frames, bool isAppend) => transformManager.UnlatchTransforms();
 
         // transform rate slider after conversion by UI manager
@@ -37,9 +49,7 @@ namespace TemperaMental.Transforms
         // random slider
         public void ActionOnRandomValueChanged(float randomValue)
         {
-            ulong[] emitterGroup = frameManager.GetCurrentFrameEmitters();
-
-            transformManager.RandomiseEmitters(emitterGroup, Mathf.RoundToInt(randomValue));
+            transformManager.RandomiseEmitters(frameManager.GetCurrentFrameSnapshot(), Mathf.RoundToInt(randomValue));
         }
 
         public void ActionOnPlaybackStateChanged(PlaybackState playbackState) => transformManager.SetPlaybackState(playbackState);

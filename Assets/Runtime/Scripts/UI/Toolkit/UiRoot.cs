@@ -283,15 +283,23 @@ namespace TemperaMental.UI.Toolkit
             }));
         }
 
-        // a tooltip alone, for a control with no key (a switch bound with BindSeg): on every element named `name`
-        public static void Tip(string name, string tip)
+        // a tooltip alone, for a control with no button of its own to bind (a switch bound with BindSeg): on every element
+        // named `name`, or on its option number `option` where each option needs explaining. It names the key of
+        // `actionPath`, if given (one that BindKey binds, such as the key that steps through the options)
+        public static void Tip(string name, string tip, int option = -1, string actionPath = null)
         {
             if (Instance == null || string.IsNullOrEmpty(tip)) return;
             var binding = new Binding { Name = "tip:" + name, Tip = tip };
+            if (!string.IsNullOrEmpty(actionPath) && KeybindManager.Instance != null)
+                binding.Action = KeybindManager.Instance.Asset.FindAction(actionPath);
+
             Do(r => r.Query(name).ForEach(e =>
             {
-                Instance.tipBindings[e] = binding;
-                Instance.RegisterTooltip(e);
+                VisualElement target = option < 0 ? e : option < e.childCount ? e[option] : null;
+                if (target == null) return;
+
+                Instance.tipBindings[target] = binding;
+                Instance.RegisterTooltip(target);
             }));
         }
 

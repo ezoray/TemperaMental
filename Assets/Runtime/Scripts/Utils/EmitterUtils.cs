@@ -113,6 +113,24 @@ namespace TemperaMental.Utils
             int laneEmitterId = temperaIndex / cellsPerLane;
             return twoLaneActive[laneEmitterId] ? laneEmitterId : -1;
         }
+        // every cell of the lanes that are on
+        public static ulong GetActiveLanes(bool[] twoLaneActive)
+        {
+            ulong lanes = 0;
+            for (int i = 0; i < LaneMasks.Length; i++)
+            {
+                if (twoLaneActive[i]) lanes |= LaneMasks[i];
+            }
+            return lanes;
+        }
+        // the cells where two sets of groups differ
+        public static ulong GetChangedCells(ulong[] aGroup, ulong[] bGroup)
+        {
+            ulong cells = 0;
+            for (int i = 0; i < aGroup.Length; i++)
+                cells |= aGroup[i] ^ bGroup[i];
+            return cells;
+        }
         public static bool CheckGroupsDifferent(ulong[] aGroup, ulong[] bGroup)
         {
             if (aGroup == null || bGroup == null)

@@ -120,6 +120,31 @@ namespace TemperaMental.Transforms
             return DoRandomTransform(groups, target, activeEmitterIds);
         }
 
+        // Random goes by what shows: it adds emitters in empty cells, and one it takes away goes with anything covered
+        // there, as when it's erased
+        protected override ulong[] TransformCovering(FrameSnapshot frame, bool isOver, Func<ulong[], ulong[]> transform,
+            out CoveredEmitters covered)
+        {
+            ulong[] shown = TransformShown(frame, transform);
+            covered = frame.Covered.Without(EmitterUtils.GetChangedCells(frame.StartGroups, shown), shown);
+
+            return shown;
+        }
+
+        // the Random slider: this many emitters in all, whatever Overlap is. Its timed emitter events are dropped, as for
+        // any random change, and its notes kept
+        public FrameSnapshot SetEmitterCount(FrameSnapshot frame, int targetCount, TransformOverlap overlap)
+        {
+            ulong[] shown = TransformShown(frame, groups => DoRandomTransform(groups, targetCount, TransformMode));
+            ulong changed = EmitterUtils.GetChangedCells(frame.StartGroups, shown);
+
+            CoveredEmitters covered = overlap == TransformOverlap.Delete && changed != 0
+                ? CoveredEmitters.None
+                : frame.Covered.Without(changed, shown);
+
+            return new FrameSnapshot(shown, KeepNotes(frame.Events), covered);
+        }
+
         // random placements can't be matched to a frame's timed emitter events, so they're dropped whenever Random
         // changes the emitters (notes and sound changes are kept). A step that changes nothing (Up and Down only adjust the count) keeps them
         protected override FrameEvent[] TransformEvents(ulong[] startGroups, ulong[] resultGroups, FrameEvent[] events,

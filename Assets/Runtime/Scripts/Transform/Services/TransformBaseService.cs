@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
 using TemperaMental.Frames;
+using TemperaMental.Settings;
+using TemperaMental.Utils;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -24,7 +26,10 @@ namespace TemperaMental.Transforms
 
         protected ulong[] transformedGroups;
 
-        // scratch buffers for transforming a frame's events, used under the manager's transformLock like everything else
+        // which way each colour goes in the step being made (None: it stays where it is)
+        TransformDirections[] stepDirections;
+
+        // scratch buffers for transforming a frame, used under the manager's transformLock like everything else
         ulong[] inputGroups;
         ulong[] eventGroups;
         ulong[] probeGroups;
@@ -49,9 +54,13 @@ namespace TemperaMental.Transforms
         // empty and DoSingleTransform's active-emitter loop with nothing to process.
         protected abstract ulong[] DoSingleTransformForSelectedEmitter(ulong[] groups, TransformDirections direction);
 
+        // where a colour's emitters go in these directions, with nothing in their way (Shift, Flip and Rotate)
+        protected virtual ulong MoveEmitters(ulong mask, TransformDirections directions) => mask;
+
         protected virtual void Awake()
         {
             transformedGroups = new ulong[ConfigRegistry.Grid.EmitterCount];
+            stepDirections = new TransformDirections[ConfigRegistry.Grid.EmitterCount];
             inputGroups = new ulong[ConfigRegistry.Grid.EmitterCount];
             eventGroups = new ulong[ConfigRegistry.Grid.EmitterCount];
             probeGroups = new ulong[ConfigRegistry.Grid.EmitterCount];
@@ -76,7 +85,7 @@ namespace TemperaMental.Transforms
                 currentModeState.GetRate());
         }
 
-        public void HandleDirectionChange(FrameSnapshot frame, int directionValue)
+        public void HandleDirectionChange(FrameSnapshot frame, int directionValue, TransformOverlap overlap)
         {
             TransformDirections direction = (TransformDirections)(1 << directionValue);
 
@@ -94,13 +103,13 @@ namespace TemperaMental.Transforms
                     ? groups => DoSingleTransformForSelectedEmitter(groups, direction)
                     : groups => DoSingleTransform(groups, direction);
 
-                // the snapshot is shared, so the transforms work on a copy
-                Array.Copy(frame.StartGroups, inputGroups, inputGroups.Length);
-                ulong[] result = (ulong[])transform(inputGroups).Clone();
+                for (int i = 0; i < stepDirections.Length; i++)
+                {
+                    bool isMoving = transformMode == TransformMode.Individual ? i == IndividualEmitter : IsTakingPart(i);
+                    stepDirections[i] = isMoving ? direction : TransformDirections.None;
+                }
 
-                FrameEvent[] events = TransformEvents(frame.StartGroups, result, frame.Events, transform);
-
-                OnEmittersTransformed?.Invoke(new FrameSnapshot(result, events));
+                OnEmittersTransformed?.Invoke(Transform(frame, overlap, transform));
                 return;
             }
 
@@ -136,11 +145,104 @@ namespace TemperaMental.Transforms
             OnDirectionLatchStateChanged?.Invoke(direction, true);
         }
 
-        // a latched step: call straight after DoTransform with the groups it was given and its result, so the events
-        // move with the same settings and per-emitter rates
-        public FrameEvent[] TransformEventsLatched(ulong[] startGroups, ulong[] resultGroups, FrameEvent[] events)
+        // a latched step, once TickAndCheck has said that it's due
+        public FrameSnapshot TransformLatched(FrameSnapshot frame, TransformOverlap overlap)
         {
-            return TransformEvents(startGroups, resultGroups, events, latchedTransform);
+            for (int i = 0; i < stepDirections.Length; i++)
+            {
+                stepDirections[i] = transformMode == TransformMode.Individual
+                    ? ShouldEmitterFire(i) ? GetEmitterDirections(i) : TransformDirections.None
+                    : IsTakingPart(i) ? GetDirections() : TransformDirections.None;
+            }
+
+            return Transform(frame, overlap, latchedTransform);
+        }
+
+        private bool IsTakingPart(int emitterId) => (ActiveEmitters & (TransformActiveEmitters)(1 << emitterId)) != 0;
+
+        // one step of a whole frame: the emitters that show, those covered and the timed events
+        private FrameSnapshot Transform(FrameSnapshot frame, TransformOverlap overlap, Func<ulong[], ulong[]> transform)
+        {
+            ulong[] shown;
+            CoveredEmitters covered;
+
+            if (overlap == TransformOverlap.Delete)
+            {
+                shown = TransformShown(frame, transform);
+
+                // any still covered from before are lost with the first change
+                covered = EmitterUtils.CheckGroupsDifferent(frame.StartGroups, shown) ? CoveredEmitters.None : frame.Covered;
+            }
+            else
+            {
+                shown = TransformCovering(frame, overlap == TransformOverlap.Over, transform, out covered);
+            }
+
+            return new FrameSnapshot(shown, TransformEvents(frame.StartGroups, shown, frame.Events, transform), covered);
+        }
+
+        // the emitters that show passed through the transform, as if there were no others
+        protected ulong[] TransformShown(FrameSnapshot frame, Func<ulong[], ulong[]> transform)
+        {
+            // the snapshot is shared, so the transforms work on a copy
+            Array.Copy(frame.StartGroups, inputGroups, inputGroups.Length);
+
+            return (ulong[])transform(inputGroups).Clone();
+        }
+
+        // Overlap, Under or Over: every emitter goes where its colour goes, the covered ones too, and none is lost to
+        // another. Where some meet, those that move go under those that stay (or over them), the ones in front before
+        // the ones behind and then Blue, Red, Yellow, Green. Gives what shows, and what's covered.
+        // This is for the transforms that move emitters; Random and Swap have their own
+        protected virtual ulong[] TransformCovering(FrameSnapshot frame, bool isOver, Func<ulong[], ulong[]> transform,
+            out CoveredEmitters covered)
+        {
+            ulong[] oldFront = frame.Covered.GetFront(frame.StartGroups);
+            ulong[] oldBehind = frame.Covered.Behind;
+            ulong[] front = new ulong[oldFront.Length];
+            ulong[] behind = new ulong[oldFront.Length];
+            ulong taken = 0;
+
+            PlaceEmitters(oldFront, isOver, front, behind, ref taken);
+            PlaceEmitters(oldBehind, isOver, front, behind, ref taken);
+            PlaceEmitters(oldFront, !isOver, front, behind, ref taken);
+            PlaceEmitters(oldBehind, !isOver, front, behind, ref taken);
+
+            return Show(frame, front, behind, out covered);
+        }
+
+        // puts the colours that move in this step, or those that don't, in the cells they go to: in front where nothing
+        // is yet, behind elsewhere
+        private void PlaceEmitters(ulong[] groups, bool isMoving, ulong[] front, ulong[] behind, ref ulong taken)
+        {
+            for (int i = 0; i < groups.Length; i++)
+            {
+                if ((stepDirections[i] != TransformDirections.None) != isMoving) continue;
+
+                ulong mask = isMoving ? MoveEmitters(groups[i], stepDirections[i]) : groups[i];
+
+                front[i] |= mask & ~taken;
+                behind[i] |= mask & taken;
+                taken |= mask;
+            }
+        }
+
+        // what shows with these emitters in front and behind: each in its own colour, or in an active 2-Lane lane in the
+        // lane's, with its own to come back to when it leaves. A step that moved nothing leaves the frame as it was
+        protected static ulong[] Show(FrameSnapshot frame, ulong[] front, ulong[] behind, out CoveredEmitters covered)
+        {
+            if (!EmitterUtils.CheckGroupsDifferent(frame.Covered.GetFront(frame.StartGroups), front) &&
+                !EmitterUtils.CheckGroupsDifferent(frame.Covered.Behind, behind))
+            {
+                covered = frame.Covered;
+                return frame.StartGroups;
+            }
+
+            ulong[] shown = (ulong[])front.Clone();
+            EmitterUtils.ReassignLaneBitsAcrossActive(shown, EmitterSettingsManager.CurrentTwoLanes);
+            covered = CoveredEmitters.Create(front, behind, shown);
+
+            return shown;
         }
 
         // moves a frame's events with its emitters. Each placement or removal is passed through the transform as a

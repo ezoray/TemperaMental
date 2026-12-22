@@ -11,6 +11,7 @@ namespace TemperaMental.Frames
 {
     // One beat of the sequence: the emitters shown when the beat begins (the start groups), plus timed events
     // played during the beat. Drawing and transforms edit the start groups; the events are kept in tick order.
+    // A transform can leave emitters covered by others (Overlap): they're kept beside the start groups.
     public class Frame
     {
         // slightly dangerous to assume ConfigRegistry is initialised here
@@ -20,8 +21,9 @@ namespace TemperaMental.Frames
 
         readonly ulong[] emitterGroups;
 
-        // never changed in place, so it can be shared between frames and snapshots
+        // never changed in place, so they can be shared between frames and snapshots
         FrameEvent[] events = FrameEvent.None;
+        CoveredEmitters covered = CoveredEmitters.None;
 
         // read-only copy for other threads, rebuilt only after the frame changes
         FrameSnapshot snapshot;
@@ -36,6 +38,7 @@ namespace TemperaMental.Frames
             emitterGroups = new ulong[EmitterCount];
             Array.Copy(otherFrame.emitterGroups, emitterGroups, EmitterCount);
             events = otherFrame.events;
+            covered = otherFrame.covered;
         }
 
         public Frame(ulong[] emitterGroups)
@@ -47,19 +50,22 @@ namespace TemperaMental.Frames
         {
             emitterGroups = (ulong[])content.StartGroups.Clone();
             events = Normalise(content.Events);
+            covered = content.Covered;
         }
 
         public void SetEmitterGroups(ulong[] groups)
         {
             Array.Copy(groups, emitterGroups, emitterGroups.Length);
+            covered = CoveredEmitters.None;
             snapshot = null;
         }
 
-        // replaces the start groups and the events
+        // replaces the start groups, the covered emitters and the events
         public void SetContent(FrameSnapshot content)
         {
             Array.Copy(content.StartGroups, emitterGroups, emitterGroups.Length);
             events = Normalise(content.Events);
+            covered = content.Covered;
             snapshot = null;
         }
 
@@ -79,12 +85,14 @@ namespace TemperaMental.Frames
 
         public bool HasEvents => events.Length > 0;
 
+        public CoveredEmitters Covered => covered;
+
         // copy that is never modified after it's returned, safe to hand to the clock thread
         public FrameSnapshot GetSnapshot()
         {
             if (snapshot == null)
             {
-                snapshot = new FrameSnapshot((ulong[])emitterGroups.Clone(), events);
+                snapshot = new FrameSnapshot((ulong[])emitterGroups.Clone(), events, covered);
             }
 
             return snapshot;
@@ -98,6 +106,7 @@ namespace TemperaMental.Frames
             return laneOwner != -1 ? laneOwner : emitterId;
         }
 
+        // the cell holds this emitter alone: anything covered there goes with the one it replaces
         public int AddEmitter(Vector2Int position, int emitterId, bool enforceTwoLane = true)
         {
             int pos = EmitterUtils.PositionToIndex(position);
@@ -111,11 +120,13 @@ namespace TemperaMental.Frames
             }
 
             emitterGroups[emitterId] |= 1UL << pos;
+            covered = covered.Without(1UL << pos, emitterGroups);
             snapshot = null;
 
             return emitterId;
         }
 
+        // empties the cell, anything covered there included
         public bool TryRemoveEmitter(Vector2Int position, out int emitterId)
         {
             emitterId = -1;
@@ -126,6 +137,7 @@ namespace TemperaMental.Frames
                 {
                     emitterGroups[i] &= ~(1UL << index);
                     emitterId = i;
+                    covered = covered.Without(1UL << index, emitterGroups);
                     snapshot = null;
                     return true;
                 }
@@ -149,6 +161,41 @@ namespace TemperaMental.Frames
             return (emitterGroups[currentEmitterId] & (1UL << pos)) != 0;
         }
 
+        // whether the frame has emitters of this colour, showing or covered. In a 2-Lane lane others may show in it
+        public bool HasColour(int emitterId)
+        {
+            return (covered.GetFront(emitterGroups)[emitterId] | covered.Behind[emitterId]) != 0;
+        }
+
+        // takes every emitter of a colour out, the covered ones too. Where one was in front of others, the next shows
+        public void RemoveColour(int emitterId)
+        {
+            ulong[] front = (ulong[])covered.GetFront(emitterGroups).Clone();
+            ulong[] behind = (ulong[])covered.Behind.Clone();
+            ulong[] next = new ulong[EmitterCount];
+
+            ulong cells = front[emitterId];
+            ulong open = cells;
+            front[emitterId] = 0;
+            behind[emitterId] = 0;
+
+            for (int i = 0; i < EmitterCount; i++)
+            {
+                next[i] = behind[i] & open;
+                front[i] |= next[i];
+                behind[i] &= ~next[i];
+                open &= ~next[i];
+            }
+
+            EmitterUtils.ReassignLaneBitsAcrossActive(next, EmitterSettingsManager.CurrentTwoLanes);
+
+            for (int i = 0; i < EmitterCount; i++)
+                emitterGroups[i] = (emitterGroups[i] & ~cells) | next[i];
+
+            covered = CoveredEmitters.Create(front, behind, emitterGroups);
+            snapshot = null;
+        }
+
         // removes the emitters and the events
         public void Clear()
         {
@@ -157,6 +204,7 @@ namespace TemperaMental.Frames
                 emitterGroups[i] = 0;
             }
 
+            covered = CoveredEmitters.None;
             events = FrameEvent.None;
             snapshot = null;
         }

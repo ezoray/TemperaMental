@@ -78,6 +78,7 @@ namespace TemperaMental.Recording
         sealed class RecordedFrame
         {
             public ulong[] Start;
+            public CoveredEmitters Covered = CoveredEmitters.None;
             public readonly List<FrameEvent> Events = new List<FrameEvent>();
             public bool IsDirty = true;
         }
@@ -631,6 +632,7 @@ namespace TemperaMental.Recording
             if (session.IsPunchIn && original != null)
             {
                 first.Start = (ulong[])original.StartGroups.Clone();
+                first.Covered = original.Covered;
 
                 foreach (FrameEvent frameEvent in original.Events)
                 {
@@ -980,7 +982,7 @@ namespace TemperaMental.Recording
 
                 if (!frame.IsDirty) continue;
 
-                frameManager.SetRecordedFrame(session.StartFrame + i, new FrameSnapshot((ulong[])frame.Start.Clone(), frame.Events.ToArray()));
+                frameManager.SetRecordedFrame(session.StartFrame + i, new FrameSnapshot((ulong[])frame.Start.Clone(), frame.Events.ToArray(), frame.Covered));
                 frame.IsDirty = false;
                 isAnyWritten = true;
             }

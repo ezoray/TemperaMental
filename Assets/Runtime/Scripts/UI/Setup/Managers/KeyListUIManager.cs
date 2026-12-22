@@ -63,7 +63,7 @@ namespace TemperaMental.UI.Setup
 
             new Group(2, "Transform", I("Transform", "Random", "Random"), I("Transform", "Flip", "Flip"), I("Transform", "Rotate", "Rotate"),
                 I("Transform", "Swap", "Swap"), I("Transform", "Shift", "Shift"), I("Transform", "Latch", "Latch"), I("Transform", "Wrap", "Wrap"),
-                I("Transform", "Reset", "Reset"), I("Direction", "Up", "Up"), I("Direction", "Down", "Down"), I("Direction", "Left", "Left"),
+                I("Transform", "Overlap", "Overlap"), I("Transform", "Reset", "Reset"), I("Direction", "Up", "Up"), I("Direction", "Down", "Down"), I("Direction", "Left", "Left"),
                 I("Direction", "Right", "Right"), I("TransformEmitter", "Blue", "Blue"), I("TransformEmitter", "Red", "Red"),
                 I("TransformEmitter", "Yellow", "Yellow"), I("TransformEmitter", "Green", "Green")),
             new Group(2, "Mute", I("Mute", "Blue", "Blue"), I("Mute", "Red", "Red"), I("Mute", "Yellow", "Yellow"), I("Mute", "Green", "Green"))

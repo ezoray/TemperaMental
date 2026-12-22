@@ -200,7 +200,7 @@ namespace TemperaMental.Frames
             }
 
             // SetContent puts them back in tick order
-            return merged == null ? content : new FrameSnapshot(content.StartGroups, merged.ToArray());
+            return merged == null ? content : new FrameSnapshot(content.StartGroups, merged.ToArray(), content.Covered);
         }
 
         // --- sound changes in frames (the Sound page with Per frame on) ---
@@ -504,7 +504,7 @@ namespace TemperaMental.Frames
             PublishSequence();
 
             int emitterCount = EmitterUtils.GetEmitterCount(currentFrame.GetEmitterGroups());
-            onAddEmitter?.Invoke(new EmitterDetail(position, emitterId, emitterCount, isFromTempera: true));
+            onAddEmitter?.Invoke(new EmitterDetail(position, emitterId, emitterCount, isFromTempera: true, currentFrame.Covered.Count));
         }
 
         public void RemoveEmitterFromTempera(Vector2Int position)
@@ -518,7 +518,7 @@ namespace TemperaMental.Frames
                 PublishSequence();
 
                 int emitterCount = EmitterUtils.GetEmitterCount(currentFrame.GetEmitterGroups());
-                onRemoveEmitter?.Invoke(new EmitterDetail(position, emitterId, emitterCount, isFromTempera: true));
+                onRemoveEmitter?.Invoke(new EmitterDetail(position, emitterId, emitterCount, isFromTempera: true, currentFrame.Covered.Count));
             }
         }
 
@@ -533,7 +533,7 @@ namespace TemperaMental.Frames
                 PublishSequence();
 
                 int emitterCount = EmitterUtils.GetEmitterCount(currentFrame.GetEmitterGroups());
-                onRemoveEmitter?.Invoke(new EmitterDetail(position, emitterId, emitterCount));
+                onRemoveEmitter?.Invoke(new EmitterDetail(position, emitterId, emitterCount, coveredCount: currentFrame.Covered.Count));
             }
         }
 
@@ -551,7 +551,7 @@ namespace TemperaMental.Frames
             PublishSequence();
 
             int emitterCount = EmitterUtils.GetEmitterCount(currentFrame.GetEmitterGroups());
-            EmitterDetail emitterDetail = new EmitterDetail(cellPosition, actualEmitterId, emitterCount);
+            EmitterDetail emitterDetail = new EmitterDetail(cellPosition, actualEmitterId, emitterCount, coveredCount: currentFrame.Covered.Count);
             onAddEmitter?.Invoke(emitterDetail);
         }
 
@@ -569,16 +569,15 @@ namespace TemperaMental.Frames
 
         public int DrawColour => currentEmitterId;
 
-        // removes the draw colour from this frame: its emitters and the events that place it
+        // removes the draw colour from this frame: its emitters, the covered ones too, and the events that place it
         public void ClearDrawColour()
         {
             if (IsDrawingBlocked) return;
 
-            ulong[] groups = (ulong[])currentFrame.GetEmitterGroups().Clone();
             var events = new List<FrameEvent>(currentFrame.Events);
             int removedEvents = events.RemoveAll(e => e.Type == FrameEventType.Place && e.EmitterId == currentEmitterId);
 
-            if (groups[currentEmitterId] == 0 && removedEvents == 0)
+            if (!currentFrame.HasColour(currentEmitterId) && removedEvents == 0)
             {
                 LogMan.LogTemp($"No {EmitterUtils.GetColourName(currentEmitterId)} in this frame");
                 return;
@@ -586,8 +585,8 @@ namespace TemperaMental.Frames
 
             BeginEdit("Clear " + EmitterUtils.GetColourName(currentEmitterId));
 
-            groups[currentEmitterId] = 0;
-            currentFrame.SetContent(new FrameSnapshot(groups, events.ToArray()));
+            currentFrame.RemoveColour(currentEmitterId);
+            currentFrame.SetEvents(events);
 
             LogMan.Log($"{EmitterUtils.GetColourName(currentEmitterId)} cleared from frame {currentFrameIndex + 1}");
 
@@ -765,7 +764,7 @@ namespace TemperaMental.Frames
 
         private FrameDetail GetFrameDetail(Frame frame)
         {
-            return new FrameDetail(currentFrameIndex + 1, frames.Count, frame.GetEmitterGroups());
+            return new FrameDetail(currentFrameIndex + 1, frames.Count, frame.GetEmitterGroups(), frame.Covered);
         }
 
         private void RecordFrame(FrameSnapshot content)

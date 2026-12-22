@@ -1098,6 +1098,15 @@ namespace TemperaMental.Input
                     ""initialStateCheck"": false
                 },
                 {
+                    ""name"": ""Overlap"",
+                    ""type"": ""Button"",
+                    ""id"": ""34244f5d-fc08-480e-bada-0b9a772394fb"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
                     ""name"": ""Record"",
                     ""type"": ""Button"",
                     ""id"": ""4964e1de-8f56-43be-a619-6a4b5465754c"",
@@ -1202,6 +1211,17 @@ namespace TemperaMental.Input
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Wrap"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""6198ac1f-575b-4a93-9913-88a7465ddd39"",
+                    ""path"": ""<Keyboard>/i"",
+                    ""interactions"": ""NoModifier"",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Overlap"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1974,6 +1994,7 @@ namespace TemperaMental.Input
             m_Transform_Shift = m_Transform.FindAction("Shift", throwIfNotFound: true);
             m_Transform_Latch = m_Transform.FindAction("Latch", throwIfNotFound: true);
             m_Transform_Wrap = m_Transform.FindAction("Wrap", throwIfNotFound: true);
+            m_Transform_Overlap = m_Transform.FindAction("Overlap", throwIfNotFound: true);
             m_Transform_Record = m_Transform.FindAction("Record", throwIfNotFound: true);
             m_Transform_Reset = m_Transform.FindAction("Reset", throwIfNotFound: true);
             // Direction
@@ -3281,6 +3302,7 @@ namespace TemperaMental.Input
         private readonly InputAction m_Transform_Shift;
         private readonly InputAction m_Transform_Latch;
         private readonly InputAction m_Transform_Wrap;
+        private readonly InputAction m_Transform_Overlap;
         private readonly InputAction m_Transform_Record;
         private readonly InputAction m_Transform_Reset;
         /// <summary>
@@ -3322,6 +3344,10 @@ namespace TemperaMental.Input
             /// Provides access to the underlying input action "Transform/Wrap".
             /// </summary>
             public InputAction @Wrap => m_Wrapper.m_Transform_Wrap;
+            /// <summary>
+            /// Provides access to the underlying input action "Transform/Overlap".
+            /// </summary>
+            public InputAction @Overlap => m_Wrapper.m_Transform_Overlap;
             /// <summary>
             /// Provides access to the underlying input action "Transform/Record".
             /// </summary>
@@ -3377,6 +3403,9 @@ namespace TemperaMental.Input
                 @Wrap.started += instance.OnWrap;
                 @Wrap.performed += instance.OnWrap;
                 @Wrap.canceled += instance.OnWrap;
+                @Overlap.started += instance.OnOverlap;
+                @Overlap.performed += instance.OnOverlap;
+                @Overlap.canceled += instance.OnOverlap;
                 @Record.started += instance.OnRecord;
                 @Record.performed += instance.OnRecord;
                 @Record.canceled += instance.OnRecord;
@@ -3415,6 +3444,9 @@ namespace TemperaMental.Input
                 @Wrap.started -= instance.OnWrap;
                 @Wrap.performed -= instance.OnWrap;
                 @Wrap.canceled -= instance.OnWrap;
+                @Overlap.started -= instance.OnOverlap;
+                @Overlap.performed -= instance.OnOverlap;
+                @Overlap.canceled -= instance.OnOverlap;
                 @Record.started -= instance.OnRecord;
                 @Record.performed -= instance.OnRecord;
                 @Record.canceled -= instance.OnRecord;
@@ -4508,6 +4540,13 @@ namespace TemperaMental.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnWrap(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Overlap" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnOverlap(InputAction.CallbackContext context);
             /// <summary>
             /// Method invoked when associated input action "Record" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
             /// </summary>

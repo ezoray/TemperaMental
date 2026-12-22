@@ -163,6 +163,27 @@ namespace TemperaMental.Transforms
             return transformedGroups;
         }
 
+        protected override ulong MoveEmitters(ulong mask, TransformDirections directions)
+        {
+            bool hasHorizontal = (directions & (TransformDirections.Left | TransformDirections.Right)) != 0;
+            bool hasVertical = (directions & (TransformDirections.Up | TransformDirections.Down)) != 0;
+            ulong result = 0;
+
+            for (int x = 0; x < gridWidth; x++)
+            {
+                for (int y = 0; y < gridHeight; y++)
+                {
+                    if ((mask & (1UL << (x * gridHeight + y))) == 0) continue;
+
+                    int newX = hasHorizontal ? gridWidth - 1 - x : x;
+                    int newY = hasVertical ? gridHeight - 1 - y : y;
+                    result |= 1UL << (newX * gridHeight + newY);
+                }
+            }
+
+            return result;
+        }
+
         // immediate (unlatched) single-press transform for Individual mode — applies
         // to the currently selected emitter only. A single immediate call has no
         // cross-call ordering hazard (unlike the latched per-tick loop in DoTransform),

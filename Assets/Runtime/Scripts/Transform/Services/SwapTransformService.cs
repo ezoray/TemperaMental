@@ -32,6 +32,33 @@ namespace TemperaMental.Transforms
             return DoSingleTransform(groups, directions);
         }
 
+        // the covered emitters change colour with the rest. In an active lane none do, whatever colour they are: what shows
+        // there keeps the lane's colour
+        protected override ulong[] TransformCovering(FrameSnapshot frame, bool isOver, Func<ulong[], ulong[]> transform,
+            out CoveredEmitters covered)
+        {
+            ulong[] front = SwapOutsideLanes(frame.Covered.GetFront(frame.StartGroups), transform);
+            ulong[] behind = SwapOutsideLanes(frame.Covered.Behind, transform);
+
+            return Show(frame, front, behind, out covered);
+        }
+
+        private static ulong[] SwapOutsideLanes(ulong[] groups, Func<ulong[], ulong[]> transform)
+        {
+            ulong lanes = EmitterUtils.GetActiveLanes(EmitterSettingsManager.CurrentTwoLanes);
+            ulong[] free = new ulong[groups.Length];
+
+            for (int i = 0; i < groups.Length; i++)
+                free[i] = groups[i] & ~lanes;
+
+            ulong[] result = (ulong[])transform(free).Clone();
+
+            for (int i = 0; i < groups.Length; i++)
+                result[i] |= groups[i] & lanes;
+
+            return result;
+        }
+
         // a colour select follows its colour's emitters: one is passed through on a cell outside that colour's own
         // lane, where 2-Lane can't pin it
         protected override int TransformSelectedEmitter(int emitterId, Func<ulong[], ulong[]> transform)

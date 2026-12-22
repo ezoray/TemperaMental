@@ -1010,6 +1010,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Overlap",
+                    "type": "Button",
+                    "id": "34244f5d-fc08-480e-bada-0b9a772394fb",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Record",
                     "type": "Button",
                     "id": "4964e1de-8f56-43be-a619-6a4b5465754c",
@@ -1114,6 +1123,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Wrap",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6198ac1f-575b-4a93-9913-88a7465ddd39",
+                    "path": "<Keyboard>/i",
+                    "interactions": "NoModifier",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Overlap",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

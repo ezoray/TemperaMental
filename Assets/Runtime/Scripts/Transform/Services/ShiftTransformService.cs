@@ -295,6 +295,17 @@ namespace TemperaMental.Transforms
             return transformedGroups;
         }
 
+        protected override ulong MoveEmitters(ulong mask, TransformDirections directions)
+        {
+            TransformDirections horizontal = directions & (TransformDirections.Left | TransformDirections.Right);
+            TransformDirections vertical = directions & (TransformDirections.Up | TransformDirections.Down);
+
+            if (horizontal != 0) mask = ShiftBitmask(mask, horizontal, isWrapping);
+            if (vertical != 0) mask = ShiftBitmask(mask, vertical, isWrapping);
+
+            return mask;
+        }
+
         private ulong ShiftBitmask(ulong mask, TransformDirections direction, bool wrap)
         {
             return direction switch
