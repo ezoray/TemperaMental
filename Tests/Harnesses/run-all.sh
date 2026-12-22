@@ -141,6 +141,14 @@ run OpenBugsHarness UiStart; pause 2; run OpenBugsHarness UiCheck
 run OpenBugsHarness Cleanup
 
 fresh
+echo "===== OverlapHarness" >> $LOG
+for e in Setup Moves Lanes Patterns Edits Files Sends Switch PunchIn; do run OverlapHarness $e; done
+run OverlapHarness RunStart; pause 2; run OverlapHarness RunCheck
+run OverlapHarness PlayStart; pause 2; run OverlapHarness PlayCheck
+run OverlapHarness MarksStart; pause 1; run OverlapHarness MarksCheck
+run OverlapHarness Cleanup
+
+fresh
 echo "===== UiHarness" >> $LOG
 for p in Compose Play Transform Record Sound Setup; do run UiHarness Page $p; run UiHarness State; done
 run UiHarness Press ClockTo

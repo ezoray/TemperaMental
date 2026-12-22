@@ -264,7 +264,7 @@ public static class VoiceTestHarness
         sb.AppendLine("random right: " + string.Join(", ", frames.GetCurrentFrameSnapshot().Events.Select(e => e.ToString())));
 
         SetFrames(content);
-        transforms.RandomiseEmitters(frames.GetCurrentFrameEmitters(), 5);
+        transforms.RandomiseEmitters(frames.GetCurrentFrameSnapshot(), 5);
         sb.AppendLine("random slider: " + string.Join(", ", frames.GetCurrentFrameSnapshot().Events.Select(e => e.ToString())));
 
         transforms.SetTransformType(TransformType.Shift);

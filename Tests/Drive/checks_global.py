@@ -2263,12 +2263,12 @@ def global_155(app, midi, ev):
     app.seg("SetupSectionSeg", "Keys")
     app.click(name="PlaybackTapKeyButton")
     app.wait(frames=3)
-    app.key("i")
+    app.key("9")
     app.wait(frames=5)
     ev.note("Tap's key now %r" % app.text("PlaybackTapKeyButton"))
     app.page("Compose")
     t = rest_on(app, 1.0, name="Tap")
-    ev.equal(tip_text(t), "Tap the tempo" + SEP + "I", "The tooltip says “Tap the tempo   ·   I”")
+    ev.equal(tip_text(t), "Tap the tempo" + SEP + "9", "The tooltip says “Tap the tempo   ·   9”")
 
 
 def whole_inside(app, ev, t, what, right_clear=False):

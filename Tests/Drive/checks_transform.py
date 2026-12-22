@@ -122,16 +122,16 @@ def lit_dirs(app):
 
 
 def setting(app, name, option):
-    """Transform › Settings › <Mode | Rate | Latch | Wrap | Rec results> › option."""
+    """Transform › Settings › <Mode | Rate | Latch | Wrap | Overlap | Rec results> › option."""
     seg = {"Mode": "TransformModeSeg", "Rate": "RateSeg", "Latch": "LatchSeg", "Wrap": "WrapSeg",
-           "Rec results": "RecResultsSeg"}[name]
+           "Overlap": "OverlapSeg", "Rec results": "RecResultsSeg"}[name]
     app.seg(seg, option)
     app.wait(frames=2)
 
 
 def setting_value(app, name):
     seg = {"Mode": "TransformModeSeg", "Rate": "RateSeg", "Latch": "LatchSeg", "Wrap": "WrapSeg",
-           "Rec results": "RecResultsSeg", "Transform": "TransformTypeSeg"}[name]
+           "Overlap": "OverlapSeg", "Rec results": "RecResultsSeg", "Transform": "TransformTypeSeg"}[name]
     return app.seg_value(seg)
 
 
@@ -978,6 +978,7 @@ def transform_60(app, midi, ev):
 @evidence
 def transform_61(app, midi, ev):
     app.page("Transform")
+    setting(app, "Overlap", "Delete")
     draw(app, "Blue", (1, 1))
     draw(app, "Red", (2, 1))
     circle(app, "Red")
@@ -990,6 +991,7 @@ def transform_61(app, midi, ev):
 @evidence
 def transform_62(app, midi, ev):
     app.page("Transform")
+    setting(app, "Overlap", "Delete")
     draw(app, "Blue", (1, 1))
     draw(app, "Red", (8, 1))
     kind(app, "Flip")
@@ -1003,6 +1005,7 @@ def transform_62(app, midi, ev):
 @evidence
 def transform_63(app, midi, ev):
     app.page("Transform")
+    setting(app, "Overlap", "Delete")
     draw(app, "Blue", (1, 1))
     draw(app, "Red", (8, 1))
     kind(app, "Rotate")

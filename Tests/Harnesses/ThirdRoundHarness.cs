@@ -606,7 +606,7 @@ public static class ThirdRoundHarness
         string primary = isMac ? "Cmd" : "Ctrl";
 
         var rows = ((System.Collections.IList)Get(list, "rows")).Cast<object>().ToList();
-        sb.Append(Check(rows.Count == 61, "61 keys listed: " + rows.Count));
+        sb.Append(Check(rows.Count == 62, "62 keys listed: " + rows.Count));
 
         object RowOf(string name) => rows.First(r => (string)Get(r, "DisplayName") == name);
         Button KeyButton(string name) => (Button)Get(RowOf(name), "Key");
@@ -631,16 +631,17 @@ public static class ThirdRoundHarness
         Click("Tap");
         sb.Append(Check(KeyOf("Tap") == "Press a key…" && KeyButton("Tap").ClassListContains("key--waiting") && keybinds.IsRebinding,
             "waiting: " + KeyOf("Tap")));
-        Type("I");
+        // a digit past the colours' is no key's default
+        Type("Digit9");
         var tap = keybinds.Asset.FindAction("Playback/Tap");
-        sb.Append(Check(KeyOf("Tap") == "I" && IsAmber("Tap") && HasReset("Tap") && KeybindManager.IsChanged(tap) && !keybinds.IsRebinding,
+        sb.Append(Check(KeyOf("Tap") == "9" && IsAmber("Tap") && HasReset("Tap") && KeybindManager.IsChanged(tap) && !keybinds.IsRebinding,
             "changed: " + KeyOf("Tap") + (HasReset("Tap") ? ", with ↺" : "")));
         sb.Append(Check(PlayerPrefs.GetString("KeyChords").Contains("Playback/Tap"), "saved: " + PlayerPrefs.GetString("KeyChords")));
 
         // Escape cancels
         Click("Tap");
         Type("Escape");
-        sb.Append(Check(KeyOf("Tap") == "I" && !keybinds.IsRebinding, "Escape cancels: " + KeyOf("Tap")));
+        sb.Append(Check(KeyOf("Tap") == "9" && !keybinds.IsRebinding, "Escape cancels: " + KeyOf("Tap")));
 
         // a key another action has: the clash line, then Swap
         Click("Tap");
@@ -649,11 +650,11 @@ public static class ThirdRoundHarness
         sb.Append(Check(IsClashShown("Tap") && KeyOf("Tap") == "N" && KeyButton("Tap").ClassListContains("key--clash") && clashText.text == "N is Loop's key",
             "clash: " + clashText.text));
         list.GetType().GetMethod("OnSwapClicked", Any).Invoke(list, new[] { RowOf("Tap") });
-        sb.Append(Check(!IsClashShown("Tap") && KeyOf("Tap") == "N" && KeyOf("Loop") == "I" && IsAmber("Loop"), $"swapped: Tap {KeyOf("Tap")}, Loop {KeyOf("Loop")}"));
+        sb.Append(Check(!IsClashShown("Tap") && KeyOf("Tap") == "N" && KeyOf("Loop") == "9" && IsAmber("Loop"), $"swapped: Tap {KeyOf("Tap")}, Loop {KeyOf("Loop")}"));
 
         // ↺ puts one back (swapping back if another has its key now)
         list.GetType().GetMethod("OnResetClicked", Any).Invoke(list, new[] { RowOf("Loop") });
-        sb.Append(Check(KeyOf("Loop") == "N" && KeyOf("Tap") == "I" && !IsAmber("Loop"), $"↺ Loop: Loop {KeyOf("Loop")}, Tap {KeyOf("Tap")}"));
+        sb.Append(Check(KeyOf("Loop") == "N" && KeyOf("Tap") == "9" && !IsAmber("Loop"), $"↺ Loop: Loop {KeyOf("Loop")}, Tap {KeyOf("Tap")}"));
         list.GetType().GetMethod("OnResetClicked", Any).Invoke(list, new[] { RowOf("Tap") });
         sb.Append(Check(KeyOf("Tap") == "P" && !IsAmber("Tap") && !HasReset("Tap"), "↺ Tap: " + KeyOf("Tap")));
 

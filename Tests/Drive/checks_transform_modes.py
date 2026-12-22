@@ -51,6 +51,7 @@ def transform_75(app, midi, ev):
 @evidence
 def transform_76(app, midi, ev):
     app.page("Transform")
+    setting(app, "Overlap", "Delete")
     draw(app, "Blue", (1, 1))
     draw(app, "Red", (2, 1))
     setting(app, "Mode", "Individual")
@@ -238,6 +239,7 @@ def transform_89(app, midi, ev):
 @evidence
 def transform_90(app, midi, ev):
     app.page("Transform")
+    setting(app, "Overlap", "Delete")
     receive(app)
     draw(app, "Blue", (1, 1))
     draw(app, "Red", (2, 1))
@@ -841,7 +843,7 @@ def transform_133(app, midi, ev):
 # ---- mac-transform-settings ----
 
 def settings_now(app):
-    return {name: setting_value(app, name) for name in ("Mode", "Rate", "Latch", "Wrap", "Rec results")}
+    return {name: setting_value(app, name) for name in ("Mode", "Rate", "Latch", "Wrap", "Overlap", "Rec results")}
 
 
 @check("transform-134")
@@ -849,8 +851,9 @@ def settings_now(app):
 def transform_134(app, midi, ev):
     app.page("Transform")
     ev.equal(setting_value(app, "Transform"), "Shift", "Transform shows Shift")
-    ev.equal(settings_now(app), {"Mode": "Simple", "Rate": "Beat", "Latch": "Off", "Wrap": "Off", "Rec results": "Off"},
-             "Settings shows Mode Simple, Rate Beat, Latch Off, Wrap Off, Rec results Off")
+    ev.equal(settings_now(app), {"Mode": "Simple", "Rate": "Beat", "Latch": "Off", "Wrap": "Off", "Overlap": "Under",
+                                 "Rec results": "Off"},
+             "Settings shows Mode Simple, Rate Beat, Latch Off, Wrap Off, Overlap Under, Rec results Off")
     ev.equal(lit_dirs(app), [], "no direction is lit")
     ev.equal(random_box(app), (0, "0"), "Random count shows 0 (slider, value box)")
 
@@ -867,6 +870,7 @@ def transform_135(app, midi, ev):
     app.page("Transform")
     ev.equal(setting_value(app, "Transform"), "Shift", "Transform shows Shift")
     now = settings_now(app)
+    now.pop("Overlap")   # that one is remembered (overlap-38)
     now.pop("Rec results")
     ev.equal(now, {"Mode": "Simple", "Rate": "Beat", "Latch": "Off", "Wrap": "Off"},
              "Settings shows Mode Simple, Rate Beat, Latch Off, Wrap Off")
@@ -1024,7 +1028,7 @@ def transform_150(app, midi, ev):
 
 
 LOCKED = ["TransformTypeSeg", "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen", "TransformModeSeg",
-          "RateSeg", "LatchSeg", "WrapSeg", "RecResultsSeg", "DirUp", "DirDown", "DirLeft", "DirRight", "RandomCount",
+          "RateSeg", "LatchSeg", "WrapSeg", "OverlapSeg", "RecResultsSeg", "DirUp", "DirDown", "DirLeft", "DirRight", "RandomCount",
           "TransformReset"]
 TEMPO = ["BpmMinus", "BpmPlus", "BpmSlider", "Tap", "ClickSeg"]
 
@@ -1051,7 +1055,7 @@ def transform_151(app, midi, ev):
     app.wait(frames=2)
     found = page_enabled(app)
     state = app.get("FrameSequenceManager:State")
-    ev.expect(not locked(found), "Transform, Colours taking part, Settings (Mode, Rate, Latch, Wrap, Rec results), "
+    ev.expect(not locked(found), "Transform, Colours taking part, Settings (Mode, Rate, Latch, Wrap, Overlap, Rec results), "
               "Direction, Random count and Reset all are dimmed and can't be pressed",
               "still enabled: %r (sequencer %s)" % (locked(found), state))
     ev.expect(all(found.get(n) for n in TEMPO), "Tempo can still be used",

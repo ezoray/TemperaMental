@@ -20,7 +20,7 @@ public static class UiHarness
         "MidiChannel", "MaxBpm", "ClockMode", "ClockSendStartStop", "TemperaControlChannel", "FollowTempera",
         "RecordSource", "RecordTrigger", "RecordMode", "RecordStartState", "RecordLength", "AppPage", "AppMode", "MainViewSurface",
         "RecordCountIn", "RecordQuantise", "MetronomeClick", "SoundLoadSends", "HoldNote", "HoldVelocity", "SoundSection",
-        "SetupSection", "RecordKeepHold", "RecordTouchOnBeat"
+        "SetupSection", "RecordKeepHold", "RecordTouchOnBeat", "TransformOverlap"
     };
     static readonly string[] StringPrefs = { "ClockFromDevice", "ClockToDevice", "KeysFromDevice" };
 

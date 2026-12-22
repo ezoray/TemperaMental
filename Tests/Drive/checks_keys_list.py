@@ -35,8 +35,9 @@ LIST = [
     ("RECORD", [("TransformRecord", "Record", "Y"), ("TakesEarlier", "Earlier take", "-"), ("TakesLater", "Later take", "=")]),
     ("TRANSFORM", [("TransformRandom", "Random", "Q"), ("TransformFlip", "Flip", "W"), ("TransformRotate", "Rotate", "E"),
                    ("TransformSwap", "Swap", "R"), ("TransformShift", "Shift", "T"), ("TransformLatch", "Latch", "G"),
-                   ("TransformWrap", "Wrap", "H"), ("TransformReset", "Reset", "U"), ("DirectionUp", "Up", "S"),
-                   ("DirectionDown", "Down", "D"), ("DirectionLeft", "Left", "A"), ("DirectionRight", "Right", "F"),
+                   ("TransformWrap", "Wrap", "H"), ("TransformOverlap", "Overlap", "I"), ("TransformReset", "Reset", "U"),
+                   ("DirectionUp", "Up", "S"), ("DirectionDown", "Down", "D"), ("DirectionLeft", "Left", "A"),
+                   ("DirectionRight", "Right", "F"),
                    ("TransformEmitterBlue", "Blue", "Shift+1"), ("TransformEmitterRed", "Red", "Shift+2"),
                    ("TransformEmitterYellow", "Yellow", "Shift+3"), ("TransformEmitterGreen", "Green", "Shift+4")]),
     ("MUTE", [("MuteBlue", "Blue", "Option+1"), ("MuteRed", "Red", "Option+2"), ("MuteYellow", "Yellow", "Option+3"),
@@ -68,9 +69,9 @@ def changed(app, ev, row, want, what):
     return ev.expect(ok, what, key_state(app, row))
 
 
-def tap_now_i(app, ev):
-    seen = rebind(app, TAP, "i")
-    ev.expect(key_text(app, TAP) == "I", "(step) Tap's key is now I", key_state(app, TAP))
+def tap_now_9(app, ev):
+    seen = rebind(app, TAP, "9")
+    ev.expect(key_text(app, TAP) == "9", "(step) Tap's key is now 9", key_state(app, TAP))
     return seen
 
 
@@ -135,7 +136,7 @@ def keys_151(app, midi, ev):
     open_keys(app)
     shown = list_in_order(app)
     want = [(h, [n for _, n, _ in rows]) for h, rows in LIST]
-    ev.equal(sum(len(r) for _, r in shown), 61, "61 rows")
+    ev.equal(sum(len(r) for _, r in shown), 62, "62 rows")
     for (h, names), got in zip(want, shown + [None] * (len(want) - len(shown))):
         ev.equal(got, (h, names), "%s: %s" % (h.capitalize(), ", ".join(names)))
     # scrolling through: the last row of each column comes into view
@@ -179,23 +180,23 @@ def keys_155(app, midi, ev):
 @check("keys-156")
 def keys_156(app, midi, ev):
     open_keys(app)
-    seen = rebind(app, TAP, "i")
-    changed(app, ev, TAP, "I", "Tap's key reads I, in amber, with ↺ beside it")
-    says(ev, seen, "Tap is now I")
+    seen = rebind(app, TAP, "9")
+    changed(app, ev, TAP, "9", "Tap's key reads 9, in amber, with ↺ beside it")
+    says(ev, seen, "Tap is now 9")
 
 
 @check("keys-157")
 def keys_157(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     app.page("Compose")
-    says(ev, press(app, "i"), "Tap again to set the BPM")
+    says(ev, press(app, "9"), "Tap again to set the BPM")
 
 
 @check("keys-158")
 def keys_158(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     app.page("Compose")
     before = app.text("BpmValue")
     seen = press(app, "p")
@@ -272,7 +273,7 @@ def keys_165(app, midi, ev):
     app.wait(frames=3)
     ev.expect(key_text(app, TAP) == "P" and not amber(app, TAP), "Tap's key reads P again, not amber", key_state(app, TAP))
     # and it no longer waits: a key pressed now is no new key for Tap
-    press(app, "i")
+    press(app, "9")
     ev.equal(key_text(app, TAP), "P", "(added) a key pressed after the click doesn't become Tap's key")
 
 
@@ -283,8 +284,8 @@ def keys_166(app, midi, ev):
     ev.expect(waiting(app, TAP), "(step) Tap's key waits", key_state(app, TAP))
     click_key(app, TAP)
     ev.equal(key_text(app, TAP), "P", "Tap's key reads P again")
-    press(app, "i")
-    ev.equal(key_text(app, TAP), "P", "(added) it no longer waits: I pressed now changes nothing")
+    press(app, "9")
+    ev.equal(key_text(app, TAP), "P", "(added) it no longer waits: 9 pressed now changes nothing")
 
 
 @check("keys-167")
@@ -445,7 +446,7 @@ def keys_183(app, midi, ev):
 @check("keys-184")
 def keys_184(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     seen = click_seen(app, name=TAP + "KeyReset")
     app.wait(frames=3)
     plain(app, ev, TAP, "P", "Tap's key reads P, not amber, and its ↺ is hidden")
@@ -455,28 +456,28 @@ def keys_184(app, midi, ev):
 @check("keys-185")
 def keys_185(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     rebind(app, LOOP, "p")
     ev.expect(key_text(app, LOOP) == "P", "(step) Loop's key is P", key_state(app, LOOP))
     seen = click_seen(app, name=TAP + "KeyReset")
     app.wait(frames=3)
-    ev.expect(key_text(app, TAP) == "P" and not amber(app, TAP) and key_text(app, LOOP) == "I" and amber(app, LOOP),
-              "Tap's key reads P (not amber) and Loop's reads I (amber)", "%s; %s" % (key_state(app, TAP), key_state(app, LOOP)))
-    says(ev, seen, "Tap is back to P, and Loop is I")
+    ev.expect(key_text(app, TAP) == "P" and not amber(app, TAP) and key_text(app, LOOP) == "9" and amber(app, LOOP),
+              "Tap's key reads P (not amber) and Loop's reads 9 (amber)", "%s; %s" % (key_state(app, TAP), key_state(app, LOOP)))
+    says(ev, seen, "Tap is back to P, and Loop is 9")
 
 
 def all_default(app, ev, what):
     keys = all_keys(app)
     wrong = {r: k for r, k in keys.items() if DEFAULTS.get(r) != k}
     amber_rows, undo_rows = changed_rows(app)
-    ev.expect(not wrong and not amber_rows and not undo_rows and len(keys) == 61, what,
+    ev.expect(not wrong and not amber_rows and not undo_rows and len(keys) == 62, what,
               "not default %r; amber %r; ↺ %r" % (wrong, amber_rows, undo_rows))
 
 
 @check("keys-186")
 def keys_186(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     rebind(app, COPY, "cmd+shift+c")
     seen = click_seen(app, name="ResetAllKeys")
     app.wait(frames=3)
@@ -502,34 +503,34 @@ def setup_tab_after_start(app, ev):
 @check("keys-187")
 def keys_187(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     quit_and_start(app, ev)
     setup_tab_after_start(app, ev)
     ev.expect(app.seg_value("SetupSectionSeg") == "Keys", "(step) Keys shows", app.seg_value("SetupSectionSeg"))
     app.page("Compose")
-    says(ev, press(app, "i"), "Tap again to set the BPM")
+    says(ev, press(app, "9"), "Tap again to set the BPM")
 
 
 @check("keys-188")
 def keys_188(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     rebind(app, COPY, "cmd+shift+c")
     quit_and_start(app, ev)
     setup_tab_after_start(app, ev)
     ev.expect(app.seg_value("SetupSectionSeg") == "Keys", "(step) Keys shows", app.seg_value("SetupSectionSeg"))
     keys = all_keys(app)
     others = {r: k for r, k in keys.items() if r not in (TAP, COPY) and DEFAULTS.get(r) != k}
-    ev.expect(key_text(app, TAP) == "I" and amber(app, TAP) and reset_shown(app, TAP) and
+    ev.expect(key_text(app, TAP) == "9" and amber(app, TAP) and reset_shown(app, TAP) and
               key_text(app, COPY) == "Cmd+Shift+C" and amber(app, COPY) and reset_shown(app, COPY),
-              "Tap's key reads I and Copy's Cmd+Shift+C, both amber with ↺", "%s; %s" % (key_state(app, TAP), key_state(app, COPY)))
-    ev.expect(not others and len(keys) == 61, "every other key is its default", others)
+              "Tap's key reads 9 and Copy's Cmd+Shift+C, both amber with ↺", "%s; %s" % (key_state(app, TAP), key_state(app, COPY)))
+    ev.expect(not others and len(keys) == 62, "every other key is its default", others)
 
 
 @check("keys-189")
 def keys_189(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     app.click(name="ResetAllKeys")
     app.wait(frames=3)
     quit_and_start(app, ev)
@@ -540,7 +541,7 @@ def keys_189(app, midi, ev):
               "%s; amber %r" % (key_state(app, TAP), amber_rows))
 
 
-OLD = ('{"bindings":[{"action":"Playback/Tap","id":"a66d4df2-9e08-47a0-a0a0-1a71fa22331d","path":"<Keyboard>/i",'
+OLD = ('{"bindings":[{"action":"Playback/Tap","id":"a66d4df2-9e08-47a0-a0a0-1a71fa22331d","path":"<Keyboard>/9",'
        '"interactions":"","processors":""}]}')
 
 
@@ -562,14 +563,14 @@ def saved(key):
 def keys_190(app, midi, ev):
     old_keys_start(app, ev)
     open_keys(app)
-    changed(app, ev, TAP, "I", "Tap's key reads I, in amber, with ↺")
+    changed(app, ev, TAP, "9", "Tap's key reads 9, in amber, with ↺")
 
 
 @check("keys-191")
 def keys_191(app, midi, ev):
     old_keys_start(app, ev)
     open_keys(app)
-    changed(app, ev, TAP, "I", "(step) Tap's key reads I, carried over")
+    changed(app, ev, TAP, "9", "(step) Tap's key reads 9, carried over")
     app.click(name=TAP + "KeyReset")
     app.wait(frames=3)
     quit_and_start(app, ev)
@@ -653,9 +654,9 @@ def keys_202(app, midi, ev):
 @check("keys-204")
 def keys_204(app, midi, ev):
     open_keys(app)
-    tap_now_i(app, ev)
+    tap_now_9(app, ev)
     app.page("Compose")
-    tooltip(app, ev, "Tap the tempo   ·   I", name="Tap")
+    tooltip(app, ev, "Tap the tempo   ·   9", name="Tap")
 
 
 def unity_time(app):
@@ -690,7 +691,7 @@ def keys_205(app, midi, ev):
 def keys_207(app, midi, ev):
     open_keys(app)
     names = [e.get("text") for e in app.tree(all=True) if "key-name" in e["cls"].split()]
-    ev.expect(len(names) == 61 and not set(names) & {"Load", "Append", "Save", "Load…", "Append…", "Save…"},
+    ev.expect(len(names) == 62 and not set(names) & {"Load", "Append", "Save", "Load…", "Append…", "Save…"},
               "no row is named Load, Append or Save", "%d rows: %r" % (len(names), names))
 
 
