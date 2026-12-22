@@ -171,6 +171,7 @@
   <li><strong>MIDI clock</strong>: send clock to other gear, or follow another device's clock.</li>
   <li><strong>Undo and Redo</strong> for every change to the frames.</li>
   <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
+  <li><strong>Overlap</strong>: when a transform moves an emitter onto another colour's, neither is lost. One covers the other, a smaller set of brackets marks it, and it shows again when the way is clear.</li>
   <li><strong>The Sequence strip</strong> on Compose and Play: the frames around the current one, to see where you are and click to go there.</li>
   <li><strong>Playback</strong>: mute per colour, a loop range, and ping-pong.</li>
   <li><strong>Tempo everywhere it's needed</strong>: − and +, a slider, tap tempo and a metronome click.</li>
@@ -296,13 +297,24 @@
   </tbody>
 </table>
 
-<p><strong>Settings</strong> holds Mode, Rate, Latch, Wrap and Rec results. While a transform is latched, the display's <strong>Next in</strong> counts the beats to its next step:</p>
+<p><strong>Settings</strong> holds Mode, Rate, Latch, Wrap, Overlap and Rec results. While a transform is latched, the display's <strong>Next in</strong> counts the beats to its next step:</p>
 <ul>
   <li><strong>Latch</strong> (G): directions repeat at the <strong>Rate</strong> (in Settings: every beat up to every 16 beats) instead of firing once.</li>
   <li><strong>Wrap</strong> (H): Shift wraps patterns round the edges of the grid.</li>
+  <li><strong>Overlap</strong> (I steps through it): what happens when an emitter moves onto another colour's. <em>Under</em>: it goes under the other one. <em>Over</em>: it goes over it. Either way the covered one is kept (see below). <em>Delete</em>: as Under, but the one that would be covered is deleted, as in earlier versions.</li>
   <li><strong>Mode</strong>: <em>Simple</em> (all active colours share a direction and rate; the circles in Colours taking part, Shift+1 to Shift+4, choose which colours take part) or <em>Individual</em> (each colour has its own; the circles choose which colour you're setting).</li>
   <li><strong>Rec results</strong>: each transform result is added as a new frame, so a latched run becomes a sequence. Playing turns it off.</li>
   <li><strong>Reset all</strong> (U, under Random count): clears latches and puts every transform back to its defaults.</li>
+</ul>
+
+<h3>Covered emitters</h3>
+<p>With Overlap on Under or Over, an emitter covered by another shows as a smaller set of brackets in its own colour, inside the cell's. Where more are covered, each has a set inside the last, and the outermost is the next to show. The Tempera has only the one in front. Muting that one doesn't bring out the one it covers.</p>
+<ul>
+  <li>A covered emitter goes on moving with its colour, and shows again as soon as nothing covers it. The line under Settings says how many are covered.</li>
+  <li>It belongs to its frame: copies, Undo, takes, Rec results and saved files all keep it.</li>
+  <li>Drawing over a cell, or erasing it, replaces everything in it, the covered ones too. So does the next transform with Overlap on Delete. Undo brings them back.</li>
+  <li>With Wrap off, an emitter that Shift moves off the edge is gone, covered or not.</li>
+  <li>In the two columns of a colour with 2-Lane on, a passing emitter shows in that colour, with small brackets in its own, and has its own colour again when it leaves.</li>
 </ul>
 
 <h2>Record</h2>
@@ -412,7 +424,7 @@
 
 <h2>Saving and Loading</h2>
 
-<p>Load replaces the sequence with a file's; Append adds a file's frames to the end, at the sequence's own tempo. Save writes the sequence as a MIDI file with its frames and their timing, notes, BPM, canvas, loop range and Sound settings. Files from versions 1.0 and 1.1 still load.</p>
+<p>Load replaces the sequence with a file's; Append adds a file's frames to the end, at the sequence's own tempo. Save writes the sequence as a MIDI file with its frames and their timing, covered emitters, notes, BPM, canvas, loop range and Sound settings. Files from versions 1.0 and 1.1 still load.</p>
 
 <h2>Keybindings Reference</h2>
 
@@ -476,6 +488,7 @@
     <tr><td>A / S / D / F</td><td>Left / Up / Down / Right</td></tr>
     <tr><td>G</td><td>Latch</td></tr>
     <tr><td>H</td><td>Wrap</td></tr>
+    <tr><td>I</td><td>Overlap: Delete, Under, Over</td></tr>
     <tr><td>U</td><td>Reset transforms</td></tr>
     <tr><td>Y</td><td>Record from the Tempera</td></tr>
     <tr><td>− / =</td><td>Earlier / later take</td></tr>
