@@ -252,6 +252,17 @@ def watch(app, seconds, read):
     return seen
 
 
+def after_beat(app, timeout=5.0):
+    """Waits for the app's own clock (Internal) to pass a beat, so what's pressed next has nearly a whole beat to be read
+    in: latched transforms step on beats that run on while stopped, and one can fall between a press and its reading."""
+    beat = app.get("ClockEngine:lastStepTick")
+    until = time.time() + timeout
+    while app.get("ClockEngine:lastStepTick") == beat:
+        if time.time() > until:
+            raise DriveError("the clock passed no beat in %g s" % timeout)
+        time.sleep(0.01)
+
+
 def steady_steps(changes, period, tolerance=0.25):
     """Whether the changes after the first come `period` seconds apart."""
     times = [t for t, _ in changes[1:]]

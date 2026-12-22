@@ -5,7 +5,7 @@ import time
 
 from checks_transform import (COLOURS, DIRS, evidence, shown, fmt, grid_is, count_is, at, draw, press, kind, circle,
                               lit_circles, lit_dirs, setting, setting_value, amber, random_count, set_tempo, receive,
-                              sender_in, clock_until, clocks, changed_from, watch, steady_steps, blue_column, load,
+                              sender_in, clock_until, clocks, changed_from, watch, after_beat, steady_steps, blue_column, load,
                               said, random_box)
 from common import emitters, wait_readout, message_seen
 from drive import SENDER
@@ -338,6 +338,7 @@ def transform_98(app, midi, ev):
     draw(app, "Blue", (4, 4))
     set_tempo(app, 30)
     setting(app, "Latch", "On")
+    after_beat(app)
     press(app, "Right")
     ev.equal(lit_dirs(app), ["Right"], "Right ► is lit")
     grid_is(ev, app, {(4, 4): "Blue"}, "Blue is still at column 4, row 4 straight after the press")
@@ -428,6 +429,7 @@ def rate4_pressed(app):
     set_tempo(app, 30)
     setting(app, "Rate", "4")
     setting(app, "Latch", "On")
+    after_beat(app)
     press(app, "Right")
 
 

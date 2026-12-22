@@ -190,12 +190,14 @@ def keys_1(app, midi, ev):
     app.seg("LoopSeg", "On")
     app.page("Setup")
     r = app.key("space", watch=["Message"], watchFrames=10)
-    first = app.readouts()["FRAME"]
-    app.wait(seconds=1.0)
-    second = app.readouts()["FRAME"]
+    # every frame for four beats (at 128 BPM): two readings a second apart are two beats apart, the same frame of the two
+    label = next(e["name"] for e in app.tree(within={"name": "Readouts"}, all=True) if e.get("text") == "FRAME")
+    value = label.replace("Label", "Value")
+    frames = app.send("wait", seconds=4 * 60 / 128, watch=[value], watchFrames=1)["watched"][value]
     ev.expect("Pause" in (app.one(name="PlayPause").get("text") or ""), "► Play changes to Pause",
               app.one(name="PlayPause").get("text"))
-    ev.expect(first != second, "the Frame readout steps on each beat", "%s, then %s a second later" % (first, second))
+    ev.expect(len(frames) >= 4 and set(frames) == {"1 / 2", "2 / 2"} and all(a != b for a, b in zip(frames, frames[1:])),
+              "the Frame readout steps on each beat", "%s over four beats" % ", ".join(frames))
     ev.expect("Playback Playing" in r["watched"]["Message"], "the message line shows “Playback Playing”",
               r["watched"]["Message"])
 

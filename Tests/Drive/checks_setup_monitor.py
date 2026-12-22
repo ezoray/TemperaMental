@@ -141,7 +141,8 @@ def setup_142(app, midi, ev):
     ev.expect(found, "a line with “OUT”, “ch1” and “Program change 3”", show(midi_log(wait=0)))
 
 
-SUMMARY_OUT = re.compile(r"^Clock 128\.00 BPM, pulse 19\.531 ms ±\d+\.\d{3} \(min \d+\.\d{3}, max \d+\.\d{3}\) over 96 pulses; "
+# a pulse is 19.53125 ms, and the average is of when they were sent, so its last digit can be one or two out
+SUMMARY_OUT = re.compile(r"^Clock 1(?:28\.0[01]|27\.99) BPM, pulse 19\.53[0-3] ms ±\d+\.\d{3} \(min \d+\.\d{3}, max \d+\.\d{3}\) over 96 pulses; "
                          r"clock thread \d+ of \d+ steps over 1 ms late \(worst \d+\.\d\d ms\)$")
 
 
@@ -179,7 +180,7 @@ def setup_143(app, midi, ev):
         and len(full) >= 4 and all(abs(g - 4 * beat) < 0.05 for g in gaps)
     ev.expect(ok, "an OUT “Clock started” line, then about every 4 beats an OUT line “Clock 128.00 BPM, pulse 19.531 ms ±… "
               "(min …, max …) over 96 pulses; clock thread … of … steps over 1 ms late (worst … ms)”",
-              "started at %r; %d summaries of 96 pulses, %s s apart: %r" % (started, len(full), gaps, [t for _, t in full[:2]]))
+              "started at %r; %d summaries of 96 pulses, %s s apart: %r" % (started, len(full), gaps, [t for _, t in full]))
     single = [text for _, _, text in lines if text in ("TimingClock", "Clock")]
     ev.expect(not single and len(lines) < 30, "no line for each single Clock message",
               "%d lines after Play; %d single Clock lines" % (len(lines), len(single)))
