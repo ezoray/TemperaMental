@@ -25,6 +25,11 @@ fake output) and `Cleanup` at the end. `screenshot.sh <out.png>` saves the Game 
 `Assets/` (play mode only; since 2.0 it uses `ScreenCapture`, as `game_view` captures leave out UI Toolkit). Set the
 Game view's size first with `UnityEditor.PlayModeWindow.SetCustomRenderingResolution(1440, 900, "TM")`.
 
+`run-all.sh`'s log ends with the counts (passed, failed, entries, pauses), which it prints too, after the lines behind
+them; its exit status is 1 if anything failed. An entry that didn't run, threw, said nothing, or still answered `running`
+once it had had its time counts as failed. A pause (`~~~`) doesn't: it says that an error paused the Editor and that
+`SuiteHarness` resumed it, so look there first if something near it failed.
+
 ## Rules
 
 - **Never create a DryWetMIDI `VirtualDevice` or open MIDI inputs from harness code.** A virtual device can outlive a
@@ -71,10 +76,12 @@ Game view's size first with `UnityEditor.PlayModeWindow.SetCustomRenderingResolu
 | `OverlapHarness` | Overlap, the Transform page's switch for an emitter that lands on another colour's (Delete, Under, Over): the rules case by case, by latched beats and by presses; 2-Lane; thousands of random patterns (nothing is lost with Wrap on, every pattern comes back when its moves have gone round, Under's first step shows what Delete's does); editing, undo, takes and Rec results with covered emitters; saving and loading them; what the Tempera gets; the switch, its key, tooltips and the hint; punching in; a latched run on the clock; the small brackets that mark covered emitters: their colours and order, and that they fit and are even in cells of every size; covered emitters while playing (prints PASS / FAIL) | `Setup`, `Moves`, `Lanes`, `Patterns`, `Edits`, `Files`, `Sends`, `Switch`, `PunchIn`, `RunStart` then `RunCheck` and `PlayStart` then `PlayCheck` two seconds later, `MarksStart` then `MarksCheck` a second later, `Cleanup` |
 | `VoiceHarness` | Record › Voice: its switches, the Status voice check, Keys from notes passed on, Hold kept in the take, the click while armed (after `RecordTestHarness Setup`) | `Switches`, `KeyOn`, `KeyOff`, `HoldOff`, `Check` (Unity must run before it), `Arm`, `Beats`, `Disarm` |
 | `CaptureHarness` | Not a test: stages the app for pictures (README, mock-up boards, before / after sheets) | `Stage <file.mid>` (loads a file as Load does, without the dialog; a silent output readies the transport; In / Out labelled "Tempera"), `Goto <n>` (frame n) |
+| `SuiteHarness` | Not a test: keeps the Editor running for `run-all.sh`, which calls it at the start of each play session | `Watch <file>` (until play mode ends, resumes the Editor whenever it's paused, and adds a line to the file saying why) |
 
 In `TemperaTestHarness`, `play` reaches the frame manager through `Update`, so put `play` and the next step in
 separate runs.
 
 An error logged in play mode (`LogMan.LogError`, `Debug.LogError`) pauses the Editor when the Console's Error Pause is
 on, and a paused Editor runs no Update, so keys (`UiHarness Key`) stop doing anything. A harness that logs an error on
-purpose sets `EditorApplication.isPaused = false` straight after.
+purpose sets `EditorApplication.isPaused = false` straight after. Unity logs errors of its own too, such as its licence
+messages. `run-all.sh` has the Editor resumed after any of them; with `run.sh` alone, look at `isPaused` when nothing moves.

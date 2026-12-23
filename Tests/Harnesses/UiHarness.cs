@@ -182,19 +182,22 @@ public static class UiHarness
         return $"transport [{Classes("RecordTransport")}] status {Text("RecordStatusTitle")}, rec results {Chosen("RecResultsSeg")}";
     }
 
-    // the saved settings, as "Key=value;..." to hand back to RestorePrefs
+    // the saved settings, as "Key=value;..." to hand back to RestorePrefs, or "none"
     public static string Prefs()
     {
         var parts = IntPrefs.Where(PlayerPrefs.HasKey).Select(k => k + "=" + PlayerPrefs.GetInt(k))
             .Concat(StringPrefs.Where(PlayerPrefs.HasKey).Select(k => k + "=s:" + PlayerPrefs.GetString(k)));
-        return string.Join(";", parts);
+        return string.Join(";", parts.DefaultIfEmpty("none"));
     }
 
     // puts back the settings from Prefs; keys missing from it are deleted
     public static string RestorePrefs(string saved)
     {
         var values = saved.Split(';').Where(p => p.Contains("=")).ToDictionary(p => p.Split('=')[0], p => p.Substring(p.IndexOf('=') + 1));
-        foreach (var key in IntPrefs.Concat(StringPrefs))
+        var keys = IntPrefs.Concat(StringPrefs).ToList();
+        // a text that isn't from Prefs (an error, say) has none of the keys, and would cost all the settings
+        if (saved != "none" && !keys.Any(values.ContainsKey)) throw new System.ArgumentException("Not what Prefs returned: " + saved);
+        foreach (var key in keys)
         {
             if (!values.TryGetValue(key, out var value)) PlayerPrefs.DeleteKey(key);
             else if (value.StartsWith("s:")) PlayerPrefs.SetString(key, value.Substring(2));

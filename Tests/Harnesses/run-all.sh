@@ -3,21 +3,36 @@
 #   ./Tests/Harnesses/run-all.sh [log file]      (default Logs/harness-suite.log, git-ignored)
 # Takes several minutes; run it in the background. Saves the settings first and restores them at the end, and stops
 # play mode when done. Most entries print measurements to read, not PASS / FAIL: compare with the last good run.
+# The log ends with the counts, which are printed too, after the lines behind them; the exit status is 1 if anything failed.
+#   FAIL   a check that failed, or an entry that never finished or said nothing
+#   !!!    an entry that didn't run or threw
+#   ~~~    the Editor was paused, by an error of the app's or of Unity's own, and SuiteHarness resumed it
 cd "$(dirname "$0")/../.."
 P=--project-path=$PWD
 R=./Tests/Harnesses/run.sh
 LOG=${1:-$PWD/Logs/harness-suite.log}
+NOTES=$(mktemp -t harness-notes)   # where SuiteHarness says that it resumed the Editor
 mkdir -p "$(dirname "$LOG")"
 : > $LOG
 
 fresh() {
+  notes
   unity command editor.playmode stop $P --result-only >/dev/null 2>&1; sleep 2
-  unity command editor.playmode start $P --result-only >/dev/null 2>&1; sleep 7
+  unity command editor.playmode start $P --result-only >/dev/null 2>&1; sleep 6
+  local said
+  said=$($R SuiteHarness Watch "$NOTES" 2>&1) || echo "!!! run failed: SuiteHarness Watch: $said" >> $LOG
 }
 run() {
+  notes
   echo "### $*" >> $LOG
   $R "$@" >> $LOG 2>&1 || echo "!!! run failed: $*" >> $LOG
+  # only a ...Start may answer "running": an entry that asks for a result does so once it has had its time
+  case "$(tail -n 2 $LOG)" in
+    "### $*"$'\n'running) [[ $2 == *Start ]] || echo "FAIL never finished: $*" >> $LOG ;;
+    "### $*") echo "FAIL said nothing: $*" >> $LOG ;;
+  esac
 }
+notes() { [ -s $NOTES ] && cat $NOTES >> $LOG && : > $NOTES }
 pause() { sleep "$1"; }
 
 fresh
@@ -170,6 +185,13 @@ run UiHarness Pulses 2
 run UiHarness StopPlayback
 run UiHarness State
 
-run UiHarness RestorePrefs "$(sed -n 2p $LOG)"
+run UiHarness RestorePrefs "$(sed -n '/^### UiHarness Prefs$/{n;p;q;}' $LOG)"
 unity command editor.playmode stop $P --result-only >/dev/null 2>&1
-echo "===== done" >> $LOG
+notes; rm -f $NOTES
+count() { grep -cE "$1" $LOG }
+failed=$(count 'FAIL|^!!!')
+counts="passed $(count '^ *PASS'), failed $failed, entries $(count '^###'), pauses $(count '^~~~')"
+grep -nE 'FAIL|^!!!|^~~~' $LOG
+echo $counts
+echo "===== done\n$counts" >> $LOG
+[ $failed -eq 0 ]
