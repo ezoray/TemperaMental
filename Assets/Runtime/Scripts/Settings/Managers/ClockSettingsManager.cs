@@ -69,8 +69,14 @@ namespace TemperaMental.Settings
         public void StepClockMode(int directionValue)
         {
             int index = Array.IndexOf(Modes, clockMode);
-            clockMode = Modes[Wrap(index + directionValue, Modes.Length)];
+            SetClockMode(Modes[Wrap(index + directionValue, Modes.Length)]);
+        }
 
+        public void SetClockMode(ClockMode newMode)
+        {
+            if (newMode == clockMode || Array.IndexOf(Modes, newMode) < 0) return;
+
+            clockMode = newMode;
             onClockModeChanged?.Invoke(clockMode);
         }
 

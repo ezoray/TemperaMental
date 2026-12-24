@@ -18,7 +18,6 @@ namespace TemperaMental.UI.Playbacks
         int bpm = 128;
         bool isBpmLocked;
         bool isLooped;
-        PlaybackDirection direction;
 
         FrameSequenceEventController sequence;
         MidiTempoEventController tempo;
@@ -63,10 +62,7 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.BindSeg("LoopSeg", index => { if ((index == 1) != isLooped) sequence.OnClickChangeLoopState(); });
             UiRoot.BindKey("Playback/Loop", () => sequence.OnClickChangeLoopState(), "LoopSeg", tip: "Loop");
 
-            UiRoot.BindSeg("DirectionSeg", index =>
-            {
-                for (int i = 0; i < 3 && (int)direction != index; i++) sequence.OnClickToggleReverse();
-            });
+            UiRoot.BindSeg("DirectionSeg", index => sequence.OnPickDirection(index));
             UiRoot.BindKey("Playback/Reverse", () => sequence.OnClickToggleReverse(), "DirectionSeg", tip: "Next direction");
         }
 
@@ -157,7 +153,6 @@ namespace TemperaMental.UI.Playbacks
 
         public void ActionOnDirectionChanged(PlaybackDirection newDirection)
         {
-            direction = newDirection;
             UiRoot.SetSeg("DirectionSeg", (int)newDirection);
         }
 

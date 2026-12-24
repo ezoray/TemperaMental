@@ -109,6 +109,10 @@ namespace TemperaMental.Midi.Clock
         long interpolatedStepTime = long.MaxValue;
         bool isRestartFree;         // the pending restart counts pulses from the next one, ignoring the source's beats
 
+        // Start or Continue has gone out to the clock's destination, and no Stop since (clock thread, and the main
+        // thread once that has ended)
+        bool isReceiverRunning;
+
         // where the transport is in time, for TryGetTickAt on any thread: tick referenceTick of referenceEpoch was at
         // referenceTime, moving referenceRate ticks per timestamp unit (0 when unknown). In Receive mode ticks never
         // reach referenceLimit, the next pulse's tick, until that pulse arrives
@@ -892,9 +896,7 @@ namespace TemperaMental.Midi.Clock
 
         private void ForwardTransport(ClockTransport transport)
         {
-            if (!IsForwarding || !isTransportSent) return;
-
-            outputScheduler.SendRealtime(ToMessageKind(transport));
+            if (IsForwarding && isTransportSent) SendTransportNow(transport);
         }
 
         private void MeasureTempo(long timestamp)
@@ -1074,8 +1076,12 @@ namespace TemperaMental.Midi.Clock
 
         private void SendTransportMessage(ClockTransport transport)
         {
-            if (transport == ClockTransport.None || !IsSendingClock || !isTransportSent) return;
+            if (transport != ClockTransport.None && IsSendingClock && isTransportSent) SendTransportNow(transport);
+        }
 
+        private void SendTransportNow(ClockTransport transport)
+        {
+            isReceiverRunning = transport != ClockTransport.Stop;
             outputScheduler.SendRealtime(ToMessageKind(transport));
         }
 
@@ -1105,19 +1111,37 @@ namespace TemperaMental.Midi.Clock
             return anchorTime + (long)Math.Round((tick - anchorTick) / ticksPerTimestamp);
         }
 
+        // ends the clock thread, after which the scheduler can send from here what the Tempera and any gear in sync
+        // shouldn't be left without: Stop if they were started, and the end of every note still on
+        private void StopThread()
+        {
+            if (clockThread == null) return;
+
+            isRunning = false;
+            wakeSignal?.Set();
+            clockThread.Join();
+            clockThread = null;
+
+            if (isReceiverRunning)
+            {
+                if (IsReceiving) ForwardTransport(ClockTransport.Stop);
+                else SendTransportMessage(ClockTransport.Stop);
+
+                isReceiverRunning = false;
+            }
+
+            outputScheduler.ReleaseNotesNow();
+        }
+
+        // before anything is disabled, so while the ports are still open
+        private void OnApplicationQuit() => StopThread();
+
         private void OnDisable()
         {
             inputRouter.MessageReceived -= OnInputMessage;
             clockInputRouter.MessageReceived -= OnClockInputMessage;
 
-            isRunning = false;
-            wakeSignal?.Set();
-
-            clockThread?.Join();
-            clockThread = null;
-
-            // the clock thread has stopped, so the scheduler can send from here: release any notes still on
-            outputScheduler.ReleaseNotesNow();
+            StopThread();
 
             outputScheduler.SetWakeHandle(null);
             wakeSignal?.Dispose();

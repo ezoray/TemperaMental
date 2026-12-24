@@ -10,14 +10,15 @@ namespace TemperaMental.Recording
     // Take history (the Record page's Takes < >): each recording from the Tempera keeps the whole sequence as it was
     // when it ended, and take 0 is the sequence before the first take. Stepping to one puts that sequence back as one
     // undo step, keeping the frame being looked at. A new take starts from whatever is showing and goes on the end.
-    // Up to TakeLimit takes, until the app quits (not saved).
-    public class TakeManager : MonoBehaviour
+    // The last TakeLimit takes are kept, under the numbers they were recorded with, until the app quits (not saved).
+    // Undo and Redo go back to the take that was showing.
+    public class TakeManager : MonoBehaviour, IUndoCompanion
     {
         const int TakeLimit = 20;
 
         [SerializeField] FrameManager frameManager;
 
-        // (the take showing: 0 before the first, -1 none yet; how many takes; what the showing one is)
+        // (the take showing: 0 before the first, -1 none yet; how many takes are kept; what the showing one is)
         [SerializeField] UnityEvent<int, int, string> onTakesChanged = new UnityEvent<int, int, string>();
 
         sealed class Take
@@ -33,11 +34,18 @@ namespace TemperaMental.Recording
         }
 
         readonly List<Take> takes = new List<Take>();
+        // the oldest takes, gone to keep to the limit
+        int dropped;
         Take before;
         int shown = -1;
 
         RecordState state = RecordState.Idle;
         FrameSnapshot[] sequenceBeforeRecording;
+
+        private void Awake()
+        {
+            frameManager.AddUndoCompanion(this);
+        }
 
         private void Start()
         {
@@ -46,13 +54,20 @@ namespace TemperaMental.Recording
 
         public int Count => takes.Count;
 
+        // the numbers of the takes kept
+        public int First => dropped + 1;
+        public int Last => dropped + takes.Count;
+
         public int Shown => shown;
 
         // for the Record page's list: take 0 (before the first take) exists once a take has been recorded
         public bool HasBefore => before != null;
 
-        public string DescriptionOf(int number) =>
-            number == 0 ? before?.Description : number >= 1 && number <= takes.Count ? takes[number - 1].Description : null;
+        public string DescriptionOf(int number) => TakeOf(number)?.Description;
+
+        // null for one that isn't kept, or never was
+        private Take TakeOf(int number) =>
+            number == 0 ? before : number >= First && number <= Last ? takes[number - First] : null;
 
         public void ActionOnRecordStateChanged(RecordState newState)
         {
@@ -68,9 +83,14 @@ namespace TemperaMental.Recording
                 before = new Take(sequenceBeforeRecording, "Before the first take");
 
             takes.Add(new Take(frameManager.PublishedSequence, description));
-            if (takes.Count > TakeLimit) takes.RemoveAt(0);
 
-            shown = takes.Count;
+            if (takes.Count > TakeLimit)
+            {
+                takes.RemoveAt(0);
+                dropped++;
+            }
+
+            shown = Last;
             sequenceBeforeRecording = null;
 
             LogMan.Log($"Take {shown}: {description}");
@@ -92,8 +112,12 @@ namespace TemperaMental.Recording
                 return;
             }
 
-            int first = before != null ? 0 : 1;
-            int target = Mathf.Clamp(shown + (direction < 0 ? -1 : 1), first, takes.Count);
+            // the sequence before the first take, then the takes kept
+            int first = before != null ? 0 : First;
+            int target;
+
+            if (direction < 0) target = shown > First ? Mathf.Min(shown - 1, Last) : first;
+            else target = shown < First ? First : Mathf.Min(shown + 1, Last);
 
             if (target == shown)
             {
@@ -107,24 +131,37 @@ namespace TemperaMental.Recording
         // 0 is the sequence before the first take
         public void ShowTake(int number)
         {
-            if (number < 0 || number > takes.Count || (number == 0 && before == null)) return;
+            Take take = TakeOf(number);
+            if (take == null) return;
 
-            Take take = number == 0 ? before : takes[number - 1];
             string label = number == 0 ? "Before the takes" : $"Take {number}";
 
             if (!frameManager.RestoreTake(take.Sequence, frameManager.CurrentFrameIndex, label)) return;
 
             shown = number;
 
-            LogMan.LogTemp(number == 0 ? "Before the first take" : $"Take {number} of {takes.Count}: {take.Description}");
+            LogMan.LogTemp(number == 0 ? "Before the first take" : $"Take {number} of {Last}: {take.Description}");
+            Raise();
+        }
+
+        // the take showing goes back with the frames, whatever the step was
+        public object CaptureForUndo(UndoKind kind) => kind == UndoKind.Sound ? null : (object)shown;
+
+        public void RestoreFromUndo(object state, UndoKind kind)
+        {
+            int number = (int)state;
+
+            // back to before anything was recorded, which is kept as take 0
+            if (number < 0 && before != null) number = 0;
+            if (number == shown) return;
+
+            shown = number;
             Raise();
         }
 
         private void Raise()
         {
-            string description = shown < 0 ? "No takes yet" : shown == 0 ? before.Description : takes[shown - 1].Description;
-
-            onTakesChanged?.Invoke(shown, takes.Count, description);
+            onTakesChanged?.Invoke(shown, takes.Count, DescriptionOf(shown) ?? "No takes yet");
         }
     }
 }

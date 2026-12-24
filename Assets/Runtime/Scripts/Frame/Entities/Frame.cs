@@ -87,6 +87,9 @@ namespace TemperaMental.Frames
 
         public CoveredEmitters Covered => covered;
 
+        // no emitters and no events: Clear would change nothing
+        public bool IsEmpty => EmitterUtils.GetEmitterCount(emitterGroups) == 0 && !HasEvents && !covered.IsAny;
+
         // copy that is never modified after it's returned, safe to hand to the clock thread
         public FrameSnapshot GetSnapshot()
         {

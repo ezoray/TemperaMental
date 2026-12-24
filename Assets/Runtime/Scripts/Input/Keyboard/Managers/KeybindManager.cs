@@ -14,13 +14,16 @@ namespace TemperaMental.Input
         public readonly bool Primary;
         public readonly bool Shift;
         public readonly bool Alt;
+        // Ctrl on the Mac, the Windows key elsewhere. No action's key has it (IsReserved): only one just pressed can
+        public readonly bool Other;
 
-        public KeyChord(string path, bool primary, bool shift, bool alt)
+        public KeyChord(string path, bool primary, bool shift, bool alt, bool other = false)
         {
             Path = path;
             Primary = primary;
             Shift = shift;
             Alt = alt;
+            Other = other;
         }
 
         public bool IsValid => !string.IsNullOrEmpty(Path);
@@ -29,7 +32,7 @@ namespace TemperaMental.Input
 
         public bool Equals(KeyChord other) =>
             string.Equals(Path, other.Path, StringComparison.OrdinalIgnoreCase) && Primary == other.Primary &&
-            Shift == other.Shift && Alt == other.Alt;
+            Shift == other.Shift && Alt == other.Alt && Other == other.Other;
 
         public override bool Equals(object obj) => obj is KeyChord other && Equals(other);
 
@@ -41,6 +44,7 @@ namespace TemperaMental.Input
             if (!IsValid) return "";
             bool isMac = ChordInteraction.IsMac;
             string text = "";
+            if (Other) text += isMac ? "Ctrl+" : "Win+";
             if (Primary) text += isMac ? "Cmd+" : "Ctrl+";
             if (Shift) text += "Shift+";
             if (Alt) text += isMac ? "Option+" : "Alt+";
@@ -187,13 +191,16 @@ namespace TemperaMental.Input
             return null;
         }
 
-        // keys the app or the system keeps: Escape (it cancels), and the window's own shortcuts
+        // keys the app or the system keeps: Escape (it cancels), the window's own shortcuts, and any with the modifier that
+        // stops every key (ChordInteraction), which would never fire
         public static bool IsReserved(KeyChord chord, out string reason)
         {
             string key = chord.Path.Substring(chord.Path.LastIndexOf('/') + 1).ToLowerInvariant();
             reason = null;
 
             if (key == "escape") reason = "Escape cancels, so it can't be a key";
+            else if (chord.Other)
+                reason = ChordInteraction.IsMac ? "Keys can't use Ctrl on the Mac (hold Cmd instead)" : "Keys can't use the Windows key (hold Ctrl instead)";
             else if (ChordInteraction.IsMac && chord.Primary && !chord.Shift && !chord.Alt && (key == "q" || key == "h" || key == "m" || key == "tab"))
                 reason = $"{chord} belongs to macOS";
             else if (!ChordInteraction.IsMac && chord.Alt && !chord.Primary && !chord.Shift && (key == "f4" || key == "enter" || key == "tab"))
@@ -228,7 +235,7 @@ namespace TemperaMental.Input
             }
 
             heardChord = new KeyChord("<Keyboard>/" + key.name, ChordInteraction.IsPrimaryHeld(keyboard),
-                keyboard.shiftKey.isPressed, keyboard.altKey.isPressed);
+                keyboard.shiftKey.isPressed, keyboard.altKey.isPressed, ChordInteraction.IsOtherHeld(keyboard));
         }
 
         public void CancelCapture()

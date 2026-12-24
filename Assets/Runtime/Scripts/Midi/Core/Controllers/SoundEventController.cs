@@ -39,7 +39,7 @@ namespace TemperaMental.Midi.Core
         public void ActionOnParametersLoaded(System.Collections.Generic.List<Vector2Int> parameters) => parameterManager.SetFromFile(parameters);
 
         // a file was loaded (not appended): its canvas, or -1
-        public void ActionOnCanvasLoaded(int program) => canvasManager.SetCanvasFromFile(program);
+        public void ActionOnCanvasLoaded(int program) => canvasManager.SetCanvasFromFile(program, parameterManager.IsLoadSending);
 
         public void ActionOnMidiChannelChanged(int channel) => holdNoteManager.SetMidiChannel(channel);
 

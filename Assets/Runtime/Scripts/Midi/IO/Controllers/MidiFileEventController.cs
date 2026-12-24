@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TemperaMental.Frames;
 using TemperaMental.Midi.Core;
+using TemperaMental.Settings;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -20,6 +21,11 @@ namespace TemperaMental.Midi.IO
 
         private bool IsKeyHeld => Keyboard.current.anyKey.isPressed;
 
+        private void Awake()
+        {
+            frameManager.AddUndoCompanion(new LoadedFileUndo(midiTempoManager, FindAnyObjectByType<MidiSettingsManager>(),
+                canvasManager, parameterManager));
+        }
 
         public void OnClickAppendMidiFileAsFrames()
         {

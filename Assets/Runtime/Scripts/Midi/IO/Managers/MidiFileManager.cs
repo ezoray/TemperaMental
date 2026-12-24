@@ -65,7 +65,7 @@ namespace TemperaMental.Midi.IO
         }
 
         // a file without frames (a song from another program) changes nothing: its tempo, Program Change and CCs aren't
-        // meant for the Tempera, and the Sound values they'd replace can't be brought back with Undo
+        // meant for the Tempera
         public void ApplyMidiFile(MidiFile midiFile, bool isAppend)
         {
             List<Frame> frames = transformService.FromMidiFileToFrames(midiFile);

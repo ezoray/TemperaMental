@@ -1,3 +1,4 @@
+using TemperaMental.Core;
 using UnityEngine;
 
 namespace TemperaMental.Settings
@@ -7,10 +8,18 @@ namespace TemperaMental.Settings
     {
         [SerializeField] ClockSettingsManager settingsManager;
 
-        // the Play page's Clock button steps through Internal, Send and Receive
+        // steps through Internal, Send and Receive
         public void OnClickNextClockMode()
         {
             settingsManager.StepClockMode(1);
+            settingsManager.SaveClockSettings();
+        }
+
+        // the Clock Mode switch: straight to the option picked, as passing through Receive would cut the clock
+        public void OnPickClockMode(int option)
+        {
+            if ((int)settingsManager.ClockMode == option) return;
+            settingsManager.SetClockMode((ClockMode)option);
             settingsManager.SaveClockSettings();
         }
 

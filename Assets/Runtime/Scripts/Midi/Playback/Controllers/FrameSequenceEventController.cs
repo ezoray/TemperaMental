@@ -1,3 +1,4 @@
+using TemperaMental.Core;
 using TemperaMental.Frames;
 using UnityEngine;
 
@@ -12,15 +13,21 @@ namespace TemperaMental.Midi.Playbacks
         {
             if (!isReady)
             {
-                sequenceManager.Stop();
+                sequenceManager.StopInPlace();
             }
         }
 
         // frame slider
         public void ActionOnSelectedFrameChanged(float selectedFrame) => sequenceManager.SeekToFrame(Mathf.RoundToInt(selectedFrame));
 
-        // the Direction button (was Reverse): Forward, Reverse, Ping-pong
+        // the Direction key (was Reverse): Forward, Reverse, Ping-pong
         public void OnClickToggleReverse() => sequenceManager.StepDirection();
+
+        // the Direction switch: straight to the option picked, not through the others, which would turn playback round
+        public void OnPickDirection(int option)
+        {
+            if ((int)sequenceManager.Direction != option) sequenceManager.SetDirection((PlaybackDirection)option);
+        }
 
         // the loop range starts or ends at the current frame (the playing one while playing)
         public void OnClickLoopStart() => sequenceManager.SetLoopStart(frameManager.GetCurrentFrameNumber());
@@ -29,8 +36,12 @@ namespace TemperaMental.Midi.Playbacks
 
         public void OnClickClearLoopRange() => sequenceManager.ClearLoopRange();
 
-        // a file's loop range, (0, 0) for none
-        public void ActionOnLoopRangeLoaded(Vector2Int range) => sequenceManager.SetLoopRange(range.x, range.y);
+        // a file has been loaded: its loop range, (0, 0) for none, and nothing in it has been played for Stop to go back
+        public void ActionOnLoopRangeLoaded(Vector2Int range)
+        {
+            sequenceManager.SetLoopRange(range.x, range.y);
+            sequenceManager.StartFromShownFrame();
+        }
 
         public void OnClickChangeLoopState() => sequenceManager.ToggleLooping();
 

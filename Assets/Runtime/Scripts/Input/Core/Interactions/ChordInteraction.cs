@@ -31,7 +31,7 @@ namespace TemperaMental.Input
             ? keyboard.leftMetaKey.isPressed || keyboard.rightMetaKey.isPressed
             : keyboard.ctrlKey.isPressed;
 
-        static bool IsOtherHeld(Keyboard keyboard) => IsMac
+        public static bool IsOtherHeld(Keyboard keyboard) => IsMac
             ? keyboard.ctrlKey.isPressed
             : keyboard.leftMetaKey.isPressed || keyboard.rightMetaKey.isPressed;
 

@@ -31,7 +31,7 @@ namespace TemperaMental.UI.Settings.App
             UiRoot.Bind("ClockTo", () => clock.OnClickClockTo(1), tip: "Where the clock goes");
             UiRoot.Bind("ClockFrom", () => clock.OnClickClockFrom(1), tip: "Where the clock comes from (Receive)");
 
-            UiRoot.BindSeg("ClockModeSeg", index => { for (int i = 0; i < 3 && (int)mode != index; i++) clock.OnClickNextClockMode(); });
+            UiRoot.BindSeg("ClockModeSeg", index => clock.OnPickClockMode(index));
             UiRoot.BindSeg("StartStopSeg", index => { if ((index == 1) != isStartStopSent) clock.OnClickToggleSendStartStop(); });
 
             UiRoot.ForEach("ClockFromMenu", element =>

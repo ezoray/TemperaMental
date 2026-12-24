@@ -78,6 +78,7 @@ namespace TemperaMental.Transforms
             }
 
             clockEngine.OnBeat += ActionOnClockBeat;
+            frameManager.FramesRestored += DropBeatResults;
         }
 
         private void Start()
@@ -90,11 +91,42 @@ namespace TemperaMental.Transforms
 
         private void Update()
         {
-            // apply every result in order: when recording, each one becomes a new frame
+            ApplyBeatResults();
+        }
+
+        // every result in order: when recording, each one becomes a new frame
+        private void ApplyBeatResults()
+        {
+            if (beatResults.IsEmpty) return;
+
+            frameManager.IsResultLatched = true;
+
             while (beatResults.TryDequeue(out FrameSnapshot result))
             {
                 onEmittersTransformed?.Invoke(result);
             }
+
+            frameManager.IsResultLatched = false;
+        }
+
+        // other frames have taken the place of those the results waiting were made from
+        private void DropBeatResults()
+        {
+            // the lock, so that a beat being worked out is waited for, and dropped too
+            lock (transformLock)
+            {
+                while (beatResults.TryDequeue(out _)) { }
+
+                // nor does the next beat carry on from it
+                lastBeatOutput = null;
+            }
+        }
+
+        // unlatched: the results of its last beats still belong to the run, and what's latched next is another undo step
+        private void EndLatchedRun()
+        {
+            ApplyBeatResults();
+            frameManager.EndLatchedRun();
         }
 
         // clock thread
@@ -109,37 +141,39 @@ namespace TemperaMental.Transforms
                 return;
             }
 
-            FrameSnapshot published = frameManager.PublishedCurrentFrame;
-
-            if (published == null) return;
-
-            // if the main thread hasn't published anything since the last beat (it may not have applied our last
-            // result yet), carry on from that result so a slow frame doesn't repeat the same step
-            FrameSnapshot input = published == lastSeenPublished && lastBeatOutput != null ? lastBeatOutput : published;
-            lastSeenPublished = published;
-
-            FrameSnapshot output = input;
-
+            // until the result is in the queue: once the main thread has had the lock (to unlatch, or to drop the results),
+            // nothing made from what was there before can still arrive
             lock (transformLock)
             {
+                FrameSnapshot published = frameManager.PublishedCurrentFrame;
+
+                if (published == null) return;
+
+                // if the main thread hasn't published anything since the last beat (it may not have applied our last
+                // result yet), carry on from that result so a slow frame doesn't repeat the same step
+                FrameSnapshot input = published == lastSeenPublished && lastBeatOutput != null ? lastBeatOutput : published;
+                lastSeenPublished = published;
+
+                FrameSnapshot output = input;
+
                 foreach (var transformService in transformServices)
                 {
                     if (!transformService.IsLatched || !transformService.TickAndCheck()) continue;
 
                     output = transformService.TransformLatched(output, overlap);
                 }
+
+                if (output.HasSameContent(input))
+                {
+                    lastBeatOutput = input;
+                    return;
+                }
+
+                lastBeatOutput = output;
+
+                if (!outputScheduler.AreEditsHeld) outputScheduler.EnqueueFrame(output.StartGroups);
+                beatResults.Enqueue(output);
             }
-
-            if (output.HasSameContent(input))
-            {
-                lastBeatOutput = input;
-                return;
-            }
-
-            lastBeatOutput = output;
-
-            if (!outputScheduler.AreEditsHeld) outputScheduler.EnqueueFrame(output.StartGroups);
-            beatResults.Enqueue(output);
         }
 
         // beats until the next latched transform runs (1 = the next beat), or -1 if none will: nothing latched with a
@@ -207,10 +241,15 @@ namespace TemperaMental.Transforms
 
         public void ToggleLatching()
         {
+            bool isLatched;
+
             lock (transformLock)
             {
                 transformServices[(int)currentTransformType].ToggleLatch();
+                isLatched = transformServices[(int)currentTransformType].IsLatched;
             }
+
+            if (!isLatched) EndLatchedRun();
         }
 
         public void SetTransformRate(int rate)
@@ -300,6 +339,7 @@ namespace TemperaMental.Transforms
                 activeEmitters = transformServices[(int)currentTransformType].GetActiveEmitters();
             }
 
+            EndLatchedRun();
             LogMan.Log("Transforms Reset");
 
             onTransformsReset?.Invoke(activeEmitters);
@@ -315,6 +355,16 @@ namespace TemperaMental.Transforms
                     transformService.ClearLatch();
                 }
             }
+
+            EndLatchedRun();
+        }
+
+        // a file's frames have come in. The beats went on while its dialog was open, and what they made of the frame that
+        // was showing isn't for the one that is now
+        public void ActionOnFramesLoaded()
+        {
+            DropBeatResults();
+            UnlatchTransforms();
         }
 
         private TransformDetail GetCurrentTransformDetail()
@@ -358,6 +408,7 @@ namespace TemperaMental.Transforms
             }
 
             clockEngine.OnBeat -= ActionOnClockBeat;
+            frameManager.FramesRestored -= DropBeatResults;
         }
     }
 }

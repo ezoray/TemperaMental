@@ -11,6 +11,9 @@ namespace TemperaMental.Transforms
         [SerializeField] TransformManager transformManager;
         [SerializeField] FrameManager frameManager;
 
+        // the frame as the Random slider's drag last left it
+        FrameSnapshot draggedFrame;
+
         public void OnClickChangeCurrentTransformMode() => transformManager.ChangeCurrentTransformMode();
 
         public void OnClickChangeTransformMode(int transformType)
@@ -41,15 +44,25 @@ namespace TemperaMental.Transforms
             OnClickOverlap(((int)transformManager.Overlap + 1) % count);
         }
 
-        public void ActionOnFramesLoaded(List<Frame> frames, bool isAppend) => transformManager.UnlatchTransforms();
+        public void ActionOnFramesLoaded(List<Frame> frames, bool isAppend) => transformManager.ActionOnFramesLoaded();
 
         // transform rate slider after conversion by UI manager
         public void ActionOnTransformRateChanged(float rate) => transformManager.SetTransformRate((int)rate);
 
-        // random slider
+        // random slider, pressed: its next value starts a drag
+        public void ActionOnRandomSliderPressed() => draggedFrame = null;
+
+        // random slider. While transform results are recorded, a drag adds one frame: its first value does, and the others
+        // change that one, unless something else has changed it or gone to another since
         public void ActionOnRandomValueChanged(float randomValue)
         {
-            transformManager.RandomiseEmitters(frameManager.GetCurrentFrameSnapshot(), Mathf.RoundToInt(randomValue));
+            FrameSnapshot frame = frameManager.GetCurrentFrameSnapshot();
+
+            frameManager.IsResultInPlace = ReferenceEquals(frame, draggedFrame);
+            transformManager.RandomiseEmitters(frame, Mathf.RoundToInt(randomValue));
+            frameManager.IsResultInPlace = false;
+
+            draggedFrame = frameManager.GetCurrentFrameSnapshot();
         }
 
         public void ActionOnPlaybackStateChanged(PlaybackState playbackState) => transformManager.SetPlaybackState(playbackState);

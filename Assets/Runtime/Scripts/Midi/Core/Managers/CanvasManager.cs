@@ -8,8 +8,8 @@ namespace TemperaMental.Midi.Core
 {
     // The Tempera canvas a sequence goes with: a Program Change 0–127 (shown as 1–128), or none. The Tempera loads
     // the canvas at that alphabetical position in the folder of the canvas it has loaded. Saved in the file and sent
-    // when the file is loaded; stepping it sends it once it has stopped changing for a moment, so scrolling past
-    // canvases doesn't load each one.
+    // when the file is loaded, unless Load sends is off; stepping it sends it once it has stopped changing for a moment,
+    // so scrolling past canvases doesn't load each one.
     public class CanvasManager : MonoBehaviour
     {
         public const int None = -1;
@@ -57,14 +57,33 @@ namespace TemperaMental.Midi.Core
             sendTime = Time.unscaledTime + sendDelay;
         }
 
-        // from a loaded file: sent straight away
-        public void SetCanvasFromFile(int fileProgram)
+        // from a loaded file: sent straight away, or only shown (Load sends off)
+        public void SetCanvasFromFile(int fileProgram, bool isSent = true)
         {
             program = fileProgram >= 0 && fileProgram <= 127 ? fileProgram : None;
             onCanvasChanged?.Invoke(program);
 
             sendTime = -1;
-            Send();
+
+            if (isSent) Send();
+            else if (program != None) LogMan.LogTemp($"File's canvas is {program + 1}, not sent");
+        }
+
+        // from Undo or Redo of a load, without a message. Says whether the Tempera was sent it, which brings the canvas's
+        // own sounds with it
+        public bool RestoreCanvas(int newProgram, bool isSent)
+        {
+            if (newProgram == program) return false;
+
+            program = newProgram;
+            onCanvasChanged?.Invoke(program);
+
+            sendTime = -1;
+
+            if (!isSent || program == None) return false;
+
+            outputScheduler.EnqueueProgramChange(program);
+            return true;
         }
 
         private void Send()

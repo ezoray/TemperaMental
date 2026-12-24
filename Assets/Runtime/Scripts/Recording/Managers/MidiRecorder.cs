@@ -523,8 +523,9 @@ namespace TemperaMental.Recording
                 return;
             }
 
-            // paused or stopped before the beat a touch was waiting for: nothing starts by itself, and it stays armed
-            if (isStartWaiting && isPunchInWaiting && sequencer.State is PlaybackState.Paused or PlaybackState.Stopped)
+            // paused or stopped before the beat a touch was waiting for: nothing starts by itself, and it stays armed.
+            // If playback only ran to its end, the recording starts it again on that beat
+            if (isStartWaiting && isPunchInWaiting && sequencer.State != PlaybackState.Playing && !sequencer.HasFinished)
             {
                 isStartWaiting = false;
                 touchTimestamp = long.MaxValue;

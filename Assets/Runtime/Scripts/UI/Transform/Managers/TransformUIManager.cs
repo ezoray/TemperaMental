@@ -104,6 +104,7 @@ namespace TemperaMental.UI.Transforms
             {
                 if (!(element is SliderInt slider)) return;
                 slider.highValue = ConfigRegistry.Grid.MaxEmitters;
+                slider.RegisterCallback<PointerDownEvent>(_ => transforms.ActionOnRandomSliderPressed(), TrickleDown.TrickleDown);
                 slider.RegisterValueChangedCallback(evt =>
                 {
                     UiRoot.SetText("RandomCountValue", evt.newValue.ToString());

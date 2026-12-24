@@ -157,6 +157,13 @@ namespace TemperaMental.UI.Recording
             if (temperaState == RecordState.Armed && isActiveAndEnabled) flashing = StartCoroutine(Flash());
             else SetRecordLit(temperaState == RecordState.Recording);
 
+            // these are settled when a recording is armed, and what's already on the Tempera follows from them
+            bool isIdle = temperaState == RecordState.Idle;
+            UiRoot.SetEnabled("RecordModeField", isIdle);
+            UiRoot.SetEnabled("RecordTriggerField", isIdle);
+            UiRoot.SetEnabled("RecordStartField", isIdle);
+            UiRoot.SetEnabled("RecordLengthField", isIdle);
+
             ShowState();
         }
 

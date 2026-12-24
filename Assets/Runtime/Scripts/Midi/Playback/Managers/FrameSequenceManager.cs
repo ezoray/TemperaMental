@@ -17,6 +17,9 @@ namespace TemperaMental.Midi.Playbacks
 {
     // Sequencer: plays one frame per beat of the ClockEngine.
     // Play, resume and seek restart the clock so the chosen frame is sent straight away.
+    // Pause stays on the frame it's pressed on, and Play carries on from there (Continue), or begins afresh (Start) if
+    // another frame has been chosen meanwhile. Stop goes back to the frame playback was started from, from wherever it
+    // is, playback that ended by itself included; a frame chosen while not playing is where the next one starts.
     // Each frame's start groups are sent on its beat, then its events at their ticks: the sequencer asks the clock for
     // a step at the next event's tick. Reverse plays the frames backwards, but each frame's events forwards.
     // Note events are played on their channels. At each frame's start the notes that should be sounding there (from the
@@ -35,7 +38,7 @@ namespace TemperaMental.Midi.Playbacks
     // sent to the device and playback moves forward one frame per beat past the end of the frames, ignoring loop and
     // reverse. A recording ends when asked, after its length, when playback stops or pauses, or when the epoch changes
     // (seek, Song Position).
-    public class FrameSequenceManager : MonoBehaviour
+    public class FrameSequenceManager : MonoBehaviour, IUndoCompanion
     {
         [SerializeField] FrameManager frameManager;
         [SerializeField, FormerlySerializedAs("playbackManager")] MidiOutputScheduler outputScheduler;
@@ -48,6 +51,7 @@ namespace TemperaMental.Midi.Playbacks
         volatile bool isNewPlayFrame;
         volatile bool isPlaybackFinished;
         volatile bool isPlaybackStateChanged;
+        volatile bool isStateQuiet;     // the change isn't worth a message
         volatile bool isLooped;
 
         // the way playback is moving now; set by the direction, and turned round at the ends in ping-pong
@@ -58,6 +62,10 @@ namespace TemperaMental.Midi.Playbacks
         volatile int loopStart;
         volatile int loopEnd;
 
+        // which range picked or loaded this is, however far it has moved with its frames since (Undo)
+        int loopVersion;
+        int lastLoopVersion;
+
         // count-in before a recording started by Play or Now: beats of the clock that play nothing (under the lock)
         volatile int countInBeats;
         bool isCountingIn;
@@ -65,8 +73,15 @@ namespace TemperaMental.Midi.Playbacks
         volatile int countInLeft;
         int raisedCountInLeft = -1;
 
+        // where Loop without a range goes back to: where playback was started, or where the direction was last changed
         int anchorFrame;
         volatile int playFrame;
+
+        int returnFrame;    // where Stop goes back to: the frame playback was started from
+        int pausedFrame;    // Play carries on only from the frame it was paused on
+
+        // playback ran to its end by itself, and hasn't been stopped, started or moved since
+        volatile bool hasFinished;
 
         // epoch of the clock restart that began the current playback; beats from other epochs are ignored
         long playEpoch = -1;
@@ -159,6 +174,8 @@ namespace TemperaMental.Midi.Playbacks
             playbackState = PlaybackState.Reset;
 
             for (int i = 0; i < BeatHistorySize; i++) historyEpochs[i] = -1;
+
+            frameManager.AddUndoCompanion(this);
         }
 
         private void OnEnable()
@@ -194,6 +211,7 @@ namespace TemperaMental.Midi.Playbacks
             {
                 isNewPlayFrame = false;
                 onPlaybackFrameChanged?.Invoke(playFrame);
+                FitPlayFrame();
             }
 
             // after the frame change, so the events are drawn over the frame's start; a view left over from an earlier
@@ -212,17 +230,61 @@ namespace TemperaMental.Midi.Playbacks
 
             if (isPlaybackStateChanged)
             {
-                LogMan.Log($"Playback {playbackState}");
-
                 isPlaybackStateChanged = false;
-                onPlaybackStateChanged?.Invoke(playbackState);
+
+                PlaybackState state = playbackState;
+                bool isFinished = isPlaybackFinished;
+                isPlaybackFinished = false;
+
+                if (isFinished && state != PlaybackState.Playing) LogMan.Log("Playback Finished");
+                else if (!isStateQuiet) LogMan.Log($"Playback {(state == PlaybackState.Reset ? PlaybackState.Stopped : state)}");
+
+                onPlaybackStateChanged?.Invoke(state);
             }
 
-            if (isPlaybackFinished)
+            FollowShownFrame();
+        }
+
+        // a Replace recording paused or stopped on the very beat has moved on to a frame after the last one, which it
+        // then didn't fill: the last one is shown, and played from
+        private void FitPlayFrame()
+        {
+            lock (playbackStateLock)
             {
-                isPlaybackFinished = false;
-                LogMan.Log("Playback Finished");
+                if (playbackState == PlaybackState.Playing || isNewPlayFrame || playFrame <= FrameCount) return;
+
+                if (pausedFrame == playFrame) pausedFrame = FrameCount;
+                playFrame = FrameCount;
             }
+        }
+
+        // while not playing, another frame can come to be shown without the sequencer being asked to go there: a new,
+        // deleted or moved one, Undo, a take. That's then where playback starts, as with a frame picked on the slider
+        private void FollowShownFrame()
+        {
+            if (frameManager.GetCurrentFrameNumber() != playFrame) StartFromShownFrame();
+        }
+
+        // the frame shown is where playback starts, with nothing before it for Stop to go back to. Not while playing
+        public void StartFromShownFrame()
+        {
+            lock (playbackStateLock)
+            {
+                if (playbackState == PlaybackState.Playing || isNewPlayFrame) return;
+
+                playFrame = frameManager.GetCurrentFrameNumber();
+                SetOutFrom(playFrame);
+            }
+        }
+
+        // under the lock, not playing: a frame has been chosen, and there's nothing to go back to from it. A pause is
+        // still a pause, so Stop can end it
+        private void SetOutFrom(int frame)
+        {
+            SetStartFrame(frame);
+            hasFinished = false;
+
+            if (playbackState == PlaybackState.Stopped) SetPlaybackState(PlaybackState.Reset, isQuiet: true);
         }
 
         public void TogglePlayPause(int initialFrame)
@@ -232,19 +294,22 @@ namespace TemperaMental.Midi.Playbacks
                 switch (playbackState)
                 {
                     case PlaybackState.Playing:
+                        pausedFrame = playFrame;
                         SetPlaybackState(PlaybackState.Paused);
                         clockEngine.SendTransport(ClockTransport.Stop);
                         break;
 
-                    case PlaybackState.Paused when !isArmedForStart:
+                    case PlaybackState.Paused when !isArmedForStart && initialFrame == pausedFrame:
                         StartPlayback(ClockTransport.Continue);
                         break;
 
-                    // armed for the start, a recording begins from a pause as it does from stopped: on the paused frame
+                    // from a pause too, if another frame has been chosen since: gear in sync then starts again with it
+                    // instead of carrying on from the old place. And if armed for the start, a recording begins from a
+                    // pause as it does from stopped: on the paused frame
                     case PlaybackState.Paused:
                     case PlaybackState.Reset:
                     case PlaybackState.Stopped:
-                        SetAnchorFrame(initialFrame);
+                        SetStartFrame(initialFrame);
                         SetPlayFrame(initialFrame);
 
                         SetOffForwards();
@@ -268,33 +333,43 @@ namespace TemperaMental.Midi.Playbacks
             }
         }
 
+        // back to the frame playback was started from, whether it's playing, paused or has ended by itself
         public void Stop()
         {
             lock (playbackStateLock)
             {
-                switch (playbackState)
-                {
-                    case PlaybackState.Playing:
-                        SetPlaybackState(PlaybackState.Stopped);
-                        clockEngine.SendTransport(ClockTransport.Stop);
-                        break;
+                if (playbackState == PlaybackState.Reset) return;
 
-                    case PlaybackState.Paused:
-                    case PlaybackState.Stopped:
-                        SetPlayFrame(anchorFrame);
-                        SetPlaybackState(PlaybackState.Reset);
-                        break;
+                bool wasPlaying = playbackState == PlaybackState.Playing;
 
-                    case PlaybackState.Reset:
-                        if (playFrame != anchorFrame)
-                        {
-                            SetPlayFrame(anchorFrame);
-                            SetPlaybackState(PlaybackState.Reset);
-                        }
-                        break;
-                }
+                if (playFrame != returnFrame) SetPlayFrame(returnFrame);
+                hasFinished = false;
+                SetPlaybackState(PlaybackState.Reset);
+
+                if (wasPlaying) clockEngine.SendTransport(ClockTransport.Stop);
             }
         }
+
+        // Out has gone, which nobody pressed: playback ends on the frame it's on, and Stop can still go back from there
+        public void StopInPlace()
+        {
+            lock (playbackStateLock)
+            {
+                if (playbackState != PlaybackState.Playing && playbackState != PlaybackState.Paused) return;
+
+                bool wasPlaying = playbackState == PlaybackState.Playing;
+
+                SetPlaybackState(EndedState);
+
+                if (wasPlaying) clockEngine.SendTransport(ClockTransport.Stop);
+            }
+        }
+
+        // ended somewhere else than it started from, there's a way back for Stop to take
+        private PlaybackState EndedState => playFrame == returnFrame ? PlaybackState.Reset : PlaybackState.Stopped;
+
+        // whether playback has run to its end by itself, rather than been paused or stopped
+        public bool HasFinished => hasFinished;
 
         public void SeekToFrame(int newSeekFrame)
         {
@@ -316,8 +391,8 @@ namespace TemperaMental.Midi.Playbacks
                     case PlaybackState.Paused:
                     case PlaybackState.Stopped:
                     case PlaybackState.Reset:
-                        SetAnchorFrame(newSeekFrame);
                         SetPlayFrame(newSeekFrame);
+                        SetOutFrom(newSeekFrame);
                         break;
                 }
             }
@@ -395,6 +470,7 @@ namespace TemperaMental.Midi.Playbacks
 
             loopStart = start;
             loopEnd = end;
+            loopVersion = ++lastLoopVersion;
 
             if (start > 0) LogMan.LogTemp($"Loop range {start} to {end}");
             else LogMan.LogTemp("Loop range: all frames");
@@ -448,6 +524,27 @@ namespace TemperaMental.Midi.Playbacks
             loopStart = start;
             loopEnd = end;
             onLoopRangeChanged?.Invoke(LoopRange);
+        }
+
+        sealed class LoopRangeState
+        {
+            public Vector2Int Range;
+            public int Version;
+        }
+
+        // the loop range, which moves and shrinks with its frames, goes back with them
+        public object CaptureForUndo(UndoKind kind) =>
+            kind == UndoKind.Sound ? null : new LoopRangeState { Range = LoopRange, Version = loopVersion };
+
+        public void RestoreFromUndo(object state, UndoKind kind)
+        {
+            var kept = (LoopRangeState)state;
+
+            // one picked since then stays, except that a file's own goes when the file does
+            if (kind != UndoKind.Load && kept.Version != loopVersion) return;
+
+            loopVersion = kept.Version;
+            if (kept.Range != LoopRange) MoveLoopRange(kept.Range.x, kept.Range.y);
         }
 
         // the count-in before a recording started by Play or Now, in beats (0 for none)
@@ -546,7 +643,7 @@ namespace TemperaMental.Midi.Playbacks
 
                         int startFrame = playbackState == PlaybackState.Playing ? anchorFrame : frameManager.GetCurrentFrameNumber();
                         SetOffForwards();
-                        SetAnchorFrame(startFrame);
+                        SetStartFrame(startFrame);
                         SetPlayFrame(startFrame);
                         SetPlaybackState(PlaybackState.Playing);
                         SetPlayEpoch(epoch);
@@ -562,7 +659,7 @@ namespace TemperaMental.Midi.Playbacks
                         // carries on from the sequencer's position: where it paused, or where a Song Position put it
                         if (isStarting && playbackState != PlaybackState.Paused)
                         {
-                            SetAnchorFrame(playFrame);
+                            SetStartFrame(playFrame);
                         }
 
                         SetPlaybackState(PlaybackState.Playing);
@@ -581,16 +678,20 @@ namespace TemperaMental.Midi.Playbacks
 
                     case ClockTransport.Stop:
                         if (playbackState == PlaybackState.Playing)
+                        {
+                            pausedFrame = playFrame;
                             SetPlaybackState(PlaybackState.Paused);
+                        }
                         break;
 
                     case ClockTransport.SongPosition:
                         EndRecording(TickNow());
 
-                        if (playbackState != PlaybackState.Playing)
-                            SetAnchorFrame(songBeat + 1);
-
                         SetPlayFrame(songBeat + 1);
+
+                        if (playbackState != PlaybackState.Playing)
+                            SetOutFrom(songBeat + 1);
+
                         SetPlayEpoch(epoch);
                         break;
                 }
@@ -637,7 +738,7 @@ namespace TemperaMental.Midi.Playbacks
                 isArmedForStart = false;
 
                 // a count-in was for the recording: nothing has played, so nothing starts after it
-                if (isCountingIn) SetPlaybackState(PlaybackState.Stopped);
+                if (isCountingIn) SetPlaybackState(PlaybackState.Reset);
             }
         }
 
@@ -668,7 +769,7 @@ namespace TemperaMental.Midi.Playbacks
                 else
                 {
                     SetOffForwards();
-                    SetAnchorFrame(currentFrame);
+                    SetStartFrame(currentFrame);
                     SetPlayFrame(currentFrame);
                     SetPlaybackState(PlaybackState.Playing);
                     SetPlayEpoch(clockEngine.Restart(ClockTransport.Start, timestamp));
@@ -758,11 +859,13 @@ namespace TemperaMental.Midi.Playbacks
             }
         }
 
+        // it stays on the last frame it played, and Stop goes back from there
         private void FinishPlayback()
         {
-            SetPlaybackState(PlaybackState.Reset);
-            clockEngine.SendTransport(ClockTransport.Stop);
+            hasFinished = true;
             isPlaybackFinished = true;
+            SetPlaybackState(EndedState);
+            clockEngine.SendTransport(ClockTransport.Stop);
         }
 
         // read on the clock thread by the transform manager, so it's always current
@@ -868,14 +971,16 @@ namespace TemperaMental.Midi.Playbacks
                     break;
 
                 case FrameEventType.Control:
+                    if (soundParameters != null) soundParameters.ReleaseLiveValue(frameEvent.ControlNumber);
                     outputScheduler.EnqueueControlChangeIfChanged(frameEvent.ControlNumber, frameEvent.Value);
                     break;
             }
         }
 
         // sends the sound values that should be in effect at the start of this frame (those some frame changes), where
-        // the device doesn't have them already: the frames before it in order, else the Sound page's own value. One the
-        // frame itself changes on its first tick is left to that event, so it doesn't jump to the old value first
+        // the device doesn't have them already: a slider moved during playback, else the frames before it in order, else the
+        // Sound page's own value. One the frame itself changes on its first tick is left to that event, so it doesn't jump
+        // to the old value first
         private void CorrectSound(FrameSnapshot[] sequence, int index)
         {
             soundState.MoveTo(sequence, index, includeFrame: false);
@@ -892,7 +997,8 @@ namespace TemperaMental.Midi.Playbacks
                 int controlNumber = soundState.AutomatedControl(i);
                 if (isSetAtStart[controlNumber]) continue;
 
-                int value = soundState.ValueOf(controlNumber, baseValues);
+                int value = soundParameters != null ? soundParameters.HeldLiveValue(controlNumber) : -1;
+                if (value < 0) value = soundState.ValueOf(controlNumber, baseValues);
                 if (value >= 0) outputScheduler.EnqueueControlChangeIfChanged(controlNumber, value);
             }
 
@@ -1028,6 +1134,13 @@ namespace TemperaMental.Midi.Playbacks
             anchorFrame = Mathf.Clamp(frame, 1, FrameCount);
         }
 
+        // where playback starts from, so where Stop and Loop go back to
+        private void SetStartFrame(int frame)
+        {
+            SetAnchorFrame(frame);
+            returnFrame = anchorFrame;
+        }
+
         // a Replace recording can run past the last frame; the recorder adds the frames
         private void SetPlayFrame(int frame, bool isPastEndAllowed = false)
         {
@@ -1035,12 +1148,14 @@ namespace TemperaMental.Midi.Playbacks
             isNewPlayFrame = true;
         }
 
-        private void SetPlaybackState(PlaybackState state)
+        private void SetPlaybackState(PlaybackState state, bool isQuiet = false)
         {
             if (playbackState != state)
             {
                 playbackState = state;
                 immediateManager.SetPlaybackState(state);
+
+                if (state == PlaybackState.Playing) hasFinished = false;
 
                 // a frame's remaining events don't carry over a pause or stop, nor do notes, a recording or a
                 // count-in (the recording stays armed)
@@ -1054,6 +1169,7 @@ namespace TemperaMental.Midi.Playbacks
                     EndRecording(TickNow());
                 }
 
+                isStateQuiet = isQuiet;
                 isPlaybackStateChanged = true;
             }
         }

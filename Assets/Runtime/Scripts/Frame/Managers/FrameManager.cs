@@ -38,6 +38,9 @@ namespace TemperaMental.Frames
         public event Action<int> FrameInserted;
         public event Action<int> FrameRemoved;
 
+        // Undo, Redo or a take has put other frames in place
+        public event Action FramesRestored;
+
         public string onText;
         public string offText;
 
@@ -55,33 +58,47 @@ namespace TemperaMental.Frames
 
         // --- undo ---
         // A step is everything that changes between two of the user's key or mouse presses: a drawn stroke, a frame
-        // command, a load, a transform press or a whole latched run, a whole recording. Changes made on the Tempera
-        // (Follow) are steps of their own, split after a pause. Each step keeps the frames as they were before it, as
-        // the immutable snapshots that are published anyway, so a step costs one array.
+        // command, a load, a transform press, a slider of the Sound page dragged. A whole recording is one step, and so is
+        // a latched run, whatever is pressed on the way, until it's unlatched or something else is edited. Changes made on
+        // the Tempera (Follow) are steps of their own, split after a pause. Each step keeps the frames as they were before
+        // it, as the immutable snapshots that are published anyway, so a step costs one array; what else goes back with
+        // them is kept by its owner (IUndoCompanion).
         const int UndoLimit = 100;
         const float TemperaEditPause = 2f;
 
         readonly struct HistoryState
         {
+            // null for a step of the Sound page's, which leaves the frames alone
             public readonly FrameSnapshot[] Frames;
             public readonly int FrameIndex;
             public readonly string Label;
+            public readonly UndoKind Kind;
+            public readonly (IUndoCompanion Companion, object State)[] Companions;
 
-            public HistoryState(FrameSnapshot[] frames, int frameIndex, string label)
+            public HistoryState(FrameSnapshot[] frames, int frameIndex, string label, UndoKind kind,
+                (IUndoCompanion, object)[] companions)
             {
                 Frames = frames;
                 FrameIndex = frameIndex;
                 Label = label;
+                Kind = kind;
+                Companions = companions;
             }
         }
 
         readonly List<HistoryState> undoSteps = new List<HistoryState>();
         readonly List<HistoryState> redoSteps = new List<HistoryState>();
+        readonly List<IUndoCompanion> undoCompanions = new List<IUndoCompanion>();
         string lastEditLabel;
         float lastEditTime;
         bool isNewStepPending = true;
         bool isTakeStepStarted;
+        bool isLatchedRunOpen;
         int gestureFrameSeen = -1;
+
+        // the Sound page's steps are told apart on their own, so that they don't split a latched run
+        string lastSoundLabel;
+        bool isNewSoundStepPending = true;
 
         bool isErasing;
 
@@ -96,12 +113,21 @@ namespace TemperaMental.Frames
             AddFrame();
         }
 
+        // What the results of transforms are, set by whoever raises them for just that long: they come through the scene's
+        // event, which carries nothing but the result.
+        // From a latched transform, so part of its run
+        public bool IsResultLatched { get; set; }
+
+        // For the current frame, also while results are recorded: the slider being dragged has added its frame already
+        public bool IsResultInPlace { get; set; }
+
         // the result of a transform: the start groups and the events carried along with them
         public void ReceiveTransformResult(FrameSnapshot result)
         {
-            BeginEdit("transform");
+            if (IsResultLatched) BeginLatchedEdit();
+            else BeginEdit("transform");
 
-            if (isRecording)
+            if (isRecording && !IsResultInPlace)
             {
                 RecordFrame(result);
             }
@@ -279,7 +305,8 @@ namespace TemperaMental.Frames
             if (temperaRecordState == RecordState.Recording || sequence == null) return false;
 
             BeginEdit(label, isAlwaysNew: true);
-            Restore(new HistoryState(sequence, frameIndex, label));
+            RestoreFrames(sequence, frameIndex);
+            StartNewSteps();
 
             return true;
         }
@@ -302,6 +329,7 @@ namespace TemperaMental.Frames
 
             isRecording = recordingValue;
             isNewStepPending = true;
+            EndLatchedRun();
 
             LogMan.Log("Recording " + (isRecording ? onText : offText));
 
@@ -336,9 +364,18 @@ namespace TemperaMental.Frames
             }
         }
 
+        // nothing to delete, so no undo step that would change nothing
+        private bool IsNothingToDelete()
+        {
+            if (frames.Count != 1 || !currentFrame.IsEmpty) return false;
+
+            LogMan.LogTemp("There's only one frame, and it's empty");
+            return true;
+        }
+
         public void DeleteFrame()
         {
-            if (frames.Count == 0) return;
+            if (frames.Count == 0 || IsNothingToDelete()) return;
 
             BeginEdit("Delete frame");
 
@@ -361,6 +398,8 @@ namespace TemperaMental.Frames
 
         public void DeleteAllFrames()
         {
+            if (IsNothingToDelete()) return;
+
             BeginEdit("Delete all");
 
             frames.Clear();
@@ -371,6 +410,12 @@ namespace TemperaMental.Frames
 
         public void ClearFrame()
         {
+            if (currentFrame.IsEmpty)
+            {
+                LogMan.LogTemp("This frame is already empty");
+                return;
+            }
+
             BeginEdit("Clear frame");
 
             currentFrame.Clear();
@@ -453,7 +498,7 @@ namespace TemperaMental.Frames
                 return;
             }
 
-            BeginEdit("Load", isAlwaysNew: true);
+            BeginEdit("Load", isAlwaysNew: true, UndoKind.Load);
 
             frames.Clear();
             frames.AddRange(newFrames);
@@ -632,19 +677,24 @@ namespace TemperaMental.Frames
             if (!isPressed) return;
 
             gestureFrameSeen = Time.frameCount;
-            isNewStepPending = true;
+            MarkUndoStep();
         }
 
-        // starts the next change as a new undo step (for tests and scripted edits)
+        // starts the next change as a new undo step (also for tests and scripted edits)
         public void MarkUndoStep()
         {
             isNewStepPending = true;
+            isNewSoundStepPending = true;
         }
 
+        // what else is to go back with the undo steps
+        public void AddUndoCompanion(IUndoCompanion companion) => undoCompanions.Add(companion);
+
         // called before every change to the frames: keeps the frames as they were if this change starts a new step
-        private void BeginEdit(string label, bool isAlwaysNew = false)
+        private void BeginEdit(string label, bool isAlwaysNew = false, UndoKind kind = UndoKind.Frames)
         {
             CheckGesture();
+            EndLatchedRun();
 
             float now = Time.unscaledTime;
             bool isTemperaPause = label == "Tempera edit" && now - lastEditTime > TemperaEditPause;
@@ -663,12 +713,66 @@ namespace TemperaMental.Frames
             if (!isNewStep) return;
 
             isNewStepPending = false;
+            AddUndoStep(label, kind);
+        }
 
-            undoSteps.Add(new HistoryState(publishedSequence, currentFrameIndex, label));
+        // as BeginEdit, for a latched transform's result: one step for the whole run, whatever is pressed on the way
+        private void BeginLatchedEdit()
+        {
+            if (temperaRecordState == RecordState.Recording)
+            {
+                BeginEdit("transform");
+                return;
+            }
+
+            if (isLatchedRunOpen) return;
+
+            isLatchedRunOpen = true;
+            // any other change is a step of its own, a transform's press included
+            lastEditLabel = null;
+            AddUndoStep("transform", UndoKind.Frames);
+        }
+
+        // unlatched: what's latched next is another step
+        public void EndLatchedRun()
+        {
+            isLatchedRunOpen = false;
+        }
+
+        // called before the Sound page changes a value of the whole sequence. The frames aren't part of the step, so it
+        // neither splits nor ends a latched run
+        public void BeginSoundEdit(string label)
+        {
+            CheckGesture();
+
+            if (!isNewSoundStepPending && label == lastSoundLabel) return;
+
+            isNewSoundStepPending = false;
+            lastSoundLabel = label;
+            AddUndoStep(label, UndoKind.Sound);
+        }
+
+        private void AddUndoStep(string label, UndoKind kind)
+        {
+            undoSteps.Add(Capture(label, kind));
             if (undoSteps.Count > UndoLimit) undoSteps.RemoveAt(0);
 
             redoSteps.Clear();
             RaiseUndoAvailability();
+        }
+
+        // everything a step of this kind takes back, as it is now
+        private HistoryState Capture(string label, UndoKind kind)
+        {
+            var kept = new List<(IUndoCompanion, object)>();
+
+            foreach (IUndoCompanion companion in undoCompanions)
+            {
+                object state = companion.CaptureForUndo(kind);
+                if (state != null) kept.Add((companion, state));
+            }
+
+            return new HistoryState(kind == UndoKind.Sound ? null : publishedSequence, currentFrameIndex, label, kind, kept.ToArray());
         }
 
         public bool CanUndo => undoSteps.Count > 0 && temperaRecordState != RecordState.Recording;
@@ -691,7 +795,7 @@ namespace TemperaMental.Frames
 
             HistoryState step = undoSteps[undoSteps.Count - 1];
             undoSteps.RemoveAt(undoSteps.Count - 1);
-            redoSteps.Add(new HistoryState(publishedSequence, currentFrameIndex, step.Label));
+            redoSteps.Add(Capture(step.Label, step.Kind));
 
             Restore(step);
             LogMan.Log("Undo: " + step.Label);
@@ -713,7 +817,7 @@ namespace TemperaMental.Frames
 
             HistoryState step = redoSteps[redoSteps.Count - 1];
             redoSteps.RemoveAt(redoSteps.Count - 1);
-            undoSteps.Add(new HistoryState(publishedSequence, currentFrameIndex, step.Label));
+            undoSteps.Add(Capture(step.Label, step.Kind));
 
             Restore(step);
             LogMan.Log("Redo: " + step.Label);
@@ -721,19 +825,38 @@ namespace TemperaMental.Frames
 
         private void Restore(HistoryState state)
         {
+            // a step of the Sound page's leaves a latched run going: it goes on changing the frames as part of its own step
+            if (state.Kind != UndoKind.Sound)
+            {
+                EndLatchedRun();
+                RestoreFrames(state.Frames, state.FrameIndex);
+            }
+
+            foreach ((IUndoCompanion companion, object kept) in state.Companions)
+                companion.RestoreFromUndo(kept, state.Kind);
+
+            StartNewSteps();
+            RaiseUndoAvailability();
+        }
+
+        private void RestoreFrames(FrameSnapshot[] sequence, int frameIndex)
+        {
             frames.Clear();
 
-            foreach (FrameSnapshot snapshot in state.Frames)
+            foreach (FrameSnapshot snapshot in sequence)
                 frames.Add(new Frame(snapshot));
 
             if (frames.Count == 0) frames.Add(new Frame());
 
-            // the next change is a new step, whatever it is
-            isNewStepPending = true;
-            lastEditLabel = null;
+            SetCurrentFrame(frameIndex);
+            FramesRestored?.Invoke();
+        }
 
-            SetCurrentFrame(state.FrameIndex);
-            RaiseUndoAvailability();
+        // the next change is a new step, whatever it is
+        private void StartNewSteps()
+        {
+            MarkUndoStep();
+            lastEditLabel = null;
         }
 
         private void RaiseUndoAvailability()

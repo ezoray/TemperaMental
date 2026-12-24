@@ -50,7 +50,7 @@ namespace TemperaMental.UI.Sound
             UiRoot.Bind("PerFrame", () => sound.OnClickTogglePerFrame());
             UiRoot.BindSeg("LoadSendsSeg", index => { if ((index == 1) != isLoadSends) sound.OnClickToggleLoadSends(); });
             UiRoot.BindSeg("PerFrameSeg", index => { if ((index == 1) != isPerFrame) sound.OnClickTogglePerFrame(); });
-            UiRoot.Tip("LoadSendsSeg", "Loading a file sends its sound values");
+            UiRoot.Tip("LoadSendsSeg", "Loading a file sends its canvas and sound values");
             UiRoot.Tip("PerFrameSeg", "Slider moves go into the current frame");
             ShowSubtitle();
         }
