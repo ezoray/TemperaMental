@@ -169,7 +169,7 @@
   <li><strong>Keys at a glance</strong>: hover over a button to see its key, and change any key, with any modifiers, in Setup › Keys. On the Mac, shortcuts use Cmd, as Mac apps do.</li>
   <li><strong>Recording from the Tempera</strong>: what you play on the Tempera, emitters and notes, is recorded into frames with their timing, with a count-in and quantise if you want them. A voice to hear while you record: Hold kept in the take, or a keyboard played through the app, with a click while armed and touches that start on the beat.</li>
   <li><strong>MIDI clock</strong>: send clock to other gear, or follow another device's clock.</li>
-  <li><strong>Undo and Redo</strong> for every change to the frames.</li>
+  <li><strong>Undo and Redo</strong> for every change to the frames and to the Sound page's values, and for loading a file.</li>
   <li><strong>Edit tools</strong>: Erase, Clear colour and Move frame.</li>
   <li><strong>Overlap</strong>: when a transform moves an emitter onto another colour's, neither is lost. One covers the other, a smaller set of brackets marks it, and it shows again when the way is clear.</li>
   <li><strong>The Sequence strip</strong> on Compose and Play: the frames around the current one, to see where you are and click to go there.</li>
@@ -256,11 +256,11 @@
 </ul>
 
 <h3>Canvas</h3>
-<p>A sequence can remember a Tempera canvas. Step it with Canvas − and + (on the Compose and Play pages): the Tempera loads that canvas (the nth in the folder of the canvas it has loaded) once you stop for a moment. The canvas is saved with the file and loaded with it.</p>
+<p>A sequence can remember a Tempera canvas. Step it with Canvas − and + (on the Compose and Play pages): the Tempera loads that canvas (the nth in the folder of the canvas it has loaded) once you stop for a moment. The canvas is saved with the file, and the Tempera loads it when you load the file. With <strong>Load sends</strong> Off (in Setup › Settings › App) it's shown but not sent.</p>
 
 <h2>Play</h2>
 
-<p>Press Play (Space) to play from the current frame, one frame per beat. Pause and Play resume; Stop (B) returns to where playback started. <strong>Tempo</strong> is at the top right, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it. The Sequence strip along the bottom follows the playing frame.</p>
+<p>Press Play (Space) to play from the current frame, one frame per beat. Pause stays where it is, and Play carries on from there, or starts afresh if you go to another frame first. Stop (B) goes back to the frame you started from, also once playback has run to the end. <strong>Tempo</strong> is at the top right, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it. The Sequence strip along the bottom follows the playing frame.</p>
 
 <ul>
   <li><strong>Loop</strong> (N) repeats playback.</li>
@@ -277,7 +277,7 @@
   <li><strong>Clock</strong> (Mode): <em>Internal</em> (no MIDI clock), <em>Send</em> (the app leads: it sends MIDI clock) or <em>Receive</em> (the app follows another device's clock; BPM then follows it).</li>
   <li><strong>Clock to</strong> (a menu): where the clock is sent in Send mode: Same as Out, another device, or None. With None in Send mode, an amber line under it says nothing goes out until you choose where. If the device you chose isn't connected, no clock is sent until it's back, and the line says that instead.</li>
   <li><strong>Clock from</strong> (a menu, dimmed outside Receive): which device's clock to follow in Receive mode: Same as In, or another device. If the device you chose isn't connected, no clock comes in until it's back, and a line under the menu says so.</li>
-  <li><strong>Start/Stop</strong>: whether Start, Stop and Continue are sent with the clock.</li>
+  <li><strong>Start/Stop</strong>: whether Start, Stop and Continue are sent with the clock, so that the other gear plays when you do. Play from a pause sends Continue; from any other frame it sends Start, so everything begins together. Closing the app while it plays sends Stop.</li>
 </ul>
 <p>The same two menus are in Setup › Settings › Ports.</p>
 
@@ -303,7 +303,7 @@
   <li><strong>Wrap</strong> (H): Shift wraps patterns round the edges of the grid.</li>
   <li><strong>Overlap</strong> (I steps through it): what happens when an emitter moves onto another colour's. <em>Under</em>: it goes under the other one. <em>Over</em>: it goes over it. Either way the covered one is kept (see below). <em>Delete</em>: as Under, but the one that would be covered is deleted, as in earlier versions.</li>
   <li><strong>Mode</strong>: <em>Simple</em> (all active colours share a direction and rate; the circles in Colours taking part, Shift+1 to Shift+4, choose which colours take part) or <em>Individual</em> (each colour has its own; the circles choose which colour you're setting).</li>
-  <li><strong>Rec results</strong>: each transform result is added as a new frame, so a latched run becomes a sequence. Playing turns it off.</li>
+  <li><strong>Rec results</strong>: each transform result is added as a new frame, so a latched run becomes a sequence. Dragging Random count adds one frame a drag. Playing turns it off.</li>
   <li><strong>Reset all</strong> (U, under Random count): clears latches and puts every transform back to its defaults.</li>
 </ul>
 
@@ -340,7 +340,7 @@
   <li><strong>Quantise</strong>: Off, 1/32, 1/16 or 1/8. Moves what you record to the nearest step as it's recorded. Notes keep their length.</li>
 </ul>
 
-<p class="note">A whole recording is one undo step, so Undo takes back a take.</p>
+<p class="note">Mode, Length, Trigger and Start from are locked from when you arm a recording until it ends. A whole recording is one undo step, so Undo takes back a take.</p>
 
 <h3>Voice</h3>
 
@@ -359,9 +359,9 @@
 <p>Every recording is kept as a take: the whole sequence as it was when the recording ended. <strong>Takes</strong> lists them with what each was ("Overdub, 12 events"); the one showing is outlined in amber, and "Before recording" is the sequence before the first take. Click a take to show it, or step with the arrows (keys − and =). Play with Loop on while you step to hear each one, then Save the one you want (<strong>Save…</strong> is in the Takes header, beside the arrows).</p>
 
 <ul>
-  <li>Showing a take is one undo step, so Undo gets back what you had.</li>
+  <li>Showing a take is one undo step, so Undo gets back what you had, and the outline goes back to the take you were on.</li>
   <li>A new recording starts from whatever is showing and goes on the end of the list.</li>
-  <li>Up to 20 takes are kept until the app closes. They aren't saved in the file.</li>
+  <li>The last 20 takes are kept until the app closes, each with its own number, and so is the sequence before the first one. They aren't saved in the file.</li>
 </ul>
 
 <h2>Sound</h2>
@@ -377,7 +377,8 @@
 <ul>
   <li>The Tempera can't report its settings, so a slider shows <strong>-</strong> and a hollow knob until you set it here or a file sets it (click the knob to set it to 0). Only set values are sent.</li>
   <li>Right-click a slider to unset it.</li>
-  <li>Set values are saved with the sequence. Loading it sends them while <strong>Load sends</strong> (in Setup › Settings › App) is On, so a file never changes sounds it doesn't mention.</li>
+  <li>Set values are saved with the sequence, and only those, so loading a file never changes sounds it doesn't mention. Loading sends them while <strong>Load sends</strong> (in Setup › Settings › App) is On.</li>
+  <li>Undo takes back a slider's move (a whole drag at once), a right-click and Unset all, and sends the values that were there before.</li>
   <li><strong>Send all</strong> sends every set value again (what's in effect at the current frame), for example after switching the Tempera on.</li>
   <li><strong>Unset all</strong> forgets them without sending anything.</li>
 </ul>
@@ -395,7 +396,7 @@
 <ul>
   <li>With Per frame On, <strong>Unset all</strong> becomes <strong>Unset frame</strong>: it takes the current frame's changes out. Right-clicking a slider takes out just that one.</li>
   <li>Stepping between frames sends the values in effect there, so you hear a frame as it will play.</li>
-  <li>While playing, moving a slider is heard straight away but doesn't change any frame.</li>
+  <li>While playing, moving a slider is heard straight away but doesn't change any frame. It lasts until a frame that sets the same parameter plays, or playback stops.</li>
   <li>Give a parameter a value for the whole sequence too (Per frame Off), so there's something for frames before the first change to go back to.</li>
   <li>The changes are saved in the file as CCs at each frame's time, so a DAW playing the file plays them too.</li>
 </ul>
@@ -413,14 +414,14 @@
 <p>Three sections, chosen with the switch at the top left of the page (pressing F6 again moves to the next one):</p>
 
 <ul>
-  <li><strong>Settings</strong>: things you set once, in three groups, each with a line on what it's for. <strong>Ports</strong>: In, Out, Clock from, Clock to and Keys from (the same menus as in the header and on the Play and Record pages). <strong>Tempera</strong>: the MIDI channel, the Control channel, and 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour). <strong>App</strong>: Max BPM (200 to 1000) and Load sends.</li>
-  <li><strong>Keys</strong>: every key in one list, and the place to change them. Click a key, then press the new one, holding Shift, Ctrl or Alt (Cmd or Option on the Mac) if you want them; Escape or a click elsewhere cancels. If another action already has that key, a line under the row says which, with <strong>Swap</strong> (the other action takes your old key) and <strong>Cancel</strong>. Keys you've changed are amber, with ↺ beside them to put back the default; <strong>Reset all keys</strong> puts back all of them. Escape, and the system's own shortcuts (Cmd+Q on the Mac, Alt+F4 on Windows), can't be used.</li>
+  <li><strong>Settings</strong>: things you set once, in three groups, each with a line on what it's for. <strong>Ports</strong>: In, Out, Clock from, Clock to and Keys from (the same menus as in the header and on the Play and Record pages). <strong>Tempera</strong>: the MIDI channel, the Control channel, and 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour). <strong>App</strong>: Max BPM (200 to 1000) and Load sends (whether loading a file sends its canvas and Sound values to the Tempera).</li>
+  <li><strong>Keys</strong>: every key in one list, and the place to change them. Click a key, then press the new one, holding Shift, Ctrl or Alt (Shift, Cmd or Option on the Mac) if you want them; Escape or a click elsewhere cancels. If another action already has that key, a line under the row says which, with <strong>Swap</strong> (the other action takes your old key) and <strong>Cancel</strong>. Keys you've changed are amber, with ↺ beside them to put back the default; <strong>Reset all keys</strong> puts back all of them. Escape, the system's own shortcuts (Cmd+Q on the Mac, Alt+F4 on Windows), and keys held with Ctrl on the Mac or the Windows key on Windows can't be used.</li>
   <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time, apart from the incoming MIDI it shows (the MIDI log file keeps those); warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
 </ul>
 
 <h2>Undo and Redo</h2>
 
-<p><strong>Undo</strong> (Ctrl+Z, Cmd+Z on the Mac) and <strong>Redo</strong> (Ctrl+Shift+Z, Cmd+Shift+Z on the Mac) are in the header, on every page. One step is one action: a drawn stroke, a frame command, a load or append, a transform press, a whole latched run, a whole recording, or changes made on the Tempera with Follow Tempera on. Up to 100 steps are kept. Undo isn't available while recording.</p>
+<p><strong>Undo</strong> (Ctrl+Z, Cmd+Z on the Mac) and <strong>Redo</strong> (Ctrl+Shift+Z, Cmd+Shift+Z on the Mac) are in the header, on every page. One step is one action: a drawn stroke, a frame command, a load or append, a transform press, a whole recording, a move of a Sound slider, or changes made on the Tempera with Follow Tempera on. A latched run is one step, whatever you press on the way, until you unlatch it, switch Rec results or edit something else. Undoing a load also brings back the tempo, canvas, loop range and Sound values it replaced. Up to 100 steps are kept. Undo isn't available while recording.</p>
 
 <h2>Saving and Loading</h2>
 
