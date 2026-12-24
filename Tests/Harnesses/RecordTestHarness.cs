@@ -908,7 +908,7 @@ public static class RecordTestHarness
             if (isPause) PressPlay(); else sequencer.Stop();
             Wait(700);
             PlaybackState state = sequencer.State;
-            sb.Append(Check(state == (isPause ? PlaybackState.Paused : PlaybackState.Stopped) && recorder.State == RecordState.Armed,
+            sb.Append(Check(state == (isPause ? PlaybackState.Paused : PlaybackState.Reset) && recorder.State == RecordState.Armed,
                 $"{(isPause ? "paused" : "stopped")} while a touch waits for its beat: sequencer {state}, recorder {recorder.State}"));
 
             // still armed: the next touch starts it

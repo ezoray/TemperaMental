@@ -148,6 +148,7 @@ def main():
     write("SplitTracks.mid", midi_file([track([(t, d) for t, d, m in pattern if m]),
                                         track([(t, d) for t, d, m in pattern if not m])], 96))
     write("Fast.mid", midi_file([track([(t, d) for t, d, _ in format2(PATTERN, bpm=1200)])], 96))
+    write("Slow.mid", midi_file([track([(t, d) for t, d, _ in format2(PATTERN, bpm=5)])], 96))
     # a 2.0 file with a tempo and no frames
     write("NoFrames.mid", midi_file([track([(0, tempo(120)), (0, marker("TEMPERAMENTAL_FORMAT_2")),
                                             (0, marker("END_SEQ"))])], 96))

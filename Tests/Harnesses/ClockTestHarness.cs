@@ -205,10 +205,11 @@ public static class ClockTestHarness
 
         mark("play"); sequencer.TogglePlayPause(frames.GetCurrentFrameNumber()); System.Threading.Thread.Sleep(1100);
         mark("pause"); sequencer.TogglePlayPause(frames.GetCurrentFrameNumber()); System.Threading.Thread.Sleep(600);
-        mark("resume"); sequencer.TogglePlayPause(frames.GetCurrentFrameNumber()); System.Threading.Thread.Sleep(600);
+        // on the frame it's paused on (Update hasn't shown it, as this holds the main thread); another one would start afresh
+        mark("resume"); sequencer.TogglePlayPause(sequencer.PlayFrame); System.Threading.Thread.Sleep(600);
         mark("seek 6"); sequencer.SeekToFrame(6); System.Threading.Thread.Sleep(300);
         mark("stop"); sequencer.Stop(); System.Threading.Thread.Sleep(300);
-        mark("stop again"); sequencer.Stop(); System.Threading.Thread.Sleep(100);
+        mark("stop again, nothing left to stop"); sequencer.Stop(); System.Threading.Thread.Sleep(100);
         mark("end");
 
         var lines = new List<Tuple<long, string>>(marks);

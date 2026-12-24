@@ -460,6 +460,7 @@ public static class ThirdRoundHarness
         // start from no takes
         ((System.Collections.IList)Get(takes, "takes")).Clear();
         takes.GetType().GetField("before", Any).SetValue(takes, null);
+        takes.GetType().GetField("dropped", Any).SetValue(takes, 0);
         takes.GetType().GetField("shown", Any).SetValue(takes, -1);
 
         NumberedFrames(2);
@@ -769,6 +770,7 @@ public static class ThirdRoundHarness
 
         ((System.Collections.IList)Get(takes, "takes")).Clear();
         takes.GetType().GetField("before", Any).SetValue(takes, null);
+        takes.GetType().GetField("dropped", Any).SetValue(takes, 0);
         takes.ActionOnRecordStateChanged(RecordState.Recording);
         takes.ActionOnRecordStateChanged(RecordState.Idle);
         takes.ActionOnTakeFinished("Replace, 8 frames");

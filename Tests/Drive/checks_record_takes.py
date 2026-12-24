@@ -8,7 +8,7 @@ from plan import check
 from common import out_monitor, colour_at, emitters
 from record_helpers import (CONTROL, ports, record_page, fkey, trigger, mode, length, loop, title, state, poll, wait_title,
                             wait_state, wait_take, watch, readout, classes, enabled, set_tempo, frame_total, log_texts,
-                            in_order, tempera_place, take_rows, no_takes_text, tooltip)
+                            in_order, tempera_place, take_rows, no_takes_text, tooltip, many_takes)
 
 HINT = "No takes yet. Each recording from the Tempera becomes a take you can go back to."
 
@@ -159,23 +159,21 @@ def two_takes(app):
 
 
 def click_row(app, number):
-    """Clicks a take's row where it shows: Takes is a short scrolling list (about 1½ rows), so a row's centre can lie
-    below the list's visible part; the click goes to the middle of the visible part, scrolling the list first if
-    less than 8 px of the row shows."""
-    for attempt in range(6):
+    """Clicks a take's row where it shows: Takes is a short scrolling list (about two rows), so a row's centre can lie
+    outside its visible part; the click goes to the middle of what shows, once the wheel has brought at least 8 px of the
+    row into the list."""
+    for _ in range(40):
         view = app.one(name="TakeList")["rect"]
-        for r in app.find(cls="take", within={"name": "TakeList"}):
-            labels = [e.get("text") for e in app.find(type="Label", within={"name": r["name"]})]
-            if labels and labels[0] == str(number):
-                x, y, w, h = r["rect"]
-                top, bottom = max(y, view[1]), min(y + h, view[1] + view[3])
-                if bottom - top >= 8:
-                    return app.click(x=x + w / 2, y=(top + bottom) / 2)
-                app.scroll(dy=-60 if y > view[1] else 60, x=view[0] + view[2] / 2, y=view[1] + view[3] / 2)
-                app.wait(frames=3)
-                break
-        else:
+        row = app.find(name="Take%s" % number, within={"name": "TakeList"})
+        if not row:
             raise AssertionError("no row %s in Takes" % number)
+        x, y, w, h = row[0]["rect"]
+        top, bottom = max(y, view[1]), min(y + h, view[1] + view[3])
+        if bottom - top >= 8:
+            return app.click(x=x + w / 2, y=(top + bottom) / 2)
+        # one turn of the wheel, about a row
+        app.scroll(dy=3 if y > view[1] else -3, x=view[0] + view[2] / 2, y=view[1] + view[3] / 2)
+        app.wait(frames=2)
     raise AssertionError("row %s of Takes never showed" % number)
 
 
@@ -287,23 +285,15 @@ def new_take_on_end(app, midi, ev):
 @check("record-243")
 def twenty_takes(app, midi, ev):
     ports(app)
-    set_tempo(app, 1000)
-    record_page(app)
-    trigger(app, "Now")
-    length(app, 1)
-    done = 0
-    for i in range(21):
-        app.key("y")
-        if wait_take(app, 3.0) == "Idle":
-            done += 1
+    done = many_takes(app, 21)
     rows = take_rows(app)
     lines = log_texts(app)
     takes = [l for l in lines if l.startswith("Take ")]
     ev.equal(done, 21, "(21 takes recorded)")
-    ev.equal([r[1] for r in rows], ["Before recording"] + ["Take %d" % n for n in range(1, 21)],
-             "Takes lists “Before recording” and Take 1 to Take 20")
-    ev.equal(outlined(rows), ["20"], "… with Take 20 outlined")
-    ev.equal(takes[-1:], ["Take 20: Replace, 1 frame"], "… the log's newest take line is “Take 20: Replace, 1 frame”")
+    ev.equal([r[1] for r in rows], ["Before recording"] + ["Take %d" % n for n in range(2, 22)],
+             "Takes lists “Before recording” and Take 2 to Take 21")
+    ev.equal(outlined(rows), ["21"], "… with Take 21 outlined")
+    ev.equal(takes[-1:], ["Take 21: Replace, 1 frame"], "… the log's newest take line is “Take 21: Replace, 1 frame”")
 
 
 @check("record-244")

@@ -151,6 +151,22 @@ def wait_take(app, timeout=20.0):
     return s
 
 
+def many_takes(app, n):
+    """The first n takes, one beat each at 1000 BPM (set here, with Trigger Now and Length 1); how many were made. Each is
+    waited for by its number: one that short can begin and end between two readings of the recorder's state."""
+    set_tempo(app, 1000)
+    record_page(app)
+    trigger(app, "Now")
+    length(app, 1)
+    made = 0
+    for number in range(1, n + 1):
+        app.key("y")
+        made = poll(app, lambda: app.get("TakeManager:Last"), lambda last: last == number, 3.0)
+        wait_state(app, "Idle", 3.0)
+    app.wait(frames=3)
+    return made
+
+
 def watch(app, read, seconds):
     """Every distinct value read over some seconds, in order."""
     seen = []
@@ -237,6 +253,13 @@ def take_rows(app):
         rows.append((t[0] if t else None, t[1] if len(t) > 1 else None, t[2] if len(t) > 2 else None,
                      "take--shown" in r["cls"].split()))
     return rows
+
+
+def take_in_sight(app):
+    """Whether the outlined take's row is wholly inside the list, which has room for about two and scrolls."""
+    view = app.one(name="TakeList")["rect"]
+    row = app.one(cls="take--shown", within={"name": "TakeList"})["rect"]
+    return row[1] >= view[1] - 0.5 and row[1] + row[3] <= view[1] + view[3] + 0.5
 
 
 def no_takes_text(app):

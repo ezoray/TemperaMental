@@ -440,8 +440,8 @@ def play_186(app, midi, ev):
     m2 = midi.mark()
     app.click(name="Stop")
     app.wait(seconds=0.5)
-    ev.equal(realtime(midi, m2), [], "The second Stop sends no Stop, Start or Continue")
-    ev.expect(frame_cc(1) in ccs(midi, m2), "(only frame 1 comes back)", ccs(midi, m2))
+    ev.equal((realtime(midi, m2), ccs(midi, m2)), ([], []), "The second Stop sends nothing but the Clocks that go on anyway")
+    ev.equal(app.one(name="Stop")["enabled"], False, "(it is dimmed)")
 
 
 @check("play-187")

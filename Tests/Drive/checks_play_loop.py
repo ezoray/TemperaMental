@@ -334,6 +334,7 @@ def play_101(app, midi, ev):
 def play_102(app, midi, ev):
     out_monitor(app)
     test_frames(app, 4)
+    go_to_frame(app, 2)
     direction(app, "Ping-pong")
     app.seg("LoopSeg", "On")
     m = midi.mark()
@@ -344,8 +345,8 @@ def play_102(app, midi, ev):
     ev.note("arrived before Stop: %r; Frame readout after Stop %s" % (order(got), frame_readout(app)))
     m2 = midi.mark()
     shown = frame_numbers(press_watch(app, 1.2 * BEAT_MS / 1000, name="PlayPause")["ReadoutValue0"])
-    ev.equal(shown[:2], [3, 4], "Frame 3 plays, then frame 4 (forwards)")
-    ev.equal(order(arrivals(midi, m2))[:1], [4], "(frame 4 arrives at the monitor)")
+    ev.equal(shown[:2], [2, 3], "Frame 2 plays, then frame 3 (forwards)")
+    ev.equal(order(arrivals(midi, m2))[:1], [3], "(frame 3 arrives at the monitor)")
 
 
 @check("play-103")
@@ -728,10 +729,9 @@ def play_133(app, midi, ev):
     wait_arrival_of(midi, m, 3, timeout=3)
     app.seg("DirectionSeg", "Reverse")
     app.click(name="Stop")
-    app.wait(frames=3)
-    app.click(name="Stop")
     app.wait(frames=5)
-    ev.equal(frame_readout(app), "3 / 4", "The Frame readout shows 3 / 4 (where the direction changed), not 1 / 4")
+    ev.equal(frame_readout(app), "1 / 4", "The Frame readout shows 1 / 4, where playback started, not 3 / 4, where the "
+                                          "direction changed")
 
 
 # ======================================================================================================================

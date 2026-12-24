@@ -164,6 +164,12 @@ run OverlapHarness MarksStart; pause 1; run OverlapHarness MarksCheck
 run OverlapHarness Cleanup
 
 fresh
+echo "===== OpenPointsHarness" >> $LOG
+for e in Setup Straight SlowFile Resume Locked TakesUndo TakesKept OtherModifier; do run OpenPointsHarness $e; done
+run OpenPointsHarness DragStart; pause 4; run OpenPointsHarness DragPoll
+for e in Quit Empty StopOnce LoadUndone SoundUndone LatchedRun CanvasHeld LiveSlider Cleanup; do run OpenPointsHarness $e; done
+
+fresh
 echo "===== UiHarness" >> $LOG
 for p in Compose Play Transform Record Sound Setup; do run UiHarness Page $p; run UiHarness State; done
 run UiHarness Press ClockTo

@@ -493,7 +493,7 @@ def setup_73(app, midi, ev):
     open_settings(app)
     app.click(text="Off", within={"name": "LoadSendsSeg"}, watch=["Message"])
     ev.equal(app.seg_value("LoadSendsSeg"), "Off", "Off is chosen")
-    want = "Loading a file doesn't send its sound settings"
+    want = "Loading a file doesn't send its canvas or sound settings"
     ev.equal(wait_status(app, want), want, "the status line reads “%s”" % want)
 
 
@@ -508,7 +508,7 @@ def setup_74(app, midi, ev):
     on = app.one(text="On", within={"name": "LoadSendsSeg"})
     ev.expect(app.seg_value("LoadSendsSeg") == "On" and on["tint"] == AMBER, "On is chosen, lit amber",
               "chosen %r, tint %s" % (app.seg_value("LoadSendsSeg"), on["tint"]))
-    want = "Loading a file sends its sound settings"
+    want = "Loading a file sends its canvas and sound settings"
     ev.equal(wait_status(app, want), want, "the status line reads “%s”" % want)
 
 
@@ -517,7 +517,7 @@ def setup_77(app, midi, ev):
     open_settings(app)
     help_lines(app, ev, "APP", {
         "Max BPM": "The top of the tempo range.",
-        "Load sends": "Loading a file sends its Sound values to the Tempera.",
+        "Load sends": "Loading a file sends its canvas and Sound values to the Tempera.",
     })
 
 

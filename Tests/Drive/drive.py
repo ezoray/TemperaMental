@@ -439,7 +439,9 @@ class TemperaMental:
         return self.send("drag", **{"from": frm, "to": to, "frames": frames, "mods": mods, "holdFrames": holdFrames,
                                     "button": button})
 
-    def scroll(self, dy=-120, mods=None, **kw):
+    def scroll(self, dy=3, mods=None, **kw):
+        """A turn of the wheel over an element or a point: 3 goes down about 54 px, -3 up. Much more than that at once does
+        nothing."""
         return self.send("scroll", dy=dy, mods=mods, **spec(**kw))
 
     def key(self, *keys, holdMs=None, watch=None, watchFrames=None):

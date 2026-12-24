@@ -134,7 +134,7 @@ public static class VoiceTestHarness
         Thread.Sleep(800);              // frame 2, after E4 started at 625
         sequencer.TogglePlayPause(1);   // pause: E4 off
         Thread.Sleep(200);
-        sequencer.TogglePlayPause(1);   // resume: frame 2 again from its start, E4 on at its tick
+        sequencer.TogglePlayPause(sequencer.PlayFrame);   // resume: frame 2 again from its start, E4 on at its tick
         Thread.Sleep(400);
         sequencer.Stop(); sequencer.Stop();
         Thread.Sleep(100);

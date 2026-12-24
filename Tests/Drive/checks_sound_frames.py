@@ -452,10 +452,10 @@ def sound_153(app, midi, ev):
     app.wait(seconds=2.5 * beat / 1e9)
     app.click(name="Stop")
     got = cc40(midi, m)
-    # the drag's own messages: those before the next frame's correction back to 60
+    # the drag's own messages: those before frame 5 (110) or Stop (60) sets the value again
     drag = []
     for t, v in got:
-        if drag and v == 60 and t > end:
+        if drag and v in (60, 110) and t > end:
             break
         drag.append((t, v))
     seen = ["%d at %+.0f ms" % (v, (t - start) / 1e6) for t, v in got]
@@ -471,12 +471,14 @@ def sound_154(app, midi, ev):
     app.click(name="Stop")
     got = cc40(midi, m)
     seen = ["%d at %+.0f ms" % (v, (t - start) / 1e6) for t, v in got]
-    # frame 5 starts with its 110: frame 3 started two beats before it
-    tens = [t for t, v in got if v == 110]
-    sixty = [t for t, v in got if v == 60 and t > end]
-    ok = bool(tens) and bool(sixty) and abs(beats_between(sixty[0], tens[0], beat) - 2) < 0.08 and \
-        all(t < sixty[0] for t, v in got if v not in (60, 110))
-    ev.expect(ok, "CC 40 = 60 arrives as the next frame (3) starts",
+    # the drag's own values up to 30, then nothing until frame 5 sets 110; frame 1, a beat later, sets 60
+    values = [v for _, v in got]
+    at = values.index(30) if 30 in values else -1
+    rest = got[at + 1:]
+    ok = at >= 0 and [v for _, v in rest[:2]] == [110, 60] and (rest[0][0] - end) / beat > 1.5 and \
+        abs(beats_between(rest[0][0], rest[1][0], beat) - 1) < 0.08
+    ev.expect(ok, "No CC 40 arrives at frames 3 and 4: it stays at 30. CC 40 = 110 arrives as frame 5 starts, and CC 40 = 60 "
+                  "as frame 1 comes round again",
               "after the drag began (it took %.0f ms; a beat is %.0f ms): %s" % ((end - start) / 1e6, beat / 1e6, seen))
 
 
@@ -954,8 +956,8 @@ def sound_186(app, midi, ev):
     app.page("Setup")
     r = app.click(text="Off", within={"name": "LoadSendsSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("LoadSendsSeg"), "Off", "Off is lit")
-    ev.expect("Loading a file doesn't send its sound settings" in watched(r),
-              "The message line says “Loading a file doesn't send its sound settings”", watched(r))
+    want = "Loading a file doesn't send its canvas or sound settings"
+    ev.expect(want in watched(r), "The message line says “%s”" % want, watched(r))
 
 
 @check("sound-187")
@@ -963,8 +965,8 @@ def sound_187(app, midi, ev):
     load_sends(app, "Off")
     r = app.click(text="On", within={"name": "LoadSendsSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("LoadSendsSeg"), "On", "On is lit")
-    ev.expect("Loading a file sends its sound settings" in watched(r),
-              "The message line says “Loading a file sends its sound settings”", watched(r))
+    want = "Loading a file sends its canvas and sound settings"
+    ev.expect(want in watched(r), "The message line says “%s”" % want, watched(r))
 
 
 @check("sound-188")
@@ -1000,9 +1002,8 @@ def sound_190(app, midi, ev):
     got = wait_quiet(midi, m, quiet=0.5)
     sound = [t for t in got if t.split()[:2] in (["CC", "40"], ["CC", "24"], ["CC", "30"])]
     frames = [t for t in got if t.split()[:2] in (["CC", "10"], ["CC", "11"], ["CC", "12"])]
-    canvas = [t for t in got if t.startswith("Program ")]
-    ev.expect(not sound and frames and canvas, "No CC 24, 30 or 40 arrives at the monitor (the frames and canvas still do)",
-              "CC 24 / 30 / 40: %r; %d frame CCs; %r" % (sound, len(frames), canvas))
+    ev.expect(not sound and frames, "No CC 24, 30 or 40 arrives at the monitor (the frames' own CC 10, CC 11 and CC 12 still do)",
+              "CC 24 / 30 / 40: %r; %d frame CCs" % (sound, len(frames)))
     ev.expect(said(app, r, "File has 3 sound settings"), "The message line says “File has 3 sound settings”", watched(r))
 
 

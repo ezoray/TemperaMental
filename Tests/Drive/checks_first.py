@@ -139,12 +139,12 @@ def play_4(app, midi, ev):
 @check("play-7")
 def play_7(app, midi, ev):
     play_to_frame(app, midi, 3)
-    app.click(name="Stop")
     m = midi.mark()
+    app.click(name="Stop")
     app.wait(seconds=1.2)
-    later = [t for t in midi.texts(m) if t.startswith("CC 11")]
-    ev.expect(not later, "no more frames arrive", "after Stop: %r" % later)
-    ev.equal(app.readouts()["FRAME"], "3 / 4", "the Frame readout stays on 3 / 4")
+    after = [t for t in midi.texts(m) if t.startswith("CC 11")]
+    ev.equal(after, [frame_cc(1)], "frame 1 arrives, and after that no more frames do")
+    ev.equal(app.readouts()["FRAME"], "1 / 4", "the Frame readout shows 1 / 4")
     ev.equal(app.one(name="PlayPause").get("text"), "► Play", "► Play reads “► Play”")
     ev.equal(message_seen(app, "Playback Stopped"), "Playback Stopped", "the message line says “Playback Stopped”")
 
@@ -152,14 +152,12 @@ def play_7(app, midi, ev):
 @check("play-8")
 def play_8(app, midi, ev):
     play_to_frame(app, midi, 4, start_on=2)
-    app.click(name="Stop")
-    app.wait(seconds=0.3)
     m = midi.mark()
     app.click(name="Stop")
     app.wait(seconds=0.5)
     ev.equal(app.readouts()["FRAME"], "2 / 4", "the Frame readout shows 2 / 4")
     ev.expect(frame_cc(2) in midi.texts(m), "frame 2 arrives at the monitor", midi.texts(m))
-    ev.equal(message_seen(app, "Playback Reset"), "Playback Reset", "the message line says “Playback Reset”")
+    ev.equal(message_seen(app, "Playback Stopped"), "Playback Stopped", "the message line says “Playback Stopped”")
     ev.equal(app.one(name="Stop")["enabled"], False, "Stop is dimmed")
 
 

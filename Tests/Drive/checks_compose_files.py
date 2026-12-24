@@ -490,10 +490,10 @@ def compose_232(app, midi, ev):
     app.wait(seconds=1.5)
     got = midi.texts(m)
     ev.note("received: %r" % got)
-    ev.expect("Program 4 ch1" in got, "the monitor receives Program Change 4", repr(got))
-    others = [t for t in got if t.startswith("CC") and t.split()[1] not in ("10", "11", "12")]
+    others = [t for t in got if not t.startswith(("CC 10 ", "CC 11 ", "CC 12 "))]
     ev.expect(any(t.startswith("CC 11") for t in got) and not others,
-              "the monitor receives frame 1's CC 10, CC 11 and CC 12, and no other CC", "other CCs: %r" % others)
+              "the monitor receives frame 1's CC 10, CC 11 and CC 12, and nothing else: no Program Change and no other CC",
+              "others: %r" % others)
 
 
 @check("compose-233")
@@ -996,5 +996,5 @@ def compose_276(app, midi, ev):
 def compose_277(app, midi, ev):
     setup_settings(app)
     app.seg("LoadSendsSeg", "Off")
-    ev.equal(said(app, "Loading a file doesn't send its sound settings"), "Loading a file doesn't send its sound settings",
-             "the message line shows “Loading a file doesn't send its sound settings”")
+    want = "Loading a file doesn't send its canvas or sound settings"
+    ev.equal(said(app, want), want, "the message line shows “%s”" % want)

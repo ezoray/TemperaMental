@@ -335,7 +335,7 @@ def play_9(app, midi, ev):
     r = press_watch(app, 0.4, names=("Message",), name="Stop")
     ev.equal(frame_readout(app), "2 / 4", "the Frame readout shows 2 / 4")
     ev.expect(frame_cc(2) in midi.texts(m), "frame 2 arrives at the monitor", midi.texts(m))
-    ev.expect("Playback Reset" in r["Message"], "the message line says “Playback Reset”", r["Message"])
+    ev.expect("Playback Stopped" in r["Message"], "the message line says “Playback Stopped”", r["Message"])
 
 
 @check("play-10")
@@ -344,12 +344,11 @@ def play_10(app, midi, ev):
     test_frames(app, 4)
     loop_on(app)
     start_and_wait(app, midi, 2)
-    r = app.key("b", watch=["Message"], watchFrames=10)["watched"]
     m = midi.mark()
+    r = app.key("b", watch=["Message"], watchFrames=10)["watched"]
     app.wait(seconds=1.2)
-    later = order(arrivals(midi, m))
-    ev.expect(not later, "no more frames arrive", "after B: %r" % later)
-    ev.equal(frame_readout(app), "2 / 4", "the Frame readout stays on 2 / 4")
+    ev.equal(order(arrivals(midi, m)), [1], "frame 1 arrives, and after that no more frames do")
+    ev.equal(frame_readout(app), "1 / 4", "the Frame readout shows 1 / 4")
     ev.expect("Playback Stopped" in r["Message"], "the message line says “Playback Stopped”", r["Message"])
 
 
@@ -366,11 +365,9 @@ def play_12(app, midi, ev):
     shown = frame_numbers(r["ReadoutValue0"])
     got = arrivals(midi, m)
     early = [k for k, t in got if t < r["_t"][1] + 250e6]
-    ev.expect(not early and shown[:1] == [3], "frame 3 is played first (the readout stays 3 / 4 for a beat)",
-              "readout %r; within 300 ms: %r" % (shown, early))
-    # plan corrected: Play after Stop starts a new playback from frame 3, so Loop comes back to frame 3, not frame 1
-    ev.equal(shown[:3], [3, 4, 3], "then frame 4, then frame 3 again: Loop returns to where this Play started (the "
-                                   "Frame readout)")
+    ev.expect(not early and shown[:1] == [1], "frame 1 is played first (the readout stays 1 / 4 for a beat)",
+              "readout %r; within 250 ms: %r" % (shown, early))
+    ev.equal(shown[:3], [1, 2, 3], "then frame 2, then frame 3 (the Frame readout)")
     ev.note("arrivals after Play: %r, gaps %r ms" % (order(got), gaps_ms(got)))
 
 
@@ -392,7 +389,7 @@ def play_13(app, midi, ev):
     b = app.one(name="PlayPause")
     ev.expect(b.get("text") == "► Play" and "btn--on" not in b["cls"].split(), "► Play reads “► Play” and isn't lit",
               "%s, %s" % (b.get("text"), b["cls"]))
-    ev.equal(app.one(name="Stop")["enabled"], False, "Stop is dimmed")
+    ev.equal(app.one(name="Stop")["enabled"], True, "and Stop isn't dimmed (it goes back to frame 3)")
     ev.equal(frame_readout(app), "4 / 4", "the Frame readout stays on 4 / 4")
 
 
@@ -1058,7 +1055,10 @@ def play_43(app, midi, ev):
     ev.expect(grid == {(2, 1): "Blue", (2, 3): None} and frame2 == {(2, 1): "Blue"},
               "the grid and frame 2 are unchanged while playing (Follow doesn't apply during playback)",
               "grid %r; frame 2 holds %r" % (grid, frame2))
-    ev.equal(midi.texts(m2), ["CC 10 = 1 ch1", "CC 12 = 10 ch1"], "on Stop the monitor gets CC 10 = 1, CC 12 = 10")
+    ev.expect(find_seq(midi, m2, ["CC 10 = 1 ch1", "CC 12 = 10 ch1"]),
+              "on Stop the monitor gets CC 10 = 1, CC 12 = 10", midi.texts(m2))
+    ev.expect(order(arrivals(midi, m2)) == [1] and len(midi.texts(m2)) == 5, "along with the change back to frame 1",
+              midi.texts(m2))
 
 
 @check("play-44")
