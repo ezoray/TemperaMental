@@ -9,7 +9,8 @@ namespace TemperaMental.Applications.Core
     // the left column's height); this opens it at DefaultWidth × DefaultHeight on a Retina Mac's first run and if it's
     // smaller than the minimum (a size saved by an earlier version), and doesn't let it be made smaller than MinWidth ×
     // MinHeight, once a resize has settled. At start it also keeps the window inside the screen's work area (clear of
-    // the menu bar and the Dock or taskbar): macOS lets a window run under the Dock, which hid the bottom of the app.
+    // the menu bar and the Dock or taskbar): macOS lets a window run under the Dock, which hid the bottom of the app. An app
+    // closed in full screen opens in it again: then this is done with the window it has on leaving it.
     // The sizes are in points, what the user sees. Unity sizes a macOS window in pixels, so on a Retina screen (2
     // pixels a point) its 1440 × 900 is a window half as wide and high as meant, with the UI drawn at half size; the
     // sizes are multiplied by the window's pixels per point there. Windows sizes stay in pixels, as before 2.0.
@@ -25,6 +26,9 @@ namespace TemperaMental.Applications.Core
 
         const float ResizeDelay = 0.75f;
         float resizeTimer;
+
+        // opened in full screen, so the first window is still to come, and to be fitted
+        bool isFitDue;
 
         float pixelsPerPoint = 1f;
 
@@ -51,8 +55,14 @@ namespace TemperaMental.Applications.Core
             Debug.Log($"Window {Screen.width} × {Screen.height} pixels, {pixelsPerPoint} a point, " +
                       $"display {Screen.currentResolution.width} × {Screen.currentResolution.height}, full screen {Screen.fullScreen}");
 
-            if (Screen.fullScreen) return;
+            isFitDue = Screen.fullScreen;
+            if (!isFitDue) FitWindow();
+        }
 
+        // the window's first size: the default one where it's too small or Unity's own first one, else what it was in points,
+        // and no larger than the work area
+        void FitWindow()
+        {
             Vector2Int area = WorkAreaInPoints();
             Debug.Log($"Work area {area.x} × {area.y} points");
 
@@ -203,7 +213,12 @@ namespace TemperaMental.Applications.Core
 
         private void Update()
         {
-            if (Screen.fullScreen) return;
+            if (Screen.fullScreen)
+            {
+                // any size it has on leaving is a new one
+                if (isFitDue) lastWidth = 0;
+                return;
+            }
 
             if (Screen.width != lastWidth || Screen.height != lastHeight)
             {
@@ -221,6 +236,14 @@ namespace TemperaMental.Applications.Core
 
             // the window may have moved to a screen with another density
             pixelsPerPoint = PixelsPerPoint(pixelsPerPoint);
+
+            if (isFitDue)
+            {
+                isFitDue = false;
+                FitWindow();
+                return;
+            }
+
             SaveScale();
             if (IsLargeEnough()) return;
 

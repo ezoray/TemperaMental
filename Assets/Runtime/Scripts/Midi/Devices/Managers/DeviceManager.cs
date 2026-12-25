@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Multimedia;
 using TemperaMental.Applications.Config;
 using TemperaMental.Logs;
@@ -15,7 +16,7 @@ namespace TemperaMental.Midi.Devices
     // Finds MIDI devices and opens the chosen output (emitter CCs, clock out) and input (Tempera notes, clock in).
     // Device changes are polled under Windows, which has no callbacks, and reported by DevicesWatcher elsewhere.
     // The last chosen devices are remembered, selected at start-up and selected again when they reconnect. Without them, a
-    // Tempera is, at start-up or when it's switched on later.
+    // Tempera is, at start-up or when it's switched on later. In can be left at None, which is remembered too.
     // Initial and reconnect selection go through the dropdowns (onInitial...Found), the same path as a user's choice.
     public class DeviceManager : MonoBehaviour
     {
@@ -38,6 +39,10 @@ namespace TemperaMental.Midi.Devices
 
         InputDevice currentInput;
         string currentInputName;
+
+        // None was chosen for In, so none is chosen for it by itself. It's saved in the last used one's place, as Clock to's
+        // None is
+        bool isInputNone;
 
         // Clock from / Clock to: "" means the same device as In / Out, ClockToNone means no clock out
         string clockInputChoice = "";
@@ -101,9 +106,16 @@ namespace TemperaMental.Midi.Devices
             standInPrefsKey = ConfigRegistry.Midi.OutputStandInPrefsKey;
             standIn = PlayerPrefs.GetString(standInPrefsKey, "");
             clockToNone = ConfigRegistry.Midi.ClockToNoneValue;
+            isInputNone = PlayerPrefs.GetString(inputPrefsKey, "") == clockToNone;
             keysChoice = PlayerPrefs.GetString(KeysPrefsKey, "");
             outputScheduler = FindAnyObjectByType<MidiOutputScheduler>();
         }
+
+        // In's port, null while it has none
+        public string InputName => currentInputName;
+
+        // what In's menu shows: the port, "" for None, or null while nothing has been chosen
+        private string ShownInput => currentInputName ?? (isInputNone ? "" : null);
 
         // "" for none, else an input's name
         public string KeysChoice => keysChoice;
@@ -175,13 +187,27 @@ namespace TemperaMental.Midi.Devices
         }
 
         // Clock from and Keys from can be the same port (a sequencer sending both). Windows lets a port be opened only
-        // once, so they share one handle
+        // once, so they share one handle.
+        // It's listening when it's handed over: that is what takes the port, so only then is it known whether another app
+        // has it
         private InputDevice OpenInput(string name)
         {
             if (clockInput != null && clockInputName == name) return clockInput;
             if (keysInput != null && keysInputName == name) return keysInput;
 
-            return InputDevice.GetByName(name);
+            InputDevice device = InputDevice.GetByName(name);
+
+            try
+            {
+                device.SilentNoteOnPolicy = SilentNoteOnPolicy.NoteOff;
+                device.StartEventsListening();
+                return device;
+            }
+            catch
+            {
+                DisposeInput(device, name);
+                throw;
+            }
         }
 
         // closes an input no longer used by In, Clock from or Keys from. Listeners only unsubscribe (a shared handle
@@ -294,7 +320,7 @@ namespace TemperaMental.Midi.Devices
             connectedInputs = inputs;
 
             onDevicesUpdated?.Invoke(connectedOutputs, currentOutputName);
-            onInputDevicesUpdated?.Invoke(connectedInputs, currentInputName);
+            onInputDevicesUpdated?.Invoke(connectedInputs, ShownInput);
 
             if (isInitialSync)
             {
@@ -461,9 +487,11 @@ namespace TemperaMental.Midi.Devices
 
         private string PreferredOutput(List<string> names) => Preferred(names, PlayerPrefs.GetString(outputPrefsKey, ""));
 
-        // never the port Keys from is using: In would take it over and turn Keys from off
+        // none if None was chosen, and never the port Keys from is using: In would take it over and turn Keys from off
         private string PreferredInput(List<string> names)
         {
+            if (isInputNone) return null;
+
             string preferred = Preferred(names, PlayerPrefs.GetString(inputPrefsKey, ""));
             return preferred == keysChoice ? null : preferred;
         }
@@ -476,12 +504,7 @@ namespace TemperaMental.Midi.Devices
 
         private void HandleInitialSelection()
         {
-            if (connectedOutputs.Count == 0)
-            {
-                // a warning, so the first page's hint leaves it on the message line
-                LogMan.LogWarning("No MIDI devices detected");
-            }
-            else
+            if (connectedOutputs.Count > 0)
             {
                 string output = PreferredOutput(connectedOutputs);
 
@@ -492,6 +515,10 @@ namespace TemperaMental.Midi.Devices
             // In has no stand-in: only the last used one or a Tempera is opened without being asked for
             string input = PreferredInput(connectedInputs);
             if (input != null) onInitialInputDeviceFound?.Invoke(input);
+
+            // after In's message, and a warning, so the first page's hint leaves it on the message line
+            if (connectedOutputs.Count == 0)
+                LogMan.LogWarning(connectedInputs.Count == 0 ? "No MIDI devices detected" : "No MIDI outputs detected");
         }
 
         // a port chosen by hand is never replaced
@@ -529,7 +556,7 @@ namespace TemperaMental.Midi.Devices
                 PlayerPrefs.Save();
 
                 onDeviceSelected?.Invoke(currentOutput);
-                LogMan.Log($"Output '{deviceName}' selected");
+                LogMan.Log($"Out: {deviceName}");
             }
             catch (Exception ex)
             {
@@ -547,46 +574,68 @@ namespace TemperaMental.Midi.Devices
             ApplyClockRouting();
         }
 
+        // "" for None
         public void SetInputDevice(string deviceName)
         {
+            if (string.IsNullOrEmpty(deviceName)) CloseInputForNone();
+            else if (deviceName != currentInputName) OpenInputDevice(deviceName);
+
+            ApplyClockRouting();
+            ApplyKeysRouting();
+        }
+
+        private void CloseInputForNone()
+        {
+            CloseInput();
+
+            isInputNone = true;
+            PlayerPrefs.SetString(inputPrefsKey, clockToNone);
+            PlayerPrefs.Save();
+
+            LogMan.Log($"In: {ConfigRegistry.UI.NoneText}");
+        }
+
+        // the old In is let go only once the new one is open: where another app has that port, In stays as it was
+        private void OpenInputDevice(string deviceName)
+        {
+            // Windows only lets a port be opened once, so the clock lets go of it, and so does Keys from, which can't be the
+            // In device: its notes would go back to it. Both get it back if it doesn't open
+            if (clockInputName == deviceName) CloseClockInput();
+            if (keysInputName == deviceName) CloseKeysInput();
+
+            InputDevice device;
+
             try
             {
-                CloseInput();
-
-                // the port is about to become the In device, so it no longer needs its own clock handle
-                if (clockInputName == deviceName) CloseClockInput();
-
-                // nor Keys from, which can't be the In device: its notes would go back to it
-                if (keysChoice == deviceName)
-                {
-                    CloseKeysInput();
-                    keysChoice = "";
-                    PlayerPrefs.SetString(KeysPrefsKey, "");
-                    LogMan.Log($"Keys from is now none: {deviceName} is In");
-                }
-
-                currentInput = InputDevice.GetByName(deviceName);
-                currentInputName = deviceName;
-
-                PlayerPrefs.SetString(inputPrefsKey, deviceName);
-                PlayerPrefs.Save();
-
-                onInputDeviceSelected?.Invoke(currentInput);
-                LogMan.Log($"Input '{deviceName}' selected");
+                device = OpenInput(deviceName);
             }
             catch (Exception ex)
             {
                 LogMan.LogError($"Failed to open input {deviceName}: {ex.Message}");
 
-                currentInput = null;
-                currentInputName = null;
-
-                // kept in the menu, to try again
-                onInputDevicesUpdated?.Invoke(connectedInputs, currentInputName);
+                // the menu goes back to what In still is, with the port kept in it, to try again
+                onInputDevicesUpdated?.Invoke(connectedInputs, ShownInput);
+                return;
             }
 
-            ApplyClockRouting();
-            ApplyKeysRouting();
+            CloseInput();
+
+            currentInput = device;
+            currentInputName = deviceName;
+            isInputNone = false;
+
+            if (keysChoice == deviceName)
+            {
+                keysChoice = "";
+                PlayerPrefs.SetString(KeysPrefsKey, "");
+                LogMan.Log($"Keys from: {ConfigRegistry.UI.NoneText}, as {deviceName} is In");
+            }
+
+            PlayerPrefs.SetString(inputPrefsKey, deviceName);
+            PlayerPrefs.Save();
+
+            onInputDeviceSelected?.Invoke(currentInput);
+            LogMan.Log($"In: {deviceName}");
         }
 
         private List<string> GetOutputNames()

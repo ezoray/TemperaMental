@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace TemperaMental.UI.Display.MainView
 {
-    // The beat light at the start of the status line: amber on each beat of the click, brighter on the bar's first.
+    // The beat light at the start of the status line: light blue on each beat while playing, or while a recording is armed,
+    // and white on the first of every four.
     public class BeatLightUIManager : MonoBehaviour
     {
         [SerializeField] float flashSeconds = 0.12f;

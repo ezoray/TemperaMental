@@ -7,7 +7,8 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Devices
 {
-    // One of the header's device menus (In or Out): lists the ports, shows the one in use, and reports a choice.
+    // One of the header's device menus (In or Out): lists the ports, shows the one in use, and reports a choice. In's has
+    // None as well, reported as "" (without an Out nothing would play, so that has none).
     public class DeviceUIManager : MonoBehaviour
     {
         [Tooltip("The DropdownField in Main.uxml: InDevice or OutDevice")]
@@ -17,11 +18,15 @@ namespace TemperaMental.UI.Devices
 
         string noDevicesText;
         string selectDeviceText;
+        string noneText;
+
+        bool HasNone => elementName == "InDevice";
 
         private void Awake()
         {
             noDevicesText = ConfigRegistry.UI.NoDevicesText;
             selectDeviceText = ConfigRegistry.UI.SelectDeviceText;
+            noneText = ConfigRegistry.UI.NoneText;
         }
 
         private void Start()
@@ -45,7 +50,7 @@ namespace TemperaMental.UI.Devices
                 field.SetValueWithoutNotify(device);
             });
 
-            onDeviceChanged?.Invoke(device);
+            onDeviceChanged?.Invoke(HasNone && device == noneText ? "" : device);
         }
 
         // kept for the scene's listeners: the old dropdown's index
@@ -63,6 +68,7 @@ namespace TemperaMental.UI.Devices
             });
         }
 
+        // currentDevice: the port in use, "" for None, null while nothing has been chosen
         public void ActionOnDevicesUpdated(List<string> newList, string currentDevice)
         {
             UiRoot.ForEach(elementName, element =>
@@ -77,12 +83,17 @@ namespace TemperaMental.UI.Devices
                     return;
                 }
 
+                string shown = HasNone && currentDevice == "" ? noneText
+                    : currentDevice != null && newList.Contains(currentDevice) ? currentDevice
+                    : selectDeviceText;
+
                 field.SetEnabled(true);
                 var options = new List<string>();
-                if (currentDevice == null || !newList.Contains(currentDevice)) options.Add(selectDeviceText);
+                if (shown == selectDeviceText) options.Add(selectDeviceText);
+                if (HasNone) options.Add(noneText);
                 options.AddRange(newList);
                 field.choices = options;
-                field.SetValueWithoutNotify(currentDevice != null && newList.Contains(currentDevice) ? currentDevice : selectDeviceText);
+                field.SetValueWithoutNotify(shown);
             });
         }
     }

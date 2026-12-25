@@ -617,7 +617,7 @@ namespace TemperaMental.Frames
         {
             isErasing = !isErasing;
 
-            LogMan.LogTemp(isErasing ? "Erase on: click or drag to remove" : "Erase off");
+            LogMan.LogTemp(isErasing ? "Tool: Erase" : "Tool: Draw");
             onEraseToolChanged?.Invoke(isErasing);
         }
 

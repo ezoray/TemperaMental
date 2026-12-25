@@ -8,9 +8,23 @@ namespace TemperaMental.UI.Settings.App
 {
     // Recording settings, all switches on the Record page: Mode, Trigger, Start from and Length in Recording,
     // Count-in, Touch starts and Quantise in Timing, Keep in take in Voice. Count-in dims with the Touch trigger, Touch
-    // starts with Start and Now: neither applies.
+    // starts with Start and Now, and both in Receive, where the recording starts with the clock followed: neither applies.
     public class RecordSettingsUIManager : MonoBehaviour
     {
+        ClockSettingsManager clock;
+        RecordTrigger trigger;
+
+        private void Awake()
+        {
+            clock = UiRoot.Find<ClockSettingsManager>();
+            if (clock != null) clock.ModeChanged += ShowWhatApplies;
+        }
+
+        private void OnDestroy()
+        {
+            if (clock != null) clock.ModeChanged -= ShowWhatApplies;
+        }
+
         private void Start()
         {
             var record = UiRoot.Find<RecordSettingsEventController>();
@@ -28,9 +42,17 @@ namespace TemperaMental.UI.Settings.App
 
         public void ActionOnTriggerChanged(RecordTrigger value)
         {
+            trigger = value;
             UiRoot.SetSeg("RecordTriggerSeg", (int)value);
-            UiRoot.SetEnabled("CountInField", value != RecordTrigger.Touch);
-            UiRoot.SetEnabled("TouchStartField", value == RecordTrigger.Touch || value == RecordTrigger.Either);
+            ShowWhatApplies();
+        }
+
+        private void ShowWhatApplies()
+        {
+            bool isFollowing = clock != null && clock.ClockMode == ClockMode.Receive;
+
+            UiRoot.SetEnabled("CountInField", trigger != RecordTrigger.Touch && !isFollowing);
+            UiRoot.SetEnabled("TouchStartField", (trigger == RecordTrigger.Touch || trigger == RecordTrigger.Either) && !isFollowing);
         }
 
         public void ActionOnKeepHoldChanged(bool isKept) => UiRoot.SetSeg("KeepHoldSeg", isKept ? 1 : 0);

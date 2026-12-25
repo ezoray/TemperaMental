@@ -38,7 +38,7 @@ namespace TemperaMental.UI.Settings.Transforms
             ShowMode(transformDetail.TransformMode);
 
             bool hasModes = transformType != TransformType.Swap;
-            UiRoot.SetEnabled("TransformModeSeg", hasModes);
+            UiRoot.SetEnabled("TransformModeField", hasModes);
         }
     }
 }

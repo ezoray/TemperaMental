@@ -77,7 +77,7 @@
 
 /* ---------- panels: the window's slate, each with its own blocks and a raised edge (UiRoot adds both) ---------- */
 .panel { background-color: var(--slate); }
-.frame-bar, .row-panel, .page-panel, .transport { margin-top: 8px; }
+.frame-bar, .page-panel, .transport { margin-top: 8px; }
 
 .panel-texture, .panel-shadow {
     position: absolute;
@@ -334,12 +334,6 @@
 /* a disabled button stays raised (the default theme would fade it to half); only its text dims */
 .btn:disabled { opacity: 1; color: var(--disabled); }
 
-/* ---------- the row under the screen: a page's actions (Compose, Sound) ---------- */
-.row-panel { height: 52px; padding: 9px 10px; flex-direction: row; flex-shrink: 0; }
-.row-panel--hidden { display: none; }
-.row { flex-grow: 1; flex-direction: row; display: none; }
-.row--shown { display: flex; }
-
 /* ---------- switches: a recessed track, the option that's on raised and lit ---------- */
 .seg {
     flex-direction: row;
@@ -396,13 +390,17 @@
     flex-grow: 1;
     flex-basis: 0;
     padding-left: 16px;
-    padding-right: 8px;
+    padding-right: 2px;
     overflow: hidden;
     border-left-width: 1px;
     border-left-color: #15181B;
 }
 .readout.is-first { border-left-width: 0; }
+.readout-head { flex-direction: row; }
 .readout-label { font-size: 11px; color: #8A979E; -unity-font-style: bold; letter-spacing: 1px; padding: 0; }
+/* what the value belongs to, beside its label (Sound's Last names the parameter): the longest, Yellow shape attack, just
+   fits where the page is at its narrowest (a 4:3 window) */
+.readout-name { letter-spacing: 0; color: #C7D4DB; margin-left: 6px; flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .readout-value {
     font-size: 28px;
     -unity-font-style: bold;
@@ -484,7 +482,8 @@
 .field { flex-direction: row; align-items: center; margin-bottom: 10px; }
 .field--last { margin-bottom: 0; }
 .field-label { width: 112px; color: var(--muted); padding: 0; }
-/* a field that doesn't apply (Clock from outside Receive, Count-in for Touch) dims as a whole, label too */
+/* a field that has no effect as things are (Clock from outside Receive, Count-in in it, Wrap for all but Shift) dims as a
+   whole, label too */
 .field:disabled { opacity: 0.4; }
 .field:disabled .unity-disabled, .field:disabled .seg { opacity: 1; }
 .field > .seg, .field > .btn, .field > .bar-row { flex-grow: 1; }
@@ -524,7 +523,7 @@
     border-bottom-color: #3A3C41;
 }
 
-/* Compose: Frames in two rows of three, as wide as the section */
+/* Compose: Frames in three rows of three, as wide as the section */
 .grid3 { flex-direction: column; }
 .grid3 > * { margin-bottom: 8px; }
 .grid3 > .is-last { margin-bottom: 0; }
@@ -538,8 +537,13 @@
 .pad-row > * { margin-right: 8px; }
 .pad-row > .is-last { margin-right: 0; }
 
-/* Play: the mute circles */
-.mute-row { justify-content: space-between; padding: 2px 4px; margin-bottom: 10px; }
+/* Transform: beside the name of each type that repeats while stopped (TransformUIManager places it, as the name is centred) */
+.running-dot { position: absolute; width: 8px; height: 8px; border-radius: 4px; background-color: var(--on); display: none; }
+.running-dot--shown { display: flex; }
+
+/* Play: the mute circles, with the room that makes their section as tall as Tempo beside it, so that the next headings are
+   level */
+.mute-row { justify-content: space-around; padding: 6px 4px; margin-bottom: 10px; }
 
 /* Record: what's needed, ticked or not. One line each, however many notes are sounding: the page hasn't room for
    more */
@@ -557,8 +561,9 @@
 
 /* ---------- the frame strip on Compose and Play: the seven frames around the current one, drawn small ---------- */
 /* Where the page hasn't room for the columns and the strip at full size (at 854, the least the panel scales to), the
-   columns keep their height and the pictures shrink (to 72 there), kept square by FrameUIManager */
-#PageCompose > .cols, #PagePlay > .cols { flex-shrink: 0; }
+   columns keep their height and the pictures shrink (to 80 there), kept square by FrameUIManager. The columns are as tall
+   on both pages, so that the strip is in the same place */
+#PageCompose > .cols, #PagePlay > .cols { flex-shrink: 0; min-height: 384px; }
 .sequence-strip { margin-top: 12px; margin-bottom: 0; flex-shrink: 1; min-height: 0; }
 .strip-head { height: 30px; margin-bottom: 8px; flex-shrink: 0; }
 .strip-head > .cap { margin-bottom: 0; }
@@ -605,8 +610,8 @@
 
 /* ---------- Sound: the Emitters table is one section, Effects one per column, Tracks the volumes, the modulators and
    Hold ---------- */
-/* the section switch heads the page (with Per frame on Sound); it doesn't shrink when a section (the Keys list) is
-   taller than the page */
+/* the section switch heads the page (with Send all, Unset all and Per frame on Sound); it doesn't shrink when a section
+   (the Keys list) is taller than the page */
 .sound-head, .setup-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 12px; }
 .sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 13px; white-space: normal; padding: 0; margin-right: 16px; }
 .sound-section { display: none; flex-grow: 1; flex-direction: column; }
@@ -620,7 +625,7 @@
 #KeyScroll, #LogList, .log-box { flex-basis: 0; min-height: 0; }
 /* Effects and Tracks: two columns in one section, 32 apart */
 .sound-columns { flex-direction: row; flex-shrink: 0; }
-.sound-row { flex-direction: row; align-items: center; height: 23px; }
+.sound-row { flex-direction: row; align-items: center; height: 26px; }
 .sound-name { width: 120px; padding: 0; font-size: 13px; white-space: nowrap; overflow: hidden; }
 .sound-cell { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; margin-left: 18px; }
 /* an unset slider keeps a hollow knob (at 0) and no fill, so it still reads as a control; its value is - */

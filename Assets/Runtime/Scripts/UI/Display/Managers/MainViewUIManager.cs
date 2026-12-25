@@ -13,8 +13,9 @@ namespace TemperaMental.UI.Display.MainView
     public class MainViewUIManager : MonoBehaviour
     {
         // the display's top line: four readouts, chosen by the page (see PageReadouts)
-        // the readouts panel (Main.uxml): ReadoutLabel0–3 / ReadoutValue0–3, then the status line (ClockStatus,
-        // SoundStatus, RecordStatus) and Message, which shows the log line and temporary messages
+        // the readouts panel (Main.uxml): ReadoutLabel0–3 / ReadoutName0–3 (what the value belongs to, for Last only) /
+        // ReadoutValue0–3, then the status line (ClockStatus, SoundStatus, RecordStatus) and Message, which shows the log line
+        // and temporary messages
         const int Slots = 4;
 
         [Tooltip("For the current frame's event and note counts")]
@@ -182,10 +183,18 @@ namespace TemperaMental.UI.Display.MainView
         {
         }
 
-        // the Sound page: the last change and how many are set
-        public void ActionOnSoundSummaryChanged(string last, int setCount, int total)
+        // the Sound page: the last change (the parameter beside the label, its value under them) and how many are set
+        string lastSoundName = "";
+
+        public void ActionOnSoundSummaryChanged(string lastName, string lastValue, int setCount, int total)
         {
-            SetReadout(Readout.Last, string.IsNullOrEmpty(last) ? noneText : last);
+            if (lastName != lastSoundName)
+            {
+                lastSoundName = lastName;
+                RefreshReadout(Readout.Last);
+            }
+
+            SetReadout(Readout.Last, string.IsNullOrEmpty(lastValue) ? noneText : lastValue);
             SetReadout(Readout.Set, $"{setCount} / {total}");
         }
 
@@ -238,7 +247,11 @@ namespace TemperaMental.UI.Display.MainView
             if (readoutTexts[(int)readout] == text) return;
 
             readoutTexts[(int)readout] = text;
+            RefreshReadout(readout);
+        }
 
+        private void RefreshReadout(Readout readout)
+        {
             for (int slot = 0; slot < shownReadouts.Length; slot++)
             {
                 if (shownReadouts[slot] == readout) RefreshSlot(slot);
@@ -249,6 +262,7 @@ namespace TemperaMental.UI.Display.MainView
         {
             if (slot >= Slots) return;
 
+            UiRoot.SetText("ReadoutName" + slot, shownReadouts[slot] == Readout.Last ? lastSoundName : "");
             UiRoot.SetText("ReadoutValue" + slot, readoutTexts[(int)shownReadouts[slot]] ?? "");
         }
 

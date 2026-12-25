@@ -84,7 +84,7 @@ namespace TemperaMental.Midi.Playbacks
 
             if (!isClickOn) StopScheduled();
 
-            LogMan.LogTemp(isClickOn ? "Click on" : "Click off");
+            LogMan.LogTemp(isClickOn ? "Click: On" : "Click: Off");
             onClickChanged?.Invoke(isClickOn);
         }
 

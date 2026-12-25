@@ -54,14 +54,14 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- right: readouts, the page's row, the page, transport -->
+            <!-- right: readouts, the page, transport -->
             <ui:VisualElement name="Right" class="right">
                 <ui:VisualElement name="Readouts" class="panel readouts">
                     <ui:VisualElement class="readout-row">
-                        <ui:VisualElement class="readout"><ui:Label name="ReadoutLabel0" class="readout-label" /><ui:Label name="ReadoutValue0" class="readout-value" /></ui:VisualElement>
-                        <ui:VisualElement class="readout"><ui:Label name="ReadoutLabel1" class="readout-label" /><ui:Label name="ReadoutValue1" class="readout-value" /></ui:VisualElement>
-                        <ui:VisualElement class="readout"><ui:Label name="ReadoutLabel2" class="readout-label" /><ui:Label name="ReadoutValue2" class="readout-value" /></ui:VisualElement>
-                        <ui:VisualElement class="readout"><ui:Label name="ReadoutLabel3" class="readout-label" /><ui:Label name="ReadoutValue3" class="readout-value" /></ui:VisualElement>
+                        <ui:VisualElement class="readout"><ui:VisualElement class="readout-head"><ui:Label name="ReadoutLabel0" class="readout-label" /><ui:Label name="ReadoutName0" class="readout-label readout-name" /></ui:VisualElement><ui:Label name="ReadoutValue0" class="readout-value" /></ui:VisualElement>
+                        <ui:VisualElement class="readout"><ui:VisualElement class="readout-head"><ui:Label name="ReadoutLabel1" class="readout-label" /><ui:Label name="ReadoutName1" class="readout-label readout-name" /></ui:VisualElement><ui:Label name="ReadoutValue1" class="readout-value" /></ui:VisualElement>
+                        <ui:VisualElement class="readout"><ui:VisualElement class="readout-head"><ui:Label name="ReadoutLabel2" class="readout-label" /><ui:Label name="ReadoutName2" class="readout-label readout-name" /></ui:VisualElement><ui:Label name="ReadoutValue2" class="readout-value" /></ui:VisualElement>
+                        <ui:VisualElement class="readout"><ui:VisualElement class="readout-head"><ui:Label name="ReadoutLabel3" class="readout-label" /><ui:Label name="ReadoutName3" class="readout-label readout-name" /></ui:VisualElement><ui:Label name="ReadoutValue3" class="readout-value" /></ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="status-bar">
                         <ui:VisualElement name="BeatLight" class="beat-light" />
@@ -72,36 +72,29 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <ui:VisualElement name="RowPanel" class="panel row-panel">
-                    <ui:VisualElement name="RowCompose" class="row">
-                        <ui:Button name="Load" text="Load…" class="btn grow gate-file" style="height: 34px; margin: 0 4px;" />
-                        <ui:Button name="Append" text="Append…" class="btn grow gate-file" style="height: 34px; margin: 0 4px;" />
-                        <ui:Button name="Save" text="Save…" class="btn grow gate-file" style="height: 34px; margin: 0 4px;" />
-                    </ui:VisualElement>
-                    <ui:VisualElement name="RowSound" class="row">
-                        <ui:Button name="SendAll" text="Send all" class="btn grow" style="height: 34px; margin: 0 4px;" />
-                        <ui:Button name="UnsetAll" text="Unset all" class="btn grow" style="height: 34px; margin: 0 4px;" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-
                 <ui:VisualElement name="PagePanel" class="panel page-panel">
 
-                    <!-- Compose: Frames and Drawing | Tempo, Audition, Canvas; the frames around the current one -->
+                    <!-- Compose: Frames and Drawing | Tempo, Playback, Canvas, as on Play; the frames around the current one -->
                     <ui:VisualElement name="PageCompose" class="page">
                         <ui:VisualElement class="cols">
                             <ui:VisualElement class="col col--main">
                                 <ui:VisualElement class="section">
                                     <ui:Label text="FRAMES" class="cap" />
-                                    <ui:VisualElement class="grid3 gate-create">
-                                        <ui:VisualElement class="bar-row gap">
+                                    <ui:VisualElement class="grid3">
+                                        <ui:VisualElement class="bar-row gap gate-create">
                                             <ui:Button name="New" text="New" class="btn grow" />
                                             <ui:Button name="Duplicate" text="Duplicate" class="btn grow" />
                                             <ui:Button name="ClearFrame" text="Clear" class="btn grow" />
                                         </ui:VisualElement>
-                                        <ui:VisualElement class="bar-row gap">
+                                        <ui:VisualElement class="bar-row gap gate-create">
                                             <ui:Button name="Copy" text="Copy" class="btn grow" />
                                             <ui:Button name="Paste" text="Paste" class="btn grow" />
                                             <ui:Button name="Delete" text="Delete" class="btn grow" />
+                                        </ui:VisualElement>
+                                        <ui:VisualElement class="bar-row gap gate-file">
+                                            <ui:Button name="Load" text="Load…" class="btn grow" />
+                                            <ui:Button name="Append" text="Append…" class="btn grow" />
+                                            <ui:Button name="Save" text="Save…" class="btn grow" />
                                         </ui:VisualElement>
                                     </ui:VisualElement>
                                 </ui:VisualElement>
@@ -135,8 +128,9 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
-                                    <ui:Label text="AUDITION" class="cap" />
-                                    <ui:VisualElement class="field field--last gate-playback"><ui:Label text="Loop" class="field-label" style="width: 64px;" /><ui:VisualElement name="LoopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
+                                    <ui:Label text="PLAYBACK" class="cap" />
+                                    <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" style="width: 64px;" /><ui:VisualElement name="LoopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
+                                    <ui:VisualElement class="field field--last gate-playback"><ui:VisualElement name="DirectionSeg" class="seg"><ui:Button text="Forward" class="seg-opt" /><ui:Button text="Reverse" class="seg-opt" /><ui:Button text="Ping-pong" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="CANVAS" class="cap" />
@@ -159,14 +153,19 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Play: Playback and Clock | Tempo, Mute, Canvas; the frames around the current one -->
+                    <!-- Play: Mute and Clock | Tempo, Playback, Canvas, as on Compose; the frames around the current one -->
                     <ui:VisualElement name="PagePlay" class="page">
                         <ui:VisualElement class="cols">
                             <ui:VisualElement class="col col--main">
                                 <ui:VisualElement class="section">
-                                    <ui:Label text="PLAYBACK" class="cap" />
-                                    <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" /><ui:VisualElement name="LoopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
-                                    <ui:VisualElement class="field field--last gate-playback"><ui:Label text="Direction" class="field-label" /><ui:VisualElement name="DirectionSeg" class="seg"><ui:Button text="Forward" class="seg-opt" /><ui:Button text="Reverse" class="seg-opt" /><ui:Button text="Ping-pong" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
+                                    <ui:Label text="MUTE" class="cap" />
+                                    <ui:VisualElement class="bar-row mute-row">
+                                        <ui:Button name="MuteBlue" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
+                                        <ui:Button name="MuteRed" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
+                                        <ui:Button name="MuteYellow" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
+                                        <ui:Button name="MuteGreen" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
+                                    </ui:VisualElement>
+                                    <ui:Label text="A muted colour stays off on the Tempera; the frames keep it." class="hint" />
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="CLOCK" class="cap" />
@@ -176,9 +175,9 @@
                                         <ui:Label name="ClockToWarning" text="! Nothing goes out until you choose where" class="warning" />
                                         <ui:VisualElement name="ClockFromField" class="field"><ui:Label text="Clock from" class="field-label" /><ui:DropdownField name="ClockFromMenu" class="menu" /></ui:VisualElement>
                                         <ui:Label name="ClockFromWarning" text="! Not connected, so nothing comes in" class="warning" />
-                                        <ui:VisualElement class="field"><ui:Label text="Start/Stop" class="field-label" /><ui:VisualElement name="StartStopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
+                                        <ui:VisualElement class="field field--last"><ui:Label text="Start/Stop" class="field-label" /><ui:VisualElement name="StartStopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="filler" />
-                                        <ui:Label text="Send: the app keeps time and Clock to follows it. Receive: the app follows Clock from." class="hint" />
+                                        <ui:Label name="ClockHelp" text="Send drives Clock to; Receive follows Clock from." class="hint" style="margin-top: 10px;" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>
@@ -203,14 +202,9 @@
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
-                                    <ui:Label text="MUTE" class="cap" />
-                                    <ui:VisualElement class="bar-row mute-row">
-                                        <ui:Button name="MuteBlue" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
-                                        <ui:Button name="MuteRed" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
-                                        <ui:Button name="MuteYellow" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
-                                        <ui:Button name="MuteGreen" class="emitter"><ui:VisualElement class="mute-strike" /></ui:Button>
-                                    </ui:VisualElement>
-                                    <ui:Label text="A muted colour stays off on the Tempera; the frames keep it." class="hint" />
+                                    <ui:Label text="PLAYBACK" class="cap" />
+                                    <ui:VisualElement class="field gate-playback"><ui:Label text="Loop" class="field-label" style="width: 64px;" /><ui:VisualElement name="LoopSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
+                                    <ui:VisualElement class="field field--last gate-playback"><ui:VisualElement name="DirectionSeg" class="seg"><ui:Button text="Forward" class="seg-opt" /><ui:Button text="Reverse" class="seg-opt" /><ui:Button text="Ping-pong" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="CANVAS" class="cap" />
@@ -237,7 +231,7 @@
                                 <ui:VisualElement class="section">
                                     <ui:Label text="TRANSFORM" class="cap" />
                                     <ui:VisualElement class="gate-transform"><ui:VisualElement name="TransformTypeSeg" class="seg">
-                                        <ui:Button text="Shift" class="seg-opt" /><ui:Button text="Random" class="seg-opt" /><ui:Button text="Flip" class="seg-opt" /><ui:Button text="Rotate" class="seg-opt" /><ui:Button text="Swap" class="seg-opt" />
+                                        <ui:Button text="Shift" class="seg-opt"><ui:VisualElement class="running-dot" picking-mode="Ignore" /></ui:Button><ui:Button text="Random" class="seg-opt"><ui:VisualElement class="running-dot" picking-mode="Ignore" /></ui:Button><ui:Button text="Flip" class="seg-opt"><ui:VisualElement class="running-dot" picking-mode="Ignore" /></ui:Button><ui:Button text="Rotate" class="seg-opt"><ui:VisualElement class="running-dot" picking-mode="Ignore" /></ui:Button><ui:Button text="Swap" class="seg-opt"><ui:VisualElement class="running-dot" picking-mode="Ignore" /></ui:Button>
                                     </ui:VisualElement></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
@@ -252,10 +246,10 @@
                                 <ui:VisualElement class="section">
                                     <ui:Label text="SETTINGS" class="cap" />
                                     <ui:VisualElement class="gate-transform grow">
-                                        <ui:VisualElement class="field"><ui:Label text="Mode" class="field-label" /><ui:VisualElement name="TransformModeSeg" class="seg"><ui:Button text="Simple" class="seg-opt" /><ui:Button text="Individual" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
+                                        <ui:VisualElement name="TransformModeField" class="field"><ui:Label text="Mode" class="field-label" /><ui:VisualElement name="TransformModeSeg" class="seg"><ui:Button text="Simple" class="seg-opt" /><ui:Button text="Individual" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="field"><ui:Label text="Rate" class="field-label" /><ui:VisualElement name="RateSeg" class="seg"><ui:Button text="Off" class="seg-opt" /><ui:Button text="16" class="seg-opt" /><ui:Button text="8" class="seg-opt" /><ui:Button text="4" class="seg-opt" /><ui:Button text="2" class="seg-opt" /><ui:Button text="Beat" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="field"><ui:Label text="Latch" class="field-label" /><ui:VisualElement name="LatchSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
-                                        <ui:VisualElement class="field"><ui:Label text="Wrap" class="field-label" /><ui:VisualElement name="WrapSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
+                                        <ui:VisualElement name="WrapField" class="field"><ui:Label text="Wrap" class="field-label" /><ui:VisualElement name="WrapSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="field"><ui:Label text="Overlap" class="field-label" /><ui:VisualElement name="OverlapSeg" class="seg"><ui:Button text="Delete" class="seg-opt" /><ui:Button text="Under" class="seg-opt" /><ui:Button text="Over" class="seg-opt" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="field"><ui:Label text="Rec results" class="field-label" /><ui:VisualElement name="RecResultsSeg" class="seg seg--onoff"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement></ui:VisualElement>
                                         <ui:VisualElement class="filler" />
@@ -312,8 +306,7 @@
                                 <ui:VisualElement class="section">
                                     <ui:Label text="STATUS" class="cap" />
                                     <ui:Label name="RecordStatusTitle" text="Not ready" class="status-title" />
-                                    <ui:VisualElement class="check"><ui:Label name="CheckInMark" text="✓" class="check-mark" /><ui:Label name="CheckInText" text="In is the Tempera" class="check-text" /></ui:VisualElement>
-                                    <ui:VisualElement class="check"><ui:Label name="CheckControlMark" text="✓" class="check-mark" /><ui:Label name="CheckControlText" text="Control channel 16" class="check-text" /></ui:VisualElement>
+                                    <ui:VisualElement class="check"><ui:Label name="CheckInMark" text="✓" class="check-mark" /><ui:Label name="CheckInText" text="Listening to Tempera on Control channel 16" class="check-text" /></ui:VisualElement>
                                     <ui:VisualElement class="check"><ui:Label name="CheckVoiceMark" text="!" class="check-mark check-mark--missing" /><ui:Label name="CheckVoiceText" text="No note is playing: the Tempera will be silent" class="check-text" /></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
@@ -372,13 +365,15 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Sound: the section switch and Per frame, then the section; help at each section's foot -->
+                    <!-- Sound: the section switch, Send all, Unset all and Per frame, then the section; help at each section's foot -->
                     <ui:VisualElement name="PageSound" class="page">
                         <ui:VisualElement class="sound-head">
                             <ui:VisualElement name="SoundSectionSeg" class="seg" style="width: 300px;"><ui:Button text="Emitters" class="seg-opt" /><ui:Button text="Effects" class="seg-opt" /><ui:Button text="Tracks" class="seg-opt" /></ui:VisualElement>
                             <ui:VisualElement class="spacer" />
+                            <ui:Button name="SendAll" text="Send all" class="btn" style="width: 104px; padding: 0 8px; margin-right: 8px;" />
+                            <ui:Button name="UnsetAll" text="Unset all" class="btn" style="width: 104px; padding: 0 8px; margin-right: 20px;" />
                             <ui:Label text="Per frame" class="field-label" style="width: 72px;" />
-                            <ui:VisualElement name="PerFrameSeg" class="seg seg--onoff" style="width: 168px;"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement>
+                            <ui:VisualElement name="PerFrameSeg" class="seg seg--onoff" style="width: 118px;"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="SoundEmitters" class="sound-section section" />
                         <ui:VisualElement name="SoundEffects" class="sound-section section" />
@@ -406,7 +401,7 @@
                                     <ui:Label text="TEMPERA" class="cap" />
                                     <ui:VisualElement class="setting"><ui:VisualElement class="field"><ui:Label text="MIDI channel" class="field-label" /><ui:VisualElement class="bar-row gap grow"><ui:Button name="ChannelMinus" text="−" class="btn btn--square" /><ui:Label name="ChannelValue" text="1" class="valbox grow" /><ui:Button name="ChannelPlus" text="+" class="btn btn--square" /></ui:VisualElement></ui:VisualElement><ui:Label text="The Tempera listens on it for the app's CCs and notes." class="setting-note" /></ui:VisualElement>
                                     <ui:VisualElement class="setting"><ui:VisualElement class="field"><ui:Label text="Control channel" class="field-label" /><ui:VisualElement class="bar-row gap grow"><ui:Button name="ControlMinus" text="−" class="btn btn--square" /><ui:Label name="ControlValue" text="16" class="valbox grow" /><ui:Button name="ControlPlus" text="+" class="btn btn--square" /></ui:VisualElement></ui:VisualElement><ui:Label text="The Tempera sends its emitter placements on it (its Control MIDI channel)." class="setting-note" /></ui:VisualElement>
-                                    <ui:VisualElement class="setting"><ui:VisualElement class="field"><ui:Label text="2-Lane" class="field-label" /><ui:VisualElement class="bar-row chips grow"><ui:Button name="TwoLaneBlue" text="Blue" class="btn chip grow" /><ui:Button name="TwoLaneRed" text="Red" class="btn chip grow" /><ui:Button name="TwoLaneYellow" text="Yellow" class="btn chip grow" /><ui:Button name="TwoLaneGreen" text="Green" class="btn chip grow" /></ui:VisualElement></ui:VisualElement><ui:Label text="Light a colour as on the Tempera: its two columns all become that colour." class="setting-note" /></ui:VisualElement>
+                                    <ui:VisualElement class="setting"><ui:VisualElement class="field"><ui:Label text="2-Lane" class="field-label" /><ui:VisualElement class="bar-row chips grow"><ui:Button name="TwoLaneBlue" text="Blue" class="btn chip grow" /><ui:Button name="TwoLaneRed" text="Red" class="btn chip grow" /><ui:Button name="TwoLaneYellow" text="Yellow" class="btn chip grow" /><ui:Button name="TwoLaneGreen" text="Green" class="btn chip grow" /></ui:VisualElement></ui:VisualElement><ui:Label text="Light a colour as on the Tempera: emitters placed or moved into its two columns become that colour." class="setting-note" /></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
                                     <ui:Label text="APP" class="cap" />

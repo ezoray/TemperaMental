@@ -11,8 +11,9 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Transforms
 {
-    // The Transform page: the type, the colours taking part, the rate, Latch, Wrap and Overlap, the direction pad, Random
-    // count and Reset. A hint says what the selected transform will do, and how many emitters are covered by others.
+    // The Transform page: the type (a dot beside each that repeats), the colours taking part, the rate, Latch, Wrap and
+    // Overlap, the direction pad, Random count and Reset. A hint says what the selected transform will do, and how many
+    // emitters are covered by others.
     public class TransformUIManager : MonoBehaviour
     {
         static readonly string[] EmitterNames = { "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen" };
@@ -22,6 +23,10 @@ namespace TemperaMental.UI.Transforms
         static readonly string[] DirectionNames = { "DirUp", "DirDown", "DirLeft", "DirRight" };
         static readonly string[] DirectionKeys = { "Direction/Up", "Direction/Down", "Direction/Left", "Direction/Right" };
         static readonly string[] TypeKeys = { "Transform/Shift", "Transform/Random", "Transform/Flip", "Transform/Rotate", "Transform/Swap" };
+
+        // the theme's .running-dot, and how far it is from its word
+        const float DotSize = 8f;
+        const float DotGap = 6f;
 
         // the rate as a number of beats (RatePairs' values), passed on to TransformEventController
         [SerializeField] UnityEvent<float> onTransformRateChanged;
@@ -73,6 +78,7 @@ namespace TemperaMental.UI.Transforms
                 UiRoot.BindKey(TypeKeys[i], () => transforms.OnClickSetTransformType(index), "TransformTypeSeg",
                     tip: ((TransformType)i).ToString(), option: i);
             }
+            UiRoot.ForEach("TransformTypeSeg", PlaceDots);
 
             for (int i = 0; i < EmitterNames.Length; i++)
             {
@@ -91,7 +97,8 @@ namespace TemperaMental.UI.Transforms
             UiRoot.BindSeg("LatchSeg", index => { if ((index == 1) != isLatched) transforms.OnClickToggleLatching(); });
             UiRoot.BindKey("Transform/Latch", () => transforms.OnClickToggleLatching(), "LatchSeg", tip: "Latch");
             UiRoot.BindSeg("WrapSeg", index => { if ((index == 1) != isWrapping) transforms.OnClickToggleWrapping(); });
-            UiRoot.BindKey("Transform/Wrap", () => transforms.OnClickToggleWrapping(), "WrapSeg", tip: "Wrap");
+            UiRoot.BindKey("Transform/Wrap", () => transforms.OnClickToggleWrapping(), "WrapSeg", tip: "Wrap",
+                whenLocked: () => LogMan.LogTemp("Only Shift wraps"));
             UiRoot.BindSeg("OverlapSeg", index => transforms.OnClickOverlap(index));
             UiRoot.BindKey("Transform/Overlap", () => transforms.OnClickNextOverlap(), "OverlapSeg");
             UiRoot.Tip("OverlapSeg", "An emitter that lands on another is deleted", 0, "Transform/Overlap");
@@ -123,10 +130,12 @@ namespace TemperaMental.UI.Transforms
 
             manager.OverlapChanged += ShowOverlap;
             manager.RandomStepChanged += ShowHint;
+            manager.RunningChanged += ShowRunning;
             frames.TransformRecordingChanged += ActionOnRecResultsChanged;
             ShowRate(rate);
             ShowCircles();
             ShowOverlap(manager.Overlap);
+            ShowRunning(manager.Running);
         }
 
         private void OnDestroy()
@@ -135,6 +144,7 @@ namespace TemperaMental.UI.Transforms
             {
                 manager.OverlapChanged -= ShowOverlap;
                 manager.RandomStepChanged -= ShowHint;
+                manager.RunningChanged -= ShowRunning;
             }
             if (frames != null) frames.TransformRecordingChanged -= ActionOnRecResultsChanged;
         }
@@ -146,6 +156,47 @@ namespace TemperaMental.UI.Transforms
             overlap = newOverlap;
             UiRoot.SetSeg("OverlapSeg", (int)overlap);
             ShowHint();
+        }
+
+        // a dot beside each type that repeats, and its tooltip says so: the rest of the page is about the type chosen
+        private static void ShowRunning(int running)
+        {
+            UiRoot.ForEach("TransformTypeSeg", types =>
+            {
+                for (int i = 0; i < types.childCount; i++)
+                    types[i].Q(className: "running-dot")?.EnableInClassList("running-dot--shown", (running & (1 << i)) != 0);
+            });
+
+            for (int i = 0; i < TypeKeys.Length; i++)
+            {
+                TransformType transformType = (TransformType)i;
+                UiRoot.SetTip("key:" + TypeKeys[i], (running & (1 << i)) != 0
+                    ? $"{transformType} is latched: it repeats while stopped"
+                    : transformType.ToString());
+            }
+        }
+
+        // each dot just right of its word, which is centred in its option. The option's edge, which it only has while it's
+        // chosen, moves what's in it, so that is taken off
+        private static void PlaceDots(VisualElement types)
+        {
+            foreach (VisualElement type in types.Children())
+            {
+                VisualElement dot = type.Q(className: "running-dot");
+                if (dot == null || !(type is Button option)) continue;
+
+                void Place()
+                {
+                    float word = option.MeasureTextSize(option.text, 0, VisualElement.MeasureMode.Undefined, 0,
+                        VisualElement.MeasureMode.Undefined).x;
+
+                    dot.style.left = (option.layout.width + word) / 2 + DotGap - option.resolvedStyle.borderLeftWidth;
+                    dot.style.top = (option.layout.height - DotSize) / 2 - option.resolvedStyle.borderTopWidth;
+                }
+
+                option.RegisterCallback<GeometryChangedEvent>(_ => Place());
+                dot.RegisterCallback<GeometryChangedEvent>(_ => Place());
+            }
         }
 
         // the old rate slider's path, kept for the scene's listener
@@ -243,6 +294,7 @@ namespace TemperaMental.UI.Transforms
             SetActiveEmitters(transformDetail.ActiveEmitters);
             ShowCircles();
             UiRoot.SetSeg("TransformTypeSeg", (int)transformType);
+            UiRoot.SetEnabled("WrapField", transformType == TransformType.Shift);
 
             for (int i = 0; i < DirectionNames.Length; i++)
             {

@@ -275,12 +275,13 @@ namespace TemperaMental.UI.Toolkit
 
         // a key with no button of its own (its control is a segmented switch): it works while the element named
         // `enabledBy` is enabled. Its tooltip names the key: on the switch, or on its option number `option` where each
-        // option has a key of its own
+        // option has a key of its own (SetTip changes it by the name "key:" + actionPath). `whenLocked` is as for Bind
         public static void BindKey(string actionPath, Action onPress, string enabledBy, bool canRepeat = false, string tip = null,
-            int option = -1)
+            int option = -1, Action whenLocked = null)
         {
             if (Instance == null) return;
             var binding = Instance.BindInternal("key:" + actionPath, onPress, actionPath, canRepeat, tip, false);
+            binding.WhenLocked = whenLocked;
             if (string.IsNullOrEmpty(enabledBy)) return;
 
             Do(r => r.Query(enabledBy).ForEach(e =>

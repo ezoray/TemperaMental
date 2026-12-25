@@ -30,6 +30,10 @@ namespace TemperaMental.Settings
         string clockTo;
 
         [SerializeField] UnityEvent<ClockMode> onClockModeChanged = new UnityEvent<ClockMode>();
+
+        // with onClockModeChanged, for what isn't wired in the scene
+        public event Action ModeChanged;
+
         [SerializeField] UnityEvent<bool> onSendStartStopChanged = new UnityEvent<bool>();
         [SerializeField] UnityEvent<string> onClockFromChanged = new UnityEvent<string>();
         [SerializeField] UnityEvent<string> onClockToChanged = new UnityEvent<string>();
@@ -60,7 +64,7 @@ namespace TemperaMental.Settings
         // raised in Start rather than Awake so every listener has finished its own Awake
         private void Start()
         {
-            onClockModeChanged?.Invoke(clockMode);
+            RaiseClockMode();
             onSendStartStopChanged?.Invoke(isStartStopSent);
             onClockFromChanged?.Invoke(clockFrom);
             onClockToChanged?.Invoke(clockTo);
@@ -78,7 +82,13 @@ namespace TemperaMental.Settings
             if (newMode == clockMode || Array.IndexOf(Modes, newMode) < 0) return;
 
             clockMode = newMode;
+            RaiseClockMode();
+        }
+
+        private void RaiseClockMode()
+        {
             onClockModeChanged?.Invoke(clockMode);
+            ModeChanged?.Invoke();
         }
 
         public void ToggleSendStartStop() => SetSendStartStop(!isStartStopSent);

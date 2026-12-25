@@ -8,7 +8,7 @@ using UnityEngine.Serialization;
 
 namespace TemperaMental.UI.Pages
 {
-    // The page tabs in the header (F1–F6), a switch whose chosen option is the page shown: each page shows its own row (RowX) and page (PageX) on the right; the grid,
+    // The page tabs in the header (F1–F6), a switch whose chosen option is the page shown (PageX, on the right); the grid,
     // readouts and transport stay. The page shown is remembered. Pressing the shown page's tab again raises
     // onPageReselected (Sound and Setup step to their next section).
     public class PageUIManager : MonoBehaviour
@@ -70,12 +70,7 @@ namespace TemperaMental.UI.Pages
                 bool isShown = i == (int)page;
                 UiRoot.SetClass("Tab" + Names[i], "seg-opt--on", isShown);
                 UiRoot.SetClass("Page" + Names[i], "page--shown", isShown);
-                UiRoot.SetClass("Row" + Names[i], "row--shown", isShown);
             }
-
-            // the row under the readouts holds actions: only Compose (files) and Sound (Send all, Unset all) have any.
-            // The other pages keep their settings in their sections, so the page takes the row's room
-            UiRoot.SetClass("RowPanel", "row-panel--hidden", page != AppPage.Compose && page != AppPage.Sound);
 
             // one lead action a page: Play, except on Record, where Record leads
             UiRoot.SetClass("PlayPause", "btn--lead", page != AppPage.Record);

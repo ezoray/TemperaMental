@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace TemperaMental.UI.Settings.App
 {
-    // The Compose row (Load, Append, Save), Follow Tempera in Compose › Drawing, Save on the Record page, and the Control channel on the
-    // Setup page (also named in the Record page's checks).
+    // Load, Append and Save in Compose › Frames, Save on the Record page, Follow Tempera in Compose › Drawing, and the
+    // Control channel on the Setup page.
     public class TemperaSettingsUIManager : MonoBehaviour
     {
         private void Start()
@@ -27,7 +27,6 @@ namespace TemperaMental.UI.Settings.App
         public void ActionOnControlChannelChanged(int channel)
         {
             UiRoot.SetText("ControlValue", channel.ToString());
-            UiRoot.SetText("CheckControlText", $"Listening on Control channel {channel}");
         }
 
         bool isFollowing;

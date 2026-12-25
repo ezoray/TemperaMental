@@ -61,6 +61,11 @@ namespace TemperaMental.Transforms
         // Random's Up or Down has changed how many it adds or removes at a time
         public event Action RandomStepChanged;
 
+        // another set of transforms repeats
+        public event Action<int> RunningChanged;
+
+        int running;
+
         private void Awake()
         {
             randomTransformService = (RandomTransformService)transformServices[(int)TransformType.Random];
@@ -200,6 +205,28 @@ namespace TemperaMental.Transforms
             return soonest;
         }
 
+        // the transforms that repeat while stopped (latched, with a direction and a rate): a bit for each TransformType
+        public int Running => running;
+
+        // after anything that can change which do, all of it on the main thread
+        private void CheckRunning()
+        {
+            int newRunning = 0;
+
+            lock (transformLock)
+            {
+                for (int i = 0; i < transformServices.Count; i++)
+                {
+                    if (transformServices[i].BeatsToNextFire > 0) newRunning |= 1 << i;
+                }
+            }
+
+            if (newRunning == running) return;
+
+            running = newRunning;
+            RunningChanged?.Invoke(running);
+        }
+
         public void HandleDirectionChange(FrameSnapshot frame, int directionValue)
         {
             int step = RandomStep;
@@ -210,6 +237,7 @@ namespace TemperaMental.Transforms
             }
 
             if (RandomStep != step) RandomStepChanged?.Invoke();
+            CheckRunning();
             RaiseImmediateResult();
         }
 
@@ -238,12 +266,8 @@ namespace TemperaMental.Transforms
             PlayerPrefs.SetInt(overlapPrefsKey, (int)overlap);
             PlayerPrefs.Save();
 
-            LogMan.LogTemp(overlap switch
-            {
-                TransformOverlap.Under => "Overlap Under: an emitter that lands on another goes under it",
-                TransformOverlap.Over => "Overlap Over: an emitter that lands on another goes over it",
-                _ => "Overlap Delete: an emitter that lands on another is deleted"
-            });
+            // what each does is in the options' tooltips
+            LogMan.LogTemp($"Overlap: {overlap}");
 
             OverlapChanged?.Invoke(overlap);
         }
@@ -258,6 +282,7 @@ namespace TemperaMental.Transforms
                 isLatched = transformServices[(int)currentTransformType].IsLatched;
             }
 
+            CheckRunning();
             if (!isLatched) EndLatchedRun();
         }
 
@@ -268,6 +293,7 @@ namespace TemperaMental.Transforms
                 transformServices[(int)currentTransformType].SetTransformRate(rate);
             }
 
+            CheckRunning();
             onTransformRateChanged?.Invoke(rate);
         }
 
@@ -301,6 +327,7 @@ namespace TemperaMental.Transforms
                 transformMode = transformServices[(int)transformType].ChangeTransformMode();
             }
 
+            CheckRunning();
             onTransformModeChanged?.Invoke(transformType, transformMode);
 
             if (transformType == currentTransformType)
@@ -348,6 +375,7 @@ namespace TemperaMental.Transforms
                 activeEmitters = transformServices[(int)currentTransformType].GetActiveEmitters();
             }
 
+            CheckRunning();
             EndLatchedRun();
             LogMan.Log("Transforms reset");
 
@@ -365,6 +393,7 @@ namespace TemperaMental.Transforms
                 }
             }
 
+            CheckRunning();
             EndLatchedRun();
         }
 

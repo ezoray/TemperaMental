@@ -36,17 +36,15 @@ namespace TemperaMental.Midi.Core
         public readonly struct Parameter
         {
             public readonly string Name;
-            public readonly string ShortName;
             public readonly int ControlNumber;
             public readonly Section Section;
 
             // On / Off (0 / 127) rather than a slider: the damper
             public readonly bool IsSwitch;
 
-            public Parameter(string name, string shortName, int controlNumber, Section section, bool isSwitch = false)
+            public Parameter(string name, int controlNumber, Section section, bool isSwitch = false)
             {
                 Name = name;
-                ShortName = shortName;
                 ControlNumber = controlNumber;
                 Section = section;
                 IsSwitch = isSwitch;
@@ -60,12 +58,6 @@ namespace TemperaMental.Midi.Core
         {
             "Volume", "Length cell", "Length note", "Density", "Shape", "Shape attack", "Pan", "Tune spread",
             "Octave", "Relative X", "Relative Y", "Spray X", "Spray Y", "Tone width", "Tone centre", "FX send"
-        };
-
-        static readonly string[] EmitterShortNames =
-        {
-            "vol", "len cell", "len note", "dens", "shape", "attack", "pan", "spread",
-            "oct", "rel X", "rel Y", "spray X", "spray Y", "tone W", "tone C", "send"
         };
 
         // CC for each colour's parameters, in EmitterRowNames order (Red and Green skip CCs used for other things)
@@ -89,6 +81,10 @@ namespace TemperaMental.Midi.Core
 
         public static int ModulatorIndex(int modulator) => FirstTrackIndex + 8 + modulator;
 
+        // a row's name after its colour's: "volume" and "relative X", but "FX send"
+        private static string AfterAnother(string name) =>
+            char.IsUpper(name[1]) ? name : char.ToLowerInvariant(name[0]) + name.Substring(1);
+
         private static Parameter[] BuildParameters()
         {
             var list = new List<Parameter>();
@@ -97,42 +93,42 @@ namespace TemperaMental.Midi.Core
             {
                 for (int colour = 0; colour < 4; colour++)
                 {
-                    list.Add(new Parameter($"{ColourNames[colour]} {EmitterRowNames[row].ToLowerInvariant()}",
-                        $"{ColourNames[colour]} {EmitterShortNames[row]}", EmitterControls[colour][row], Section.Emitters));
+                    list.Add(new Parameter($"{ColourNames[colour]} {AfterAnother(EmitterRowNames[row])}",
+                        EmitterControls[colour][row], Section.Emitters));
                 }
             }
 
-            void Effect(string name, string shortName, int cc, bool isSwitch = false) =>
-                list.Add(new Parameter(name, shortName, cc, Section.Effects, isSwitch));
+            void Effect(string name, int cc, bool isSwitch = false) =>
+                list.Add(new Parameter(name, cc, Section.Effects, isSwitch));
 
-            Effect("Filter cutoff", "Cutoff", 24);
-            Effect("Filter resonance", "Res", 25);
-            Effect("Reverb size", "Rev size", 17);
-            Effect("Reverb colour", "Rev col", 18);
-            Effect("Reverb mix", "Rev mix", 19);
-            Effect("Delay feedback", "Dly fb", 20);
-            Effect("Delay time", "Dly time", 21);
-            Effect("Delay colour", "Dly col", 22);
-            Effect("Delay mix", "Dly mix", 23);
-            Effect("Chorus depth", "Cho depth", 26);
-            Effect("Chorus speed", "Cho speed", 27);
-            Effect("Chorus flange", "Flange", 28);
-            Effect("Chorus mix", "Cho mix", 29);
-            Effect("Attack", "Attack", 13);
-            Effect("Decay", "Decay", 14);
-            Effect("Sustain", "Sustain", 15);
-            Effect("Release", "Release", 16);
-            Effect("Mod wheel", "Mod wheel", 1);
-            Effect("Damper", "Damper", 64, isSwitch: true);
+            Effect("Filter cutoff", 24);
+            Effect("Filter resonance", 25);
+            Effect("Reverb size", 17);
+            Effect("Reverb colour", 18);
+            Effect("Reverb mix", 19);
+            Effect("Delay feedback", 20);
+            Effect("Delay time", 21);
+            Effect("Delay colour", 22);
+            Effect("Delay mix", 23);
+            Effect("Chorus depth", 26);
+            Effect("Chorus speed", 27);
+            Effect("Chorus flange", 28);
+            Effect("Chorus mix", 29);
+            Effect("Attack", 13);
+            Effect("Decay", 14);
+            Effect("Sustain", 15);
+            Effect("Release", 16);
+            Effect("Mod wheel", 1);
+            Effect("Damper", 64, isSwitch: true);
 
             Debug.Assert(list.Count == FirstTrackIndex, "Sound parameters: the effects count is out of step");
 
             int[] trackVolumes = { 30, 31, 33, 34, 35, 36, 37, 39 };
             for (int track = 0; track < trackVolumes.Length; track++)
-                list.Add(new Parameter($"Track {track + 1} volume", $"Trk {track + 1} vol", trackVolumes[track], Section.Tracks));
+                list.Add(new Parameter($"Track {track + 1} volume", trackVolumes[track], Section.Tracks));
 
             for (int modulator = 0; modulator < 10; modulator++)
-                list.Add(new Parameter($"Modulator {modulator + 1} size", $"Mod {modulator + 1}", 110 + modulator, Section.Tracks));
+                list.Add(new Parameter($"Modulator {modulator + 1} size", 110 + modulator, Section.Tracks));
 
             return list.ToArray();
         }
@@ -143,8 +139,9 @@ namespace TemperaMental.Midi.Core
         // (index into Parameters, value 0–127 or Unset, ValueKind)
         [SerializeField] UnityEvent<int, int, int> onParameterShown = new UnityEvent<int, int, int>();
 
-        // the last change ("Cutoff 88"), and how many of the sequence's own values are set, for the display
-        [SerializeField] UnityEvent<string, int, int> onSummaryChanged = new UnityEvent<string, int, int>();
+        // the last change ("Filter cutoff", "88"; both empty when there's none to show), how many of the sequence's own values
+        // are set, and out of how many, for the display
+        [SerializeField] UnityEvent<string, string, int, int> onSummaryChanged = new UnityEvent<string, string, int, int>();
 
         [SerializeField] UnityEvent<bool> onLoadSendsChanged = new UnityEvent<bool>();
 
@@ -177,7 +174,8 @@ namespace TemperaMental.Midi.Core
         bool isPlaying;
         bool isApplyPending;
         int currentFrameNumber = 1;
-        string lastChange = "";
+        string lastName = "";
+        string lastValue = "";
 
         private void Awake()
         {
@@ -224,7 +222,7 @@ namespace TemperaMental.Midi.Core
 
             value = Mathf.Clamp(value, 0, 127);
             Parameter parameter = Parameters[index];
-            lastChange = DescribeChange(index, value);
+            SetLastChange(index, value);
 
             if (isPerFrame && isPlaying)
             {
@@ -255,12 +253,19 @@ namespace TemperaMental.Midi.Core
             RaiseSummary();
         }
 
-        // "Cutoff 88", "Damper on"
-        private static string DescribeChange(int index, int value)
+        // "Filter cutoff" and "88", "Damper" and "On"
+        private void SetLastChange(int index, int value)
         {
             Parameter parameter = Parameters[index];
 
-            return $"{parameter.ShortName} {(parameter.IsSwitch ? (value >= 64 ? "on" : "off") : value.ToString())}";
+            lastName = parameter.Name;
+            lastValue = !parameter.IsSwitch ? value.ToString() : value >= 64 ? "On" : "Off";
+        }
+
+        private void ClearLastChange()
+        {
+            lastName = "";
+            lastValue = "";
         }
 
         // switches an On / Off parameter (the damper)
@@ -297,7 +302,7 @@ namespace TemperaMental.Midi.Core
                     return;
                 }
 
-                lastChange = "";
+                ClearLastChange();
                 LogMan.LogTemp($"{parameter.Name} unset in frame {currentFrameNumber}");
                 RaiseSummary();
                 return;
@@ -309,7 +314,7 @@ namespace TemperaMental.Midi.Core
 
             values[index] = Unset;
             isSendPending[index] = false;
-            lastChange = "";
+            ClearLastChange();
             Publish();
             RefreshShown(force: false);
 
@@ -403,7 +408,7 @@ namespace TemperaMental.Midi.Core
             }
         }
 
-        // --- the row ---
+        // --- the page's actions ---
 
         // sends every set value again (what's in effect at this frame), e.g. after the Tempera was switched on or
         // another canvas loaded
@@ -448,7 +453,7 @@ namespace TemperaMental.Midi.Core
                 return;
             }
 
-            lastChange = "";
+            ClearLastChange();
             LogMan.LogTemp($"Sound changes taken out of frame {currentFrameNumber}");
             RaiseSummary();
         }
@@ -464,7 +469,7 @@ namespace TemperaMental.Midi.Core
                 isSendPending[i] = false;
             }
 
-            lastChange = "";
+            ClearLastChange();
             Publish();
             RefreshShown(force: false);
 
@@ -521,7 +526,7 @@ namespace TemperaMental.Midi.Core
             Publish();
             RefreshShown(force: false);
 
-            lastChange = "";
+            ClearLastChange();
             RaiseSummary();
         }
 
@@ -538,7 +543,7 @@ namespace TemperaMental.Midi.Core
         public void RestoreValues(int[] byControl, bool isSent, bool isAll = false)
         {
             int changedCount = 0;
-            lastChange = "";
+            ClearLastChange();
 
             for (int i = 0; i < values.Length; i++)
             {
@@ -551,7 +556,9 @@ namespace TemperaMental.Midi.Core
                     isSendPending[i] = false;
                     ReleaseLiveValue(Parameters[i].ControlNumber);
                     changedCount++;
-                    lastChange = changedCount == 1 && value != Unset ? DescribeChange(i, value) : "";
+
+                    if (changedCount == 1 && value != Unset) SetLastChange(i, value);
+                    else ClearLastChange();
                 }
 
                 if (isSent && value != Unset && (isChanged || isAll)) isSendPending[i] = true;
@@ -680,7 +687,7 @@ namespace TemperaMental.Midi.Core
             int count = 0;
             foreach (int value in values) if (value != Unset) count++;
 
-            onSummaryChanged?.Invoke(lastChange, count, values.Length);
+            onSummaryChanged?.Invoke(lastName, lastValue, count, values.Length);
         }
     }
 }

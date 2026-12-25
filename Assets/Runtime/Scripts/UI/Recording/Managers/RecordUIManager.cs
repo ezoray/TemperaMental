@@ -9,6 +9,7 @@ using TemperaMental.Midi.Devices;
 using TemperaMental.Midi.Input;
 using TemperaMental.Midi.Playbacks;
 using TemperaMental.Recording;
+using TemperaMental.Settings;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -35,6 +36,7 @@ namespace TemperaMental.UI.Recording
         KeysThruManager keys;
         DeviceManager devices;
         FrameSequenceManager sequencer;
+        TemperaSettingsManager tempera;
 
         private void Awake()
         {
@@ -54,6 +56,7 @@ namespace TemperaMental.UI.Recording
             keys = UiRoot.Find<KeysThruManager>();
             devices = UiRoot.Find<DeviceManager>();
             sequencer = UiRoot.Find<FrameSequenceManager>();
+            tempera = UiRoot.Find<TemperaSettingsManager>();
 
             if (devices != null)
             {
@@ -130,7 +133,10 @@ namespace TemperaMental.UI.Recording
             isListening = record != null && record.IsInputListening;
             UiRoot.SetText("CheckInMark", isListening ? "✓" : "!");
             UiRoot.SetClass("CheckInMark", "check-mark--missing", !isListening);
-            UiRoot.SetText("CheckInText", isListening ? "In is set" : "Choose the Tempera as In (top right)");
+            // the port and the channel, as either can be the wrong one
+            UiRoot.SetText("CheckInText", isListening
+                ? $"Listening to {devices.InputName} on Control channel {tempera.ControlChannel}"
+                : "Choose the Tempera as In (top right)");
 
             ShowVoice();
             ShowState();

@@ -459,7 +459,7 @@ namespace TemperaMental.Midi.Playbacks
         {
             LoadLoopRange(start, end);
 
-            LogMan.LogTemp(HasLoopRange ? $"Loop range {loopStart} to {loopEnd}" : "Loop range: all frames");
+            LogMan.LogTemp(HasLoopRange ? $"Loop range: {loopStart} to {loopEnd}" : "Loop range: all frames");
         }
 
         // a loaded file's own, without the message: Load has one for the whole file

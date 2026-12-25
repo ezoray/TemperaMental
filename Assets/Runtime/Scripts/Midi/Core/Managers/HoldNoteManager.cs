@@ -76,7 +76,7 @@ namespace TemperaMental.Midi.Core
             PlayerPrefs.SetInt(NotePrefsKey, note);
             PlayerPrefs.Save();
 
-            LogMan.LogTemp($"Hold note {Frames.FrameEvent.NoteName(note)}");
+            LogMan.LogTemp($"Hold note: {Frames.FrameEvent.NoteName(note)}");
             onNoteChanged?.Invoke(note);
         }
 
@@ -102,7 +102,7 @@ namespace TemperaMental.Midi.Core
             PlayerPrefs.SetInt(VelocityPrefsKey, velocity);
             PlayerPrefs.Save();
 
-            LogMan.LogTemp($"Hold velocity {velocity}");
+            LogMan.LogTemp($"Hold velocity: {velocity}");
             onVelocityChanged?.Invoke(velocity);
         }
 
@@ -117,7 +117,7 @@ namespace TemperaMental.Midi.Core
             if (isHolding) SendOn();
             else SendOff();
 
-            LogMan.LogTemp(isHolding ? $"Holding note {Frames.FrameEvent.NoteName(note)}" : "Hold off");
+            LogMan.LogTemp(isHolding ? $"Hold: On ({Frames.FrameEvent.NoteName(note)})" : "Hold: Off");
             onHoldChanged?.Invoke(isHolding);
         }
 
