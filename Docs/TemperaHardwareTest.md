@@ -3,9 +3,10 @@
 A short session with the real Tempera to check the parts that have only been tested with simulated notes. Test
 numbers in brackets refer to the list in [MidiClockRedesign.md](MidiClockRedesign.md), section 1. About 20 minutes.
 
-**Watch the MIDI monitor while you go.** Incoming messages flash on the display's message line, and everything is logged
-with timings to `~/Library/Application Support/com_ezoray/TemperaMental/midi-monitor.log` (the previous run is kept
-as `midi-monitor.prev.log`). Tempera notes are labelled, e.g. `Tempera: place track 1 row 1 (cell 0)`,
+**Watch the MIDI monitor while you go.** Incoming messages flash on the display's message line in words, e.g. "In: Tempera
+placed an emitter, track 1 row 1", and everything is logged with timings to
+`~/Library/Application Support/com_ezoray/TemperaMental/midi-monitor.log` (the previous run is kept as
+`midi-monitor.prev.log`). There Tempera notes are labelled, e.g. `Tempera: place track 1 row 1 (cell 0)`,
 `Tempera: select Green`, `Tempera: remove …`. Track 1 is the left column and row 1 the top row.
 
 ## Setup
