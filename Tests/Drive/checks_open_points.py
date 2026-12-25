@@ -60,10 +60,10 @@ def points_1(app, midi, ev):
     t = now_ns()
     ended = finished(app, 5 * BEAT + 1)
     ev.equal(arrived_since(midi, m, t), [3, 4, 3, 2], "Frames 3, 4, 3 and 2 arrive next")
-    ev.expect(ended, "then “Playback Finished”", history(app)[-3:])
+    ev.expect(ended, "then “Finished”", history(app)[-3:])
     said = new_messages(app, before)
-    ev.expect("Ping-pong: forwards, then back" in said and "Playing backwards" not in said,
-              "The message line said “Ping-pong: forwards, then back”, and never “Playing backwards”", said)
+    ev.expect("Direction: Ping-pong" in said and "Direction: Reverse" not in said,
+              "The message line said “Direction: Ping-pong”, and never “Direction: Reverse”", said)
 
 
 @check("points-2")
@@ -90,8 +90,8 @@ def points_3(app, midi, ev):
     t = now_ns()
     app.wait(seconds=3 * BEAT + 0.2)
     said = new_messages(app, before)
-    ev.expect("Clock Internal, Start/Stop ON" in said and "Clock Receive, Start/Stop ON" not in said,
-              "The message line says “Clock Internal, Start/Stop ON”, and never “Clock Receive, Start/Stop ON”", said)
+    ev.expect("Clock mode: Internal" in said and "Clock mode: Receive" not in said,
+              "The message line says “Clock mode: Internal”, and never “Clock mode: Receive”", said)
     after = [(k, at) for k, at in arrivals(midi, m) if at > t]
     ev.expect(order(after)[:3] == [3, 4, 1] and near(gaps_ms(after)[:2], BEAT_MS, 12),
               "Frames 3, 4 and 1 go on arriving, a beat apart", "%r, %r ms apart" % (order(after), gaps_ms(after)))
@@ -145,7 +145,7 @@ def points_6(app, midi, ev):
     app.wait(seconds=0.4)
     ev.expect(order(arrivals(midi, m)) == [2] and frame_readout(app) == "2 / 4",
               "Frame 2 arrives and the Frame readout shows 2 / 4", "%r, %s" % (order(arrivals(midi, m)), frame_readout(app)))
-    ev.expect("Playback Stopped" in seen, "The message line says “Playback Stopped”", seen)
+    ev.expect("Stopped" in seen, "The message line says “Stopped”", seen)
     ev.equal(app.one(name="Stop")["enabled"], False, "Stop is dimmed")
 
 
@@ -156,7 +156,7 @@ def points_7(app, midi, ev):
     app.page("Play")
     app.click(name="PlayPause")
     ended = finished(app, 3 * BEAT + 1)
-    ev.expect(ended, "(“Playback Finished”)", history(app)[-2:])
+    ev.expect(ended, "(“Finished”)", history(app)[-2:])
     ev.equal(app.one(name="Stop")["enabled"], False, "Stop is dimmed: there is nowhere to go back to")
 
 
@@ -302,7 +302,8 @@ def points_14(app, midi, ev):
     load(app, "Pattern.mid")
     ev.equal(canvas(app), "5", "Compose › Canvas shows 5")
     lines = rec.log_texts(app)
-    ev.expect("File's canvas is 5, not sent" in lines, "The log (Setup › Log) has “File's canvas is 5, not sent”", lines[-6:])
+    want = "Loaded 8 frames; canvas 5 and 3 Sound values not sent"
+    ev.expect(want in lines, "The log (Setup › Log) has “%s”" % want, lines[-6:])
 
 
 def replaced_by_load(app, ev):
@@ -557,11 +558,11 @@ def points_28(app, midi, ev):
     click_row(app, 2)
     app.wait(frames=3)
     ev.equal(outlined(rec.take_rows(app)), ["2"], "(Take 2's row clicked)")
-    shown = message_after(app, lambda: app.click(name="TakesEarlier"), "Before the first take")
-    ev.equal((outlined(rec.take_rows(app)), shown), (["0"], "Before the first take"),
-             "◀ outlines “Before recording”, and the message line shows “Before the first take”")
+    shown = message_after(app, lambda: app.click(name="TakesEarlier"), "Before recording")
+    ev.equal((outlined(rec.take_rows(app)), shown), (["0"], "Before recording"),
+             "◀ outlines “Before recording”, and the message line shows “Before recording”")
     in_sight(app, ev, "◀")
-    want = "Take 2 of 21: Replace, 1 frame"
+    want = "Take 2 of 21: Replace, 1 frame, 0 events"
     shown = message_after(app, lambda: app.click(name="TakesLater"), want)
     ev.equal((outlined(rec.take_rows(app)), shown), (["2"], want), "► outlines Take 2, and the message line shows “%s”" % want)
 
@@ -612,7 +613,7 @@ def points_29(app, midi, ev):
     ev.note("reached column %s; unlatched at column %s" % (reached, blue_column(app, 1)))
     said = undo(app)
     ev.equal(emitters(app), {(1, 1): "Blue"}, "Blue is back at column 1, row 1")
-    ev.expect("Undo: transform" in said, "The message line says “Undo: transform”", said)
+    ev.expect("Undo: Transform" in said, "The message line says “Undo: Transform”", said)
 
 
 @check("points-30")

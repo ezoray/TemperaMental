@@ -471,7 +471,7 @@ public static class ThirdRoundHarness
         takes.ActionOnRecordStateChanged(RecordState.Recording);
         frames.SetRecordedFrame(1, new FrameSnapshot(Groups((1, 20)), FrameEvent.None));
         takes.ActionOnRecordStateChanged(RecordState.Idle);
-        takes.ActionOnTakeFinished("Replace, 1 frame");
+        takes.ActionOnTakeFinished("Replace, 1 frame, 1 event");
         string first = Sequence();
 
         // take 2 changes frame 2
@@ -479,7 +479,7 @@ public static class ThirdRoundHarness
         takes.ActionOnRecordStateChanged(RecordState.Recording);
         frames.SetRecordedFrame(2, new FrameSnapshot(Groups((2, 30)), FrameEvent.None));
         takes.ActionOnRecordStateChanged(RecordState.Idle);
-        takes.ActionOnTakeFinished("Replace, 1 frame");
+        takes.ActionOnTakeFinished("Replace, 1 frame, 1 event");
         string second = Sequence();
 
         // the lit row of the Record page's take list, as "shown/count description"
@@ -491,11 +491,11 @@ public static class ThirdRoundHarness
             return number + "/" + takes.Count + " " + row.Q<Label>(className: "take-detail").text;
         }
 
-        sb.Append(Check(takes.Count == 2 && Shown() == "2/2 Replace, 1 frame", "two takes, showing the second: " + Shown()));
+        sb.Append(Check(takes.Count == 2 && Shown() == "2/2 Replace, 1 frame, 1 event", "two takes, showing the second: " + Shown()));
 
         frames.GoToSelectedFrame(2);
         takes.Step(-1);
-        sb.Append(Check(Sequence() == first && Shown() == "1/2 Replace, 1 frame" && frames.GetCurrentFrameNumber() == 2,
+        sb.Append(Check(Sequence() == first && Shown() == "1/2 Replace, 1 frame, 1 event" && frames.GetCurrentFrameNumber() == 2,
             "earlier: take 1, still on frame 2: " + Shown()));
         takes.Step(-1);
         sb.Append(Check(Sequence() == before && Shown().StartsWith("0/2 Before"), "earlier again: before the first take: " + Shown()));
@@ -773,13 +773,13 @@ public static class ThirdRoundHarness
         takes.GetType().GetField("dropped", Any).SetValue(takes, 0);
         takes.ActionOnRecordStateChanged(RecordState.Recording);
         takes.ActionOnRecordStateChanged(RecordState.Idle);
-        takes.ActionOnTakeFinished("Replace, 8 frames");
+        takes.ActionOnTakeFinished("Replace, 8 frames, 14 events");
         takes.ActionOnRecordStateChanged(RecordState.Recording);
         takes.ActionOnRecordStateChanged(RecordState.Idle);
         takes.ActionOnTakeFinished("Overdub, 12 events");
         takes.ActionOnRecordStateChanged(RecordState.Recording);
         takes.ActionOnRecordStateChanged(RecordState.Idle);
-        takes.ActionOnTakeFinished("Replace, 8 frames");
+        takes.ActionOnTakeFinished("Replace, 8 frames, 14 events");
         takes.Step(-1);
         frames.GoToSelectedFrame(3);
 
@@ -790,8 +790,7 @@ public static class ThirdRoundHarness
         LogMan.LogWarning("No MIDI clock");
         LogMan.Log("Recording armed (Touch, Replace)");
         LogMan.Log("Recording");
-        LogMan.Log("Recorded 8 frames, 14 events");
-        LogMan.Log("Take 1: Replace, 8 frames");
+        LogMan.Log("Take 1: Replace, 8 frames, 14 events");
         LogMan.Log("Device disconnected: Tempera");
         LogMan.LogError("Failed to open output Tempera: the port is in use by another application");
         UnityEditor.EditorApplication.isPaused = false;

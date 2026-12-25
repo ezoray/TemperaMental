@@ -986,7 +986,7 @@ def transform_145(app, midi, ev):
     press(app, "Up", times=3)
     reset_all(app)
     seen = press(app, "Up", watch=True)
-    ev.expect(said(seen, "Random emitters +2"), "the message line shows “Random emitters +2”", seen)
+    ev.expect(said(seen, "Random: 2 at a time"), "the message line shows “Random: 2 at a time”", seen)
 
 
 @check("transform-146")
@@ -1023,8 +1023,8 @@ def transform_149(app, midi, ev):
 def transform_150(app, midi, ev):
     app.page("Transform")
     seen = reset_all(app, watch_message=True)
-    ev.expect(said(seen, "Transforms Reset") or app.status() == "Transforms Reset",
-              "the message line shows “Transforms Reset”", seen or app.status())
+    ev.expect(said(seen, "Transforms reset") or app.status() == "Transforms reset",
+              "the message line shows “Transforms reset”", seen or app.status())
 
 
 LOCKED = ["TransformTypeSeg", "TransformBlue", "TransformRed", "TransformYellow", "TransformGreen", "TransformModeSeg",

@@ -247,7 +247,7 @@ def compose_209(app, midi, ev):
     sender_on(midi, 0, app=app)
     keys(app, "cmd+z")
     ev.equal(placed(app), {}, "column 1, row 1 is empty")
-    ev.equal(said(app, "Undo: drawing"), "Undo: drawing", "the message line shows “Undo: drawing” (the Tempera's repeat made no step)")
+    ev.equal(said(app, "Undo: Drawing"), "Undo: Drawing", "the message line shows “Undo: Drawing” (the Tempera's repeat made no step)")
 
 
 @check("compose-210")
@@ -294,8 +294,7 @@ def compose_213(app, midi, ev):
 def compose_214(app, midi, ev):
     app.seg("FollowSeg", "Off")
     ev.equal(follow_value(app), "Off", "Off is lit")
-    ev.equal(said(app, "Control channel 16, Follow Tempera OFF"), "Control channel 16, Follow Tempera OFF",
-             "the message line shows “Control channel 16, Follow Tempera OFF”")
+    ev.equal(said(app, "Follow Tempera: Off"), "Follow Tempera: Off", "the message line shows “Follow Tempera: Off”")
 
 
 @check("compose-215")
@@ -448,6 +447,11 @@ def compose_229(app, midi, ev):
     ev.equal(sound_set(app), "3 / 101", "the Sound page's Set readout shows “3 / 101”")
 
 
+# what Load says of Pattern.mid with an Out and Load sends On
+PATTERN_LOADED = "Loaded 8 frames; sent canvas 5 and 3 Sound values"
+PATTERN_NOT_SENT = "Loaded 8 frames; canvas 5 and 3 Sound values not sent"
+
+
 def loaded_lines(app):
     """The Log's lines, less the Setup page's own hint that opening the Log adds at the end."""
     lines = log_lines(app)
@@ -458,12 +462,11 @@ def loaded_lines(app):
 
 @check("compose-230")
 def compose_230(app, midi, ev):
-    load(app, "Pattern.mid")
+    said_now = load(app, "Pattern.mid")
     lines = loaded_lines(app)
-    want = ["File loaded", "Canvas 5 sent", "Loop range 2 to 4", "File's sound settings sent (3)"]
-    ev.equal(lines[-4:], want, "Setup › Log's last lines read “File loaded”, “Canvas 5 sent”, “Loop range 2 to 4”, "
-                               "then “File's sound settings sent (3)”")
-    ev.note("the Log's last lines: %r" % lines[-8:])
+    ev.expect(said_now == [PATTERN_LOADED] and lines[-1:] == said_now,
+              "Setup › Log has one line for the file: “%s”" % PATTERN_LOADED,
+              "said %r; the Log's last lines %r" % (said_now, lines[-4:]))
 
 
 @check("compose-231")
@@ -503,8 +506,7 @@ def compose_233(app, midi, ev):
     keys(app, "f1")
     said_now = load(app, "Pattern.mid")
     ev.note("Load said: %r" % said_now)
-    ev.equal(said(app, "File has 3 sound settings"), "File has 3 sound settings",
-             "the message line shows “File has 3 sound settings”")
+    ev.equal(said(app, PATTERN_NOT_SENT), PATTERN_NOT_SENT, "the message line shows “%s”" % PATTERN_NOT_SENT)
 
 
 @check("compose-234")
@@ -556,9 +558,8 @@ def compose_238(app, midi, ev):
     load(app, "Pattern.mid")
     app.wait(seconds=0.5)
     said_now = load(app, "showreel.mid")
-    ev.note("the second Load said: %r" % said_now)
     ev.equal(app.text("LoopRange"), "Loop all frames", "the box beside All frames reads “Loop all frames”")
-    ev.equal(said(app, "Loop range: all frames"), "Loop range: all frames", "the message line shows “Loop range: all frames”")
+    ev.equal(said_now, ["Loaded 413 frames"], "the message line shows “Loaded 413 frames”, with nothing about the range")
 
 
 @check("compose-239")
@@ -636,9 +637,8 @@ def compose_247(app, midi, ev):
     app.click_cell(1, 1)
     said_now = load(app, "NotMidi.mid")
     ev.note("Load said: %r" % [s[:200] for s in said_now])
-    line = app.status()
-    ev.expect(line.startswith("Failed to load midi file"), "the message line shows an error beginning “Failed to load midi file”",
-              line[:300])
+    want = "Couldn't load that file: it isn't a MIDI file"
+    ev.equal(app.status(), want, "the message line says “%s”" % want)
     ev.equal((placed(app), frame_readout(app)), ({(1, 1): "Blue"}, "1 / 1"),
              "the grid still shows the Blue emitter at column 1, row 1 and the Frame readout “1 / 1”")
 
@@ -655,10 +655,8 @@ def compose_249(app, midi, ev):
     shown = app.status()
     lines = loaded_lines(app)
     ev.note("the Log's last lines: %r" % lines[-8:])
-    want = ["File loaded", "Canvas 5 sent", "Loop range 2 to 4", "File's sound settings sent (3)",
-            "File BPM 1200 exceeds maximum, setting to 1000"]
-    ev.equal(lines[-5:], want, "Setup › Log's last lines read “File loaded”, the canvas, loop range and Sound messages, "
-                               "then “File BPM 1200 exceeds maximum, setting to 1000”")
+    want = [PATTERN_LOADED, "File BPM 1200 exceeds maximum, setting to 1000"]
+    ev.equal(lines[-2:], want, "Setup › Log's last lines read “%s”, then “%s”" % tuple(want))
     ev.equal(shown, want[-1], "the status line shows the BPM message: nothing covers it")
 
 
@@ -726,7 +724,7 @@ def compose_254(app, midi, ev):
 def compose_255(app, midi, ev):
     said_now = load(app, "Pattern.mid", button="Append")
     ev.note("Append said: %r" % said_now)
-    ev.equal(said(app, "8 frames appended"), "8 frames appended", "the message line shows “8 frames appended”")
+    ev.equal(said(app, "Appended 8 frames"), "Appended 8 frames", "the message line shows “Appended 8 frames”")
 
 
 @check("compose-256")
@@ -895,7 +893,7 @@ def compose_268(app, midi, ev):
     save(app, "Undo.mid")
     keys(app, "cmd+z")
     ev.equal(placed(app), {}, "column 1, row 1 is empty")
-    ev.equal(said(app, "Undo: drawing"), "Undo: drawing", "the message line shows “Undo: drawing”")
+    ev.equal(said(app, "Undo: Drawing"), "Undo: Drawing", "the message line shows “Undo: Drawing”")
 
 
 @check("compose-269")
@@ -996,5 +994,5 @@ def compose_276(app, midi, ev):
 def compose_277(app, midi, ev):
     setup_settings(app)
     app.seg("LoadSendsSeg", "Off")
-    want = "Loading a file doesn't send its canvas or sound settings"
+    want = "Loading a file doesn't send its canvas or Sound values"
     ev.equal(said(app, want), want, "the message line shows “%s”" % want)

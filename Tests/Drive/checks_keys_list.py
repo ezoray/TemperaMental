@@ -304,7 +304,7 @@ def keys_168(app, midi, ev):
     click_key(app, TAP)
     seen = capture(app, "space")
     app.wait(seconds=0.5)
-    ev.expect(app.one(name="PlayPause").get("text") == "► Play" and "Playback Playing" not in seen.logged,
+    ev.expect(app.one(name="PlayPause").get("text") == "► Play" and "Playing" not in seen.logged,
               "nothing plays (► Play stays)", "%r; transport %r" % (seen, app.one(name="PlayPause").get("text")))
     clash_under(app, ev, TAP, "Space is Play / pause's key",
                 "a red line under Tap's row reads “Space is Play / pause's key”, with Swap and Cancel")
@@ -317,7 +317,8 @@ def keys_169(app, midi, ev):
     capture(app, "f6")
     ev.expect(app.seg_value("SetupSectionSeg") == "Keys" and app.exists(name="SetupKeys"), "the Keys section stays shown",
               "section switch %r" % app.seg_value("SetupSectionSeg"))
-    clash_under(app, ev, TAP, "F6 is Setup's key", "a red line under Tap's row reads “F6 is Setup's key”", buttons=False)
+    clash_under(app, ev, TAP, "F6 is the Setup page's key", "a red line under Tap's row reads “F6 is the Setup page's key”",
+                buttons=False)
 
 
 def refused(app, ev, chord, typed):
@@ -440,7 +441,7 @@ def keys_182(app, midi, ev):
 
 @check("keys-183")
 def keys_183(app, midi, ev):
-    clash_named(app, ev, "y", "Y is Record Record's key")
+    clash_named(app, ev, "y", "Y is Record's key")
 
 
 @check("keys-184")
@@ -594,7 +595,7 @@ def keys_192(app, midi, ev):
 @check("keys-193")
 def keys_193(app, midi, ev):
     out_monitor(app)
-    tooltip(app, ev, "► Play   ·   Space", name="PlayPause")
+    tooltip(app, ev, "Play   ·   Space", name="PlayPause")
 
 
 @check("keys-194")
@@ -633,7 +634,7 @@ def keys_198(app, midi, ev):
 @check("keys-199")
 def keys_199(app, midi, ev):
     app.page("Transform")
-    tooltip(app, ev, "▲ Up   ·   S", name="DirUp")
+    tooltip(app, ev, "Up   ·   S", name="DirUp")
 
 
 @check("keys-200")

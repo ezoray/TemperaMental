@@ -132,8 +132,8 @@ def notes_counted(app, midi, ev):
     off_at(SENDER, midi, now_ns() + 100_000_000, 62, 1)
     wait_take(app, 4.0)
     lines = log_texts(app)
-    ev.expect("Recorded 1 frames, 2 events" in lines, "The log has “Recorded 1 frames, 2 events”",
-              repr([l for l in lines if l.startswith("Recorded")]))
+    want = "Take 1: Replace, 1 frame, 2 events"
+    ev.expect(want in lines, "The log has “%s”" % want, repr([l for l in lines if l.startswith("Take")]))
 
 
 @check("record-168")
@@ -695,7 +695,7 @@ def keys_from_list(app, midi, ev):
     ports(app)
     record_page(app)
     items = menu_open_items(app, "KeysFrom")
-    inputs = [p for p in app.one(name="InDevice")["choices"] if p not in ("Select Midi Device",)]
+    inputs = [p for p in app.one(name="InDevice")["choices"] if p not in ("Choose a device",)]
     ev.expect(items[:1] == ["None"] and KEYS in items and SENDER not in items,
               "The list shows None, then every input, including the keyboard, but not the sender",
               "list %r; In's inputs %r" % (items, inputs))
@@ -711,8 +711,7 @@ def keys_from_chosen(app, midi, ev):
     ports(app)
     record_page(app)
     keys_from(app)
-    ev.equal(app.status(), "Keys from 'TM Keys': its notes go on to the Tempera",
-             "The message line shows “Keys from 'TM Keys': its notes go on to the Tempera”")
+    ev.equal(app.status(), "Keys from: TM Keys", "The message line shows “Keys from: TM Keys”")
     shown = poll(app, lambda: voice_text(app), lambda v: v.startswith("No note yet"), 1.0)
     ev.equal(shown, "No note yet: play TM Keys, or turn on Hold", "Status's last line reads “No note yet: play TM Keys, or turn on Hold”")
 
@@ -803,7 +802,7 @@ def keys_none_releases(app, midi, ev):
     keys_from(app, "None")
     app.wait(seconds=0.2)
     ev.equal(midi.texts(m), ["Note Off 64 (E4) ch1"], "The monitor gets Note Off 64 on channel 1")
-    ev.equal(app.status(), "Keys from: none", "… and the message line shows “Keys from: none”")
+    ev.equal(app.status(), "Keys from: None", "… and the message line shows “Keys from: None”")
     midi.note_off(KEYS, 64, 3)
 
 
@@ -963,8 +962,8 @@ def rec_results_off_by_arm(app, midi, ev):
     key(app, "y")
     ev.equal(app.seg_value("RecResultsSeg"), "Off", "Rec results shows Off")
     lines = log_texts(app)
-    ev.expect(in_order(lines, ["Recording OFF", "Recording armed (Either, Replace)"]),
-              "… the log has “Recording OFF”, then “Recording armed (Either, Replace)”", repr(lines[-6:]))
+    ev.expect(in_order(lines, ["Rec results: Off", "Recording armed (Either, Replace)"]),
+              "… the log has “Rec results: Off”, then “Recording armed (Either, Replace)”", repr(lines[-6:]))
 
 
 @check("record-221")
@@ -979,7 +978,7 @@ def rec_results_disarms(app, midi, ev):
     n, lits = flashes(app, 1.0)
     ev.expect(n == 0 and lits == [False], "● Record stops flashing", repr(lits))
     lines = log_texts(app)
-    ev.expect(in_order(lines, ["Recording disarmed", "Recording ON"]), "… the log has “Recording disarmed”, then “Recording ON”",
+    ev.expect(in_order(lines, ["Recording disarmed", "Rec results: On"]), "… the log has “Recording disarmed”, then “Rec results: On”",
               repr(lines[-6:]))
 
 

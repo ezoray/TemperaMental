@@ -750,7 +750,7 @@ def sound_127(app, midi, ev):
     ev.expect(not effects[1] and not emitters[1], "Every value reads “-”, on Emitters and Effects",
               "not “-” on Emitters: %r, on Effects: %r" % (emitters[1], effects[1]))
     ev.equal(midi.texts(m), [], "Nothing arrives at the monitor")
-    ev.expect("Sound settings unset" in r["watched"]["Message"], "The message line says “Sound settings unset”",
+    ev.expect("Sound values unset" in r["watched"]["Message"], "The message line says “Sound values unset”",
               r["watched"]["Message"])
     ev.equal((readout(app, "SET"), readout(app, "LAST")), ("0 / 101", "-"), "SET shows “0 / 101” and LAST “-”")
 
@@ -767,7 +767,7 @@ def sound_128(app, midi, ev):
     r = app.click(name="SendAll", watch=["Message"], watchFrames=20)
     got = wait_quiet(midi, m)
     ev.equal(got, [cc_text(40, 100), cc_text(24, 80)], "CC 40 = 100 then CC 24 = 80 arrive on channel 1, and no other CC")
-    ev.expect("Sent 2 sound settings" in r["watched"]["Message"], "The message line says “Sent 2 sound settings”",
+    ev.expect("Sent 2 Sound values" in r["watched"]["Message"], "The message line says “Sent 2 Sound values”",
               r["watched"]["Message"])
 
 

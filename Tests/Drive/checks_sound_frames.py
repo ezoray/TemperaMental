@@ -63,7 +63,7 @@ def sound_130(app, midi, ev):
     r = app.click(name="SendAll", watch=["Message"], watchFrames=20)
     got = wait_quiet(midi, m)
     ev.equal(got, [cc_text(40, 50)], "CC 40 = 50 arrives on channel 1 (frame 2's value, not the sequence's 100), and no other CC")
-    ev.expect("Sent 1 sound settings" in watched(r), "The message line says “Sent 1 sound settings”", watched(r))
+    ev.expect("Sent 1 Sound value" in watched(r), "The message line says “Sent 1 Sound value”", watched(r))
 
 
 # ---- Per frame ----
@@ -956,7 +956,7 @@ def sound_186(app, midi, ev):
     app.page("Setup")
     r = app.click(text="Off", within={"name": "LoadSendsSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("LoadSendsSeg"), "Off", "Off is lit")
-    want = "Loading a file doesn't send its canvas or sound settings"
+    want = "Loading a file doesn't send its canvas or Sound values"
     ev.expect(want in watched(r), "The message line says “%s”" % want, watched(r))
 
 
@@ -965,7 +965,7 @@ def sound_187(app, midi, ev):
     load_sends(app, "Off")
     r = app.click(text="On", within={"name": "LoadSendsSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("LoadSendsSeg"), "On", "On is lit")
-    want = "Loading a file sends its canvas and sound settings"
+    want = "Loading a file sends its canvas and Sound values"
     ev.expect(want in watched(r), "The message line says “%s”" % want, watched(r))
 
 
@@ -988,8 +988,8 @@ def sound_189(app, midi, ev):
     ev.expect(sorted(sound) == sorted([cc_text(40, 100), cc_text(24, 80), cc_text(30, 90)]),
               "CC 40 = 100, CC 24 = 80 and CC 30 = 90 arrive on channel 1, once each",
               "CC 24 / 30 / 40: %r (of %d messages)" % (sound, len(got)))
-    ev.expect(said(app, r, "File's sound settings sent (3)"), "The message line says “File's sound settings sent (3)”",
-              watched(r))
+    want = "Loaded 8 frames; sent canvas 5 and 3 Sound values"
+    ev.expect(said(app, r, want), "The message line says “%s”" % want, watched(r))
 
 
 @check("sound-190")
@@ -1004,7 +1004,7 @@ def sound_190(app, midi, ev):
     frames = [t for t in got if t.split()[:2] in (["CC", "10"], ["CC", "11"], ["CC", "12"])]
     ev.expect(not sound and frames, "No CC 24, 30 or 40 arrives at the monitor (the frames' own CC 10, CC 11 and CC 12 still do)",
               "CC 24 / 30 / 40: %r; %d frame CCs" % (sound, len(frames)))
-    ev.expect(said(app, r, "File has 3 sound settings"), "The message line says “File has 3 sound settings”", watched(r))
+    ev.expect(said(app, r, "Loaded 8 frames; canvas 5 and 3 Sound values not sent"), "The message line says “Loaded 8 frames; canvas 5 and 3 Sound values not sent”", watched(r))
 
 
 @check("sound-191")
@@ -1062,15 +1062,17 @@ def sound_194(app, midi, ev):
     wait_quiet(midi, 0)
     m = midi.mark()
     before = history(app)
-    r = load(app, app.stage("showreel.mid"))
+    load(app, app.stage("showreel.mid"))
+    line = app.status()
     got = wait_quiet(midi, m, quiet=0.5)
     sound_page(app)
     new = history(app)[len(before):]
     ev.equal((value_text(app, BLUE_VOLUME), readout(app, "SET")), ("-", "0 / 101"),
              "Blue's Volume reads “-” and SET shows “0 / 101”")
-    ev.expect(not any(t.startswith("CC 40 ") for t in got) and not any("sound settings" in t for t in new + watched(r)),
-              "No CC 40 arrives and no sound settings message appears",
-              "CC 40: %r; messages %r" % ([t for t in got if t.startswith("CC 40 ")], new))
+    ev.expect(not any(t.startswith("CC 40 ") for t in got) and line == "Loaded 413 frames"
+              and not any("Sound value" in t for t in new),
+              "No CC 40 arrives, and the message line says “Loaded 413 frames”, with nothing about Sound values",
+              "CC 40: %r; the line %r; messages %r" % ([t for t in got if t.startswith("CC 40 ")], line, new))
 
 
 @check("sound-195")

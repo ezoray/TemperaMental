@@ -34,6 +34,13 @@ def away(app):
     app.move(name="AppTitle")
 
 
+def nothing_said(app, ev, r):
+    """The press changed nothing, so the status line keeps the page's hint."""
+    hint = "Set these once to match your Tempera"
+    ev.expect(all(t == hint for t in watched(r)) and app.status() == hint,
+              "nothing is said: the status line still reads “%s”" % hint, "shown %r, now %r" % (watched(r), app.status()))
+
+
 # ---- MIDI channel ----
 
 @check("setup-36")
@@ -41,7 +48,7 @@ def setup_36(app, midi, ev):
     open_settings(app)
     r = press(app, "ChannelPlus", watch=["Message"])
     ev.equal(app.text("ChannelValue"), "2", "MIDI channel shows 2")
-    want = "Midi Channel 2, Max BPM 1000"
+    want = "MIDI channel: 2"
     ev.expect(want in watched(r), "the status line reads “%s”" % want, repr(watched(r)))
 
 
@@ -50,8 +57,7 @@ def setup_37(app, midi, ev):
     open_settings(app)
     r = press(app, "ChannelMinus", watch=["Message"])
     ev.equal(app.text("ChannelValue"), "1", "MIDI channel still shows 1")
-    want = "Midi Channel 1, Max BPM 1000"
-    ev.expect(want in watched(r), "the status line reads “%s”" % want, repr(watched(r)))
+    nothing_said(app, ev, r)
 
 
 @check("setup-38")
@@ -158,7 +164,7 @@ def setup_45(app, midi, ev):
     open_settings(app)
     r = press(app, "ControlMinus", watch=["Message"])
     ev.equal(app.text("ControlValue"), "15", "Control channel shows 15")
-    want = "Control channel 15, Follow Tempera ON"
+    want = "Control channel: 15"
     ev.expect(want in watched(r), "the status line reads “%s”" % want, repr(watched(r)))
 
 
@@ -167,8 +173,7 @@ def setup_46(app, midi, ev):
     open_settings(app)
     r = press(app, "ControlPlus", watch=["Message"])
     ev.equal(app.text("ControlValue"), "16", "Control channel still shows 16")
-    want = "Control channel 16, Follow Tempera ON"
-    ev.expect(want in watched(r), "the status line reads “%s”" % want, repr(watched(r)))
+    nothing_said(app, ev, r)
 
 
 @check("setup-47")
@@ -383,7 +388,7 @@ def setup_64(app, midi, ev):
     open_settings(app)
     r = press(app, "MaxBpmMinus", watch=["Message"])
     ev.equal(app.text("MaxBpmValue"), "900", "Max BPM shows 900")
-    want = "Midi Channel 1, Max BPM 900"
+    want = "Max BPM: 900"
     ev.expect(want in watched(r), "the status line reads “%s”" % want, repr(watched(r)))
 
 
@@ -493,7 +498,7 @@ def setup_73(app, midi, ev):
     open_settings(app)
     app.click(text="Off", within={"name": "LoadSendsSeg"}, watch=["Message"])
     ev.equal(app.seg_value("LoadSendsSeg"), "Off", "Off is chosen")
-    want = "Loading a file doesn't send its canvas or sound settings"
+    want = "Loading a file doesn't send its canvas or Sound values"
     ev.equal(wait_status(app, want), want, "the status line reads “%s”" % want)
 
 
@@ -508,7 +513,7 @@ def setup_74(app, midi, ev):
     on = app.one(text="On", within={"name": "LoadSendsSeg"})
     ev.expect(app.seg_value("LoadSendsSeg") == "On" and on["tint"] == AMBER, "On is chosen, lit amber",
               "chosen %r, tint %s" % (app.seg_value("LoadSendsSeg"), on["tint"]))
-    want = "Loading a file sends its canvas and sound settings"
+    want = "Loading a file sends its canvas and Sound values"
     ev.equal(wait_status(app, want), want, "the status line reads “%s”" % want)
 
 

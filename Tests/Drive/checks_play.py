@@ -269,7 +269,7 @@ def play_2(app, midi, ev):
     b = app.one(name="PlayPause")
     ev.equal(b.get("text"), "Pause", "the button reads “Pause”")
     ev.expect("btn--on" in b["cls"].split() and b["bg"] == AMBER, "it is lit amber", "%s, background %s" % (b["cls"], b["bg"]))
-    ev.expect("Playback Playing" in r["Message"], "the message line says “Playback Playing”", r["Message"])
+    ev.expect("Playing" in r["Message"], "the message line says “Playing”", r["Message"])
 
 
 @check("play-3")
@@ -299,8 +299,8 @@ def play_5(app, midi, ev):
     later = order(arrivals(midi, m))
     ev.expect(not later, "no more frames arrive", "after Space: %r" % later)
     ev.equal(frame_readout(app), "2 / 4", "the Frame readout stays on 2 / 4")
-    ev.expect("Playback Paused" in r["Message"] or app.status() == "Playback Paused",
-              "the message line says “Playback Paused”", r["Message"] + [app.status()])
+    ev.expect("Paused" in r["Message"] or app.status() == "Paused",
+              "the message line says “Paused”", r["Message"] + [app.status()])
 
 
 @check("play-6")
@@ -320,7 +320,7 @@ def play_6(app, midi, ev):
               "then frame 4 arrives (a beat after Play)",
               repr([(k, since_press(t, r["_t"])) for k, t in got]))
     ev.equal(frame_numbers(r["ReadoutValue0"])[:2], [3, 4], "the Frame readout stays on 3 / 4, then shows 4 / 4")
-    ev.expect("Playback Playing" in r["Message"], "the message line says “Playback Playing”", r["Message"])
+    ev.expect("Playing" in r["Message"], "the message line says “Playing”", r["Message"])
 
 
 @check("play-9")
@@ -335,7 +335,7 @@ def play_9(app, midi, ev):
     r = press_watch(app, 0.4, names=("Message",), name="Stop")
     ev.equal(frame_readout(app), "2 / 4", "the Frame readout shows 2 / 4")
     ev.expect(frame_cc(2) in midi.texts(m), "frame 2 arrives at the monitor", midi.texts(m))
-    ev.expect("Playback Stopped" in r["Message"], "the message line says “Playback Stopped”", r["Message"])
+    ev.expect("Stopped" in r["Message"], "the message line says “Stopped”", r["Message"])
 
 
 @check("play-10")
@@ -349,7 +349,7 @@ def play_10(app, midi, ev):
     app.wait(seconds=1.2)
     ev.equal(order(arrivals(midi, m)), [1], "frame 1 arrives, and after that no more frames do")
     ev.equal(frame_readout(app), "1 / 4", "the Frame readout shows 1 / 4")
-    ev.expect("Playback Stopped" in r["Message"], "the message line says “Playback Stopped”", r["Message"])
+    ev.expect("Stopped" in r["Message"], "the message line says “Stopped”", r["Message"])
 
 
 @check("play-12")
@@ -384,8 +384,8 @@ def play_13(app, midi, ev):
     got = arrivals(midi, m)
     ev.equal(frame_numbers(r["ReadoutValue0"]), [3, 4], "frames 3 and 4 play (the Frame readout)")
     ev.equal(order(got), [4], "then nothing more arrives (frame 3 was showing already; frame 4 arrives a beat later)")
-    ev.expect("Playback Finished" in r["Message"] and app.status() == "Playback Finished",
-              "the message line says “Playback Finished”", r["Message"])
+    ev.expect("Finished" in r["Message"] and app.status() == "Finished",
+              "the message line says “Finished”", r["Message"])
     b = app.one(name="PlayPause")
     ev.expect(b.get("text") == "► Play" and "btn--on" not in b["cls"].split(), "► Play reads “► Play” and isn't lit",
               "%s, %s" % (b.get("text"), b["cls"]))
@@ -494,8 +494,8 @@ def play_19(app, midi, ev):
               "%s, enabled %s" % (play.get("text"), play["enabled"]))
     log = setup_log(app)
     i = log.index("Device disconnected: TM Monitor") if "Device disconnected: TM Monitor" in log else -1
-    ev.expect(i >= 0 and "Playback Stopped" in log[i + 1:],
-              "Setup › Log lists “Device disconnected: TM Monitor”, then “Playback Stopped”", log[-6:])
+    ev.expect(i >= 0 and "Stopped" in log[i + 1:],
+              "Setup › Log lists “Device disconnected: TM Monitor”, then “Stopped”", log[-6:])
 
 
 @check("play-20")
@@ -534,7 +534,7 @@ def play_22(app, midi, ev):
     app.move(name="FrameSlider")
     app.wait(seconds=0.3)
     b = tooltip(app, name="Stop")
-    ev.equal(a, "► Play   ·   Space", "► Play's tooltip reads “► Play   ·   Space”")
+    ev.equal(a, "Play   ·   Space", "► Play's tooltip reads “Play   ·   Space”")
     ev.equal(b, "Stop   ·   B", "Stop's reads “Stop   ·   B”")
 
 

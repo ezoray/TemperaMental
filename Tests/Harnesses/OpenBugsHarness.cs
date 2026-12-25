@@ -508,8 +508,8 @@ public static class OpenBugsHarness
             $"Clock from (Play and Setup) outside Receive: {fields.Count} found, enabled [{string.Join(" ", fields.Select(f => f.enabledSelf))}]"));
 
         // other lines are logged meanwhile (the page's hint, Out cleared), so look for the message itself
-        int kept = LogMan.History.Count(e => e.Text.Contains("Note On") && e.Text.Contains("cell 44"));
-        sb.Append(Check(Text("Message").Contains("Note On") && kept == 0,
+        int kept = LogMan.History.Count(e => e.Text.Contains("Note On E4"));
+        sb.Append(Check(Text("Message") == "In: Note On E4, velocity 100, channel 1" && kept == 0,
             $"incoming MIDI on the status line (\"{Text("Message")}\"): {kept} copies in Setup › Log"));
 
         VisualElement tracksPage = Root.Q("SoundTracks");

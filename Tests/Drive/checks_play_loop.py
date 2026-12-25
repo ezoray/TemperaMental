@@ -31,10 +31,10 @@ def direction(app, option):
 
 
 def finished(app, timeout=3.0):
-    """Waits for playback to end by itself; whether the log says “Playback Finished” and ► Play is back."""
+    """Waits for playback to end by itself; whether the log says “Finished” and ► Play is back."""
     until = time.time() + timeout
     while time.time() < until:
-        if "Playback Finished" in history(app) and app.text("PlayPause") == "► Play":
+        if "Finished" in history(app) and app.text("PlayPause") == "► Play":
             return True
         time.sleep(0.05)
     return False
@@ -162,7 +162,7 @@ def play_88(app, midi, ev):
     loop_on(app)
     shown, got = play_frames(app, midi, 3)
     ev.equal(shown, [4], "Frame 4 plays for a beat")
-    ev.expect(finished(app), "then playback stops: “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then playback stops: “Finished”", history(app)[-4:])
     ev.note("arrived: %r" % got)
 
 
@@ -173,7 +173,7 @@ def play_89(app, midi, ev):
     loop_on(app)
     t0 = time.time()
     shown, got = play_frames(app, midi, 3)
-    ev.expect(finished(app), "Playback stops after one beat with “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "Playback stops after one beat with “Finished”", history(app)[-4:])
     ev.note("Frame readout: %r; arrived %r" % (shown, got))
 
 
@@ -188,7 +188,7 @@ def play_90(app, midi, ev):
     app.seg("LoopSeg", "Off")
     w = watched(app, 3 * BEAT_MS / 1000 + 0.3, "ReadoutValue0")
     ev.equal(order(arrivals(midi, m)), [2, 3, 4], "Frames 3 and 4 play (at the monitor, after frame 2)")
-    ev.expect(finished(app), "then playback stops with “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then playback stops with “Finished”", history(app)[-4:])
     ev.note("Frame readout after Loop Off: %r" % w["ReadoutValue0"])
 
 
@@ -213,7 +213,7 @@ def play_92(app, midi, ev):
     app.page("Play")
     r = app.click(text="Reverse", within={"name": "DirectionSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("DirectionSeg"), "Reverse", "Reverse is lit")
-    ev.expect("Playing backwards" in r["watched"]["Message"], "the message line says “Playing backwards”",
+    ev.expect("Direction: Reverse" in r["watched"]["Message"], "the message line says “Direction: Reverse”",
               r["watched"]["Message"])
 
 
@@ -224,8 +224,8 @@ def play_93(app, midi, ev):
     r = app.click(text="Ping-pong", within={"name": "DirectionSeg"}, watch=["Message"], watchFrames=10)
     app.wait(frames=3)
     ev.equal(app.seg_value("DirectionSeg"), "Ping-pong", "Ping-pong is lit")
-    ev.expect(app.status() == "Ping-pong: forwards, then back",
-              "the message line says “Ping-pong: forwards, then back”",
+    ev.expect(app.status() == "Direction: Ping-pong",
+              "the message line says “Direction: Ping-pong”",
               "it showed %r, and now %r" % (r["watched"]["Message"], app.status()))
     ev.note("messages logged: %r" % history(app)[-3:])
 
@@ -238,7 +238,7 @@ def play_94(app, midi, ev):
     r = app.click(text="Forward", within={"name": "DirectionSeg"}, watch=["Message"], watchFrames=10)
     app.wait(frames=3)
     ev.equal(app.seg_value("DirectionSeg"), "Forward", "Forward is lit")
-    ev.expect(app.status() == "Playing forwards", "the message line says “Playing forwards”",
+    ev.expect(app.status() == "Direction: Forward", "the message line says “Direction: Forward”",
               "it showed %r, and now %r" % (r["watched"]["Message"], app.status()))
     ev.note("messages logged: %r" % history(app)[-3:])
 
@@ -265,7 +265,7 @@ def play_96(app, midi, ev):
     shown, got = play_frames(app, midi, 5)
     ev.equal(shown[:4], [4, 3, 2, 1], "Frames play 4, 3, 2, 1 (the Frame readout)")
     ev.equal(got, [3, 2, 1], "(at the monitor 3, 2, 1: frame 4 is already on the Tempera)")
-    ev.expect(finished(app), "then “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then “Finished”", history(app)[-4:])
 
 
 @check("play-97")
@@ -288,7 +288,7 @@ def play_98(app, midi, ev):
     app.seg("LoopSeg", "On")
     shown, got = play_frames(app, midi, 3)
     ev.equal(shown, [1], "Frame 1 plays for one beat")
-    ev.expect(finished(app), "then “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then “Finished”", history(app)[-4:])
 
 
 @check("play-99")
@@ -313,7 +313,7 @@ def play_100(app, midi, ev):
     shown, got = play_frames(app, midi, 8)
     ev.equal(shown[:5], [2, 3, 4, 3, 2], "Frames play 2, 3, 4, 3, 2 (the Frame readout)")
     ev.equal(got, [3, 4, 3, 2], "(at the monitor 3, 4, 3, 2: frame 2 is already on the Tempera)")
-    ev.expect(finished(app), "then “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then “Finished”", history(app)[-4:])
     ev.equal(frame_readout(app), "2 / 4", "with frame 2 showing")
 
 
@@ -508,7 +508,7 @@ def play_115(app, midi, ev):
     shown, got = play_frames(app, midi, 6)
     ev.equal(shown[:4], [1, 2, 3, 4], "Frames play 1, 2, 3, 4 (the Frame readout)")
     ev.equal(got, [2, 3, 4], "(at the monitor 2, 3, 4: frame 1 is already on the Tempera)")
-    ev.expect(finished(app), "then “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then “Finished”", history(app)[-4:])
 
 
 @check("play-116")
@@ -594,7 +594,7 @@ def play_121(app, midi, ev):
     shown, got = play_frames(app, midi, 5)
     ev.equal(shown[:3], [1, 2, 3], "Frames play 1, 2, 3 (the Frame readout)")
     ev.equal(got, [2, 3], "(at the monitor 2, 3: frame 1 is already on the Tempera)")
-    ev.expect(finished(app), "then “Playback Finished”", history(app)[-4:])
+    ev.expect(finished(app), "then “Finished”", history(app)[-4:])
 
 
 @check("play-122")

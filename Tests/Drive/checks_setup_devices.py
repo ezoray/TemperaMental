@@ -13,8 +13,8 @@ from setup_helpers import (afresh, with_monitor2, Pair, pick, open_menu, open_it
                            value_anywhere, history, texts_of, open_settings, open_log, log_shown, wait_status, watched,
                            ends_with, wait_history, clock_count, lit, defaults_read)
 
-SELECT = "Select Midi Device"
-NONE_THERE = "Connect Midi Device"
+SELECT = "Choose a device"
+NONE_THERE = "Connect a device"
 MONITOR3 = "TM Monitor 3"
 RED = "#ff8a7a"              # .log-text--error
 
@@ -131,7 +131,7 @@ def setup_84(app, midi, ev):
     app.wait(seconds=0.3)
     tempera_note(midi, 14)
     app.wait(seconds=0.6)
-    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "the header's In shows “Select Midi Device”")
+    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "the header's In shows “Choose a device”")
     ev.equal(emitters(app), {}, "the grid stays empty")
 
 
@@ -142,13 +142,14 @@ def setup_85(app, midi, ev):
     names = sorted({name for _, name in midi.ports()})
     ev.note("ports on the Mac: %r" % names)
     selected = next((i for i, t in enumerate(h) if t.startswith("Output '") and t.endswith("' selected")), len(h))
-    counts = {n: h.count("Device connected: " + n) for n in names}
-    before = all(i < selected for i, t in enumerate(h) if t.startswith("Device connected: "))
-    ev.expect(all(c == 1 for c in counts.values()) and before,
-              "a “Device connected: <name>” entry for each MIDI port, once per name, before “Output '…' selected”",
-              "counts %r; entries %r" % (counts, h[:selected + 1]))
+    lines = [(i, t) for i, t in enumerate(h) if t.startswith("MIDI ports: ")]
+    listed = lines[0][1][len("MIDI ports: "):].split(", ") if lines else []
+    ev.expect(len(lines) == 1 and sorted(listed) == names and lines[0][0] < selected,
+              "one “MIDI ports: …” entry with every MIDI port's name in it once, before “Output '…' selected”",
+              "listed %r; entries %r" % (listed, h[:selected + 1]))
+    ev.expect(not any(t.startswith("Device connected") for t in h), "no entry says “Device connected”", repr(h))
     shown = [text for _, text, _, _ in log_shown(app)]
-    ev.expect(all(("Device connected: " + n) in shown for n in names), "(Setup › Log lists them)", repr(shown[:6]))
+    ev.expect(lines and lines[0][1] in shown, "(Setup › Log lists it)", repr(shown[:6]))
 
 
 @check("setup-86")
@@ -162,7 +163,7 @@ def setup_86(app, midi, ev):
     ev.expect(seen_status == "No MIDI devices detected", "the status line reads “No MIDI devices detected”",
               "the status line reads %r; the Log: %r" % (seen_status, h))
     out = menu_index_any(app, "OutDevice", "Header")
-    ev.expect(out.get("text") == NONE_THERE and not out["enabled"], "Out shows “Connect Midi Device” and is dimmed",
+    ev.expect(out.get("text") == NONE_THERE and not out["enabled"], "Out shows “Connect a device” and is dimmed",
               "Out shows %r, enabled %r" % (out.get("text"), out["enabled"]))
     t = transport_state(app)
     ev.expect(not t["PlayPause"]["enabled"] and not t["Hold"]["enabled"], "Play and Hold are dimmed",
@@ -284,7 +285,7 @@ def setup_93(app, midi, ev):
     midi.remove(MONITOR2)
     want = "Device disconnected: TM Monitor 2"
     ev.equal(wait_status(app, want), want, "the status line reads “%s”" % want)
-    ev.equal(shown_value(app, "OutDevice", "Header"), SELECT, "Out shows “Select Midi Device”")
+    ev.equal(shown_value(app, "OutDevice", "Header"), SELECT, "Out shows “Choose a device”")
     lists = {}
     for e in app.find(name="OutDevice", hidden=True):
         lists[e["path"].split("/")[1] if "/" in e["path"] else e["path"]] = e.get("choices")
@@ -432,7 +433,7 @@ def setup_99(app, midi, ev):
     midi.remove(SENDER)
     want = "Device disconnected: TM Sender"
     ev.equal(wait_status(app, want), want, "the status line reads “%s”" % want)
-    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "In shows “Select Midi Device”")
+    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "In shows “Choose a device”")
 
 
 @check("setup-100")
@@ -466,12 +467,12 @@ def setup_101(app, midi, ev):
     shown.append(shown_value(app, "ClockToMenu", "PageSetup"))
     before = len(history(app))
     midi.output(MONITOR2)
-    wait_entry(app, "Clock to 'TM Monitor 2'", after=before)
+    wait_entry(app, "Clock to: TM Monitor 2", after=before)
     app.wait(frames=3)
     shown.append(shown_value(app, "ClockToMenu", "PageSetup"))
     h = texts_of(history(app))
-    ev.expect(ends_with(h, ["Device connected: TM Monitor 2", "Clock to 'TM Monitor 2'"]),
-              "the Log's newest entries are “Device connected: TM Monitor 2” then “Clock to 'TM Monitor 2'”", repr(h[-3:]))
+    ev.expect(ends_with(h, ["Device connected: TM Monitor 2", "Clock to: TM Monitor 2"]),
+              "the Log's newest entries are “Device connected: TM Monitor 2” then “Clock to: TM Monitor 2”", repr(h[-3:]))
     ev.expect(all(s == MONITOR2 for s in shown), "Ports › Clock to shows “TM Monitor 2” throughout",
               "chosen, gone, 1 s later, back: %r" % shown)
 
@@ -490,22 +491,22 @@ def setup_102(app, midi, ev):
     ev.expect(shown_value(app, "ClockFromMenu", "PagePlay") == KEYS and warning == "! Not connected, so nothing comes in",
               "while it's gone Clock from still shows TM Keys, and under it “! Not connected, so nothing comes in”",
               "%r, %r" % (shown_value(app, "ClockFromMenu", "PagePlay"), warning))
-    ev.equal((app.text("ClockStatus"), app.text("BpmValue")), ("No clock", "128"),
-             "In's clock isn't followed instead: the status line's left end reads “No clock” and Tempo stays at 128")
+    ev.equal((app.text("ClockStatus"), app.text("BpmValue")), ("Clock from: not connected", "128"),
+             "In's clock isn't followed instead: the status line's left end reads “Clock from: not connected” and Tempo stays at 128")
     app.page("Compose")
     app.wait(frames=3)
-    ev.equal(app.text("ClockStatus"), "Clock from: not connected", "on Compose it reads “Clock from: not connected”")
+    ev.equal(app.text("ClockStatus"), "Clock from: not connected", "on Compose it reads the same")
     app.page("Play")
     midi.cancel(SENDER)
     before = len(history(app))
     midi.input(KEYS)
-    wait_entry(app, "Clock from 'TM Keys'", after=before)
+    wait_entry(app, "Clock from: TM Keys", after=before)
     app.wait(frames=3)
     ev.expect(not app.exists(name="ClockFromWarning"), "the line under Clock from goes once TM Keys is back",
               app.text("ClockFromWarning") if app.exists(name="ClockFromWarning") else "")
     h = texts_of(history(app))
-    ev.expect(ends_with(h, ["Device connected: TM Keys", "Clock from 'TM Keys'"]),
-              "the Log's newest entries are “Device connected: TM Keys” then “Clock from 'TM Keys'”", repr(h[-3:]))
+    ev.expect(ends_with(h, ["Device connected: TM Keys", "Clock from: TM Keys"]),
+              "the Log's newest entries are “Device connected: TM Keys” then “Clock from: TM Keys”", repr(h[-3:]))
 
 
 @check("setup-103")
@@ -570,10 +571,10 @@ def setup_106(app, midi, ev):
     time.sleep(1.0)
     before = len(history(app))
     midi.input(KEYS)
-    wait_entry(app, "Keys from 'TM Keys': its notes go on to the Tempera", after=before)
+    wait_entry(app, "Keys from: TM Keys", after=before)
     app.wait(seconds=0.3)
     h = texts_of(history(app))[before:]
-    want = "Keys from 'TM Keys': its notes go on to the Tempera"
+    want = "Keys from: TM Keys"
     ok = "Device connected: TM Keys" in h and want in h and h.index(want) > h.index("Device connected: TM Keys")
     ev.expect(ok, "the Log has “%s” after “Device connected: TM Keys”" % want, repr(h))
     m = midi.mark()
@@ -682,7 +683,7 @@ def setup_111(app, midi, ev):
     out = shown_value(app, "OutDevice", "Header")
     t = transport_state(app)
     ev.expect(out == SELECT and not t["PlayPause"]["enabled"] and not t["Hold"]["enabled"],
-              "Out shows “Select Midi Device”; Play and Hold are dimmed",
+              "Out shows “Choose a device”; Play and Hold are dimmed",
               "Out %r, Play enabled %r, Hold enabled %r" % (out, t["PlayPause"]["enabled"], t["Hold"]["enabled"]))
     text, red, cls, colour = in_red(app, "Failed to open output TM Monitor 2: ")
     ev.expect(text is not None and red, "the Log has it in red", "%r, %s, %s" % (text, cls, colour))
@@ -700,6 +701,6 @@ def setup_112(app, midi, ev):
     seen = watched(r) + [app.status()]
     fail = next((s for s in seen if s and s.startswith("Failed to open input TM Keys: ")), None)
     ev.expect(fail is not None, "the status line reads “Failed to open input TM Keys: …”", repr(seen))
-    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "In shows “Select Midi Device”")
+    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "In shows “Choose a device”")
     text, red, cls, colour = in_red(app, "Failed to open input TM Keys: ")
     ev.expect(text is not None and red, "the Log has it in red", "%r, %s, %s" % (text, cls, colour))

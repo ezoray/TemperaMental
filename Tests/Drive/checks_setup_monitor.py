@@ -223,7 +223,7 @@ def setup_146(app, midi, ev):
     header_in(app)
     app.wait(seconds=0.3)
     midi.clock(port=SENDER, bpm=120, beats=4)
-    want = "IN  clock started"
+    want = "In: MIDI clock started"
     ev.equal(wait_status(app, want, timeout=1.5), want, "the status line reads “%s”" % want)
 
 
@@ -233,7 +233,7 @@ def setup_147(app, midi, ev):
     app.wait(seconds=0.3)
     midi.clock(port=SENDER, bpm=120, beats=4)
     app.wait(seconds=2.0 + 1.0)
-    want = "IN  clock stopped"
+    want = "In: MIDI clock stopped"
     ev.equal(wait_status(app, want, timeout=0.5), want, "the status line reads “%s”" % want)
 
 

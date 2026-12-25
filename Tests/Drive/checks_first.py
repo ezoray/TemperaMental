@@ -133,7 +133,7 @@ def play_4(app, midi, ev):
     ev.equal(button.get("text"), "► Play", "the button reads “► Play”")
     ev.expect("btn--lead" in button["cls"].split() or lit(button), "it stays lit amber", button["cls"])
     ev.person("that ► Play is amber (its classes are listed above)")
-    ev.equal(message_seen(app, "Playback Paused"), "Playback Paused", "the message line says “Playback Paused”")
+    ev.equal(message_seen(app, "Paused"), "Paused", "the message line says “Paused”")
 
 
 @check("play-7")
@@ -146,7 +146,7 @@ def play_7(app, midi, ev):
     ev.equal(after, [frame_cc(1)], "frame 1 arrives, and after that no more frames do")
     ev.equal(app.readouts()["FRAME"], "1 / 4", "the Frame readout shows 1 / 4")
     ev.equal(app.one(name="PlayPause").get("text"), "► Play", "► Play reads “► Play”")
-    ev.equal(message_seen(app, "Playback Stopped"), "Playback Stopped", "the message line says “Playback Stopped”")
+    ev.equal(message_seen(app, "Stopped"), "Stopped", "the message line says “Stopped”")
 
 
 @check("play-8")
@@ -157,7 +157,7 @@ def play_8(app, midi, ev):
     app.wait(seconds=0.5)
     ev.equal(app.readouts()["FRAME"], "2 / 4", "the Frame readout shows 2 / 4")
     ev.expect(frame_cc(2) in midi.texts(m), "frame 2 arrives at the monitor", midi.texts(m))
-    ev.equal(message_seen(app, "Playback Stopped"), "Playback Stopped", "the message line says “Playback Stopped”")
+    ev.equal(message_seen(app, "Stopped"), "Stopped", "the message line says “Stopped”")
     ev.equal(app.one(name="Stop")["enabled"], False, "Stop is dimmed")
 
 
@@ -196,7 +196,7 @@ def keys_1(app, midi, ev):
               app.one(name="PlayPause").get("text"))
     ev.expect(len(frames) >= 4 and set(frames) == {"1 / 2", "2 / 2"} and all(a != b for a, b in zip(frames, frames[1:])),
               "the Frame readout steps on each beat", "%s over four beats" % ", ".join(frames))
-    ev.expect("Playback Playing" in r["watched"]["Message"], "the message line shows “Playback Playing”",
+    ev.expect("Playing" in r["watched"]["Message"], "the message line shows “Playing”",
               r["watched"]["Message"])
 
 

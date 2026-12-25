@@ -985,8 +985,8 @@ def global_51(app, midi, ev):
     texts = [t for t, _ in items]
     inputs = system_ports()["sources"]
     app.key("esc")
-    ev.expect(texts[:1] == ["Select Midi Device"] and sorted(texts[1:]) == sorted(inputs) and SENDER in texts and KEYS in texts,
-              "The list starts with “Select Midi Device”, then every connected input port, the sender (TM Sender) and "
+    ev.expect(texts[:1] == ["Choose a device"] and sorted(texts[1:]) == sorted(inputs) and SENDER in texts and KEYS in texts,
+              "The list starts with “Choose a device”, then every connected input port, the sender (TM Sender) and "
               "the keyboard (TM Keys) among them", "list %s; the Mac's inputs %s" % (texts, inputs))
 
 
@@ -1016,7 +1016,7 @@ def global_54(app, midi, ev):
     choose_in(app)
     texts = [t for t, _ in open_menu(app, "InDevice")]
     app.key("esc")
-    ev.expect("Select Midi Device" not in texts, "“Select Midi Device” is no longer in the list", texts)
+    ev.expect("Choose a device" not in texts, "“Choose a device” is no longer in the list", texts)
 
 
 @check("global-55")
@@ -1493,7 +1493,7 @@ check("global-90")(clock_status_check(lambda app, midi: send_mode(app, midi, "No
 def global_91(app, midi, ev):
     send_mode(app, midi, "None")
     app.wait(frames=3)
-    ev.equal(status(app, "ClockStatus"), "Sending clock", "The status line says “Sending clock”")
+    ev.equal(status(app, "ClockStatus"), "Clock to: none", "The status line says “Clock to: none”, as on the other pages")
     warning = app.find(name="ClockToWarning")
     ev.expect(bool(warning) and warning[0].get("text"), "(the Clock section says it goes nowhere)",
               warning[0].get("text") if warning else "no warning shown")
@@ -1659,7 +1659,7 @@ HINTS = {
     "Transform empty": "Draw some emitters first, then transform them",
     "Transform": "Pick a transform, then press a direction",
     "Record no In": "Choose the Tempera as In to record",
-    "Record": "Press Record, then touch the Tempera",
+    "Record": "Press Record, then Play or touch the Tempera",
     "Sound": "Values are sent as you move them",
     "Setup": "Set these once to match your Tempera",
 }
@@ -1836,17 +1836,17 @@ def global_123(app, midi, ev):
     app.wait(seconds=0.3)
     midi.note_on(SENDER, 60, 100, channel=1)
     seen = message_over(app, 5.0)
-    line = next((s for s in seen if s[1].startswith("IN ")), None)
+    want = "In: Note On C4, velocity 100, channel 1"
+    line = next((s for s in seen if s[1].startswith("In: ")), None)
     ev.note("message line: %s" % seen)
-    gone = next((s for s in seen if line and s[0] > line[0] and not s[1].startswith("IN ")), None)
-    ev.expect(line and "ch1" in line[1] and "Note On" in line[1] and "60" in line[1],
-              "The message line shows a line starting “IN ” with “ch1”, “Note On” and “60”", line)
+    gone = next((s for s in seen if line and s[0] > line[0] and not s[1].startswith("In: ")), None)
+    ev.expect(line and line[1] == want, "The message line shows “%s”" % want, line)
     ev.expect(line and gone and 3.5 <= gone[0] - line[0] <= 5.0, "for about four seconds",
               "shown at %s s, gone at %s s" % (line[0] if line else None, gone[0] if gone else None))
     midi.note_off(SENDER, 60, channel=1)
     open_log(app)
     entries = log_texts(app)
-    ev.expect(not any(t.startswith("IN ") or "Note On" in t for t in entries), "Setup › Log has no entry for it", entries)
+    ev.expect(not any(t.startswith("In: ") or "Note O" in t for t in entries), "Setup › Log has no entry for it", entries)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1873,7 +1873,7 @@ def global_124(app, midi, ev):
     app.click_cell(1, 1)
     undo(app)
     ev.equal(emitters(app), {}, "The emitter is gone")
-    ev.equal(undo_message(app, "Undo: drawing"), "Undo: drawing", "The message line says “Undo: drawing”")
+    ev.equal(undo_message(app, "Undo: Drawing"), "Undo: Drawing", "The message line says “Undo: Drawing”")
 
 
 @check("global-125")
@@ -1882,7 +1882,7 @@ def global_125(app, midi, ev):
     undo(app)
     redo(app)
     ev.equal(emitters(app), {(1, 1): "Blue"}, "The emitter is back")
-    ev.equal(undo_message(app, "Redo: drawing"), "Redo: drawing", "The message line says “Redo: drawing”")
+    ev.equal(undo_message(app, "Redo: Drawing"), "Redo: Drawing", "The message line says “Redo: Drawing”")
 
 
 @check("global-126")
@@ -1977,7 +1977,7 @@ def global_131(app, midi, ev):
     ev.note("reached column 5: %s; stopped at column %s" % (reached, blue_column(app)))
     undo(app)
     ev.equal(emitters(app), {(1, 1): "Blue"}, "The emitter is back at column 1, row 1")
-    ev.equal(undo_message(app, "Undo: transform"), "Undo: transform", "The message line says “Undo: transform”")
+    ev.equal(undo_message(app, "Undo: Transform"), "Undo: Transform", "The message line says “Undo: Transform”")
 
 
 @check("global-132")
@@ -2007,7 +2007,7 @@ def global_132(app, midi, ev):
     ev.expect(after.get((8, 8)) == "Green" and len(blue) == 1 and blue[0][0] in (3, 4) and blue[0][0] == at_green,
               "Blue is back in the column it was in when Green appeared (column 3 or 4), and Green is still at column 8, row 8",
               "after ↩: %s" % sorted(after.items()))
-    ev.equal(undo_message(app, "Undo: transform"), "Undo: transform", "The message line says “Undo: transform”")
+    ev.equal(undo_message(app, "Undo: Transform"), "Undo: Transform", "The message line says “Undo: Transform”")
 
 
 @check("global-133")
@@ -2053,7 +2053,7 @@ def global_134(app, midi, ev):
     undo(app)
     ev.expect(readout(app, "FRAME") == "1 / 1" and emitters(app) == {},
               "FRAME shows “1 / 1” and the grid is empty, as before the take", "FRAME %s, %s" % (readout(app, "FRAME"), emitters(app)))
-    ev.equal(undo_message(app, "Undo: recording"), "Undo: recording", "The message line says “Undo: recording”")
+    ev.equal(undo_message(app, "Undo: Recording"), "Undo: Recording", "The message line says “Undo: Recording”")
 
 
 @check("global-135")
@@ -2164,10 +2164,10 @@ def global_141(app, midi, ev):
 
 @check("global-142")
 def global_142(app, midi, ev):
-    before = (emitters(app), app.readouts(), app.status(), status_line(app))
+    before = (emitters(app), app.readouts(), status_line(app))
     app.key("cmd+z")
-    app.wait(frames=5)
-    after = (emitters(app), app.readouts(), app.status(), status_line(app))
+    ev.equal(undo_message(app, "Nothing to undo"), "Nothing to undo", "The message line says “Nothing to undo”")
+    after = (emitters(app), app.readouts(), status_line(app))
     ev.expect(before == after and not enabled(app, "Undo"), "Nothing changes and ↩ stays locked",
               "before %s; after %s; ↩ enabled %s" % (before, after, enabled(app, "Undo")))
 
@@ -2236,7 +2236,7 @@ def tip_of(prepare, element, want, what=None, extra=None):
 check("global-147")(tip_of(None, {"name": "TabPlay"}, "Play page" + SEP + "F2"))
 check("global-148")(tip_of(lambda app: app.click_cell(1, 1), {"name": "Undo"}, "Undo" + SEP + "Cmd+Z"))
 check("global-149")(tip_of(lambda app: (app.click_cell(1, 1), undo(app)), {"name": "Redo"}, "Redo" + SEP + "Cmd+Shift+Z"))
-check("global-150")(tip_of(out_monitor, {"name": "PlayPause"}, "► Play" + SEP + "Space"))
+check("global-150")(tip_of(out_monitor, {"name": "PlayPause"}, "Play" + SEP + "Space"))
 check("global-151")(tip_of(out_monitor, {"name": "Hold"}, "Hold a note on, to hear the Tempera",
                            "The tooltip says “Hold a note on, to hear the Tempera”, with no key"))
 
@@ -2288,7 +2288,7 @@ def global_156(app, midi, ev):
     out_monitor(app)
     t = rest_on(app, 1.0, name="PlayPause")
     ev.note("tooltip: %r" % tip_text(t))
-    whole_inside(app, ev, t, "The whole tooltip “► Play   ·   Space” shows inside the window")
+    whole_inside(app, ev, t, "The whole tooltip “Play   ·   Space” shows inside the window")
     ev.shot("tooltip")
 
 

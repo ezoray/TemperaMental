@@ -201,8 +201,8 @@ def replace_message(app, midi, ev):
     tempera_place(midi, 2, 1, at=t + 100_000_000)
     wait_take(app, 6.0)
     lines = log_texts(app)
-    ev.expect(in_order(lines, ["Recording", "Recorded 2 frames, 2 events", "Take 1: Replace, 2 frames"]),
-              "The log has “Recording”, then “Recorded 2 frames, 2 events”, then “Take 1: Replace, 2 frames”", repr(lines[-8:]))
+    ev.expect(in_order(lines, ["Recording", "Take 1: Replace, 2 frames, 2 events"]),
+              "The log has “Recording”, then “Take 1: Replace, 2 frames, 2 events”", repr(lines[-8:]))
 
 
 @check("record-116")
@@ -211,7 +211,8 @@ def replace_one_frame(app, midi, ev):
     app.key("y")
     wait_take(app, 4.0)
     lines = log_texts(app)
-    ev.expect("Take 1: Replace, 1 frame" in lines, "The log (Setup › Log) has “Take 1: Replace, 1 frame”", repr(lines[-5:]))
+    want = "Take 1: Replace, 1 frame, 0 events"
+    ev.expect(want in lines, "The log (Setup › Log) has “%s”" % want, repr(lines[-5:]))
 
 
 @check("record-117")
@@ -228,8 +229,9 @@ def replace_ends_on_beat(app, midi, ev):
     wait_take(app, 6.0)
     app.wait(seconds=max(0, (t0 + 2_400_000_000 - now_ns()) / 1e9))
     lines = log_texts(app)
-    ev.expect("Recorded 2 frames, 0 events" in lines, "The placement isn't recorded: the log has “Recorded 2 frames, 0 events”",
-              repr([l for l in lines if l.startswith("Recorded")]))
+    want = "Take 1: Replace, 2 frames, 0 events"
+    ev.expect(want in lines, "The placement isn't recorded: the log has “%s”" % want,
+              repr([l for l in lines if l.startswith("Take")]))
 
 
 @check("record-118")
@@ -238,13 +240,12 @@ def replace_playback_finishes(app, midi, ev):
     app.key("y")
     seen = watch(app, lambda: app.status(), 60 / 128 * 2 + 0.6)
     play_text = app.text("PlayPause")
-    # The take's message and “Playback Finished” come in the same frame, so the line only ever shows the second; the
+    # The take's message and “Finished” come in the same frame, so the line only ever shows the second; the
     # order is read from Setup › Log, which keeps both.
     log = rh.log_texts(app)
     ev.note("message line seen: %r; the Log's last lines %r" % (seen, log[-6:]))
-    ev.expect(in_order(log, ["Take 1: Replace, 2 frames", "Playback Finished"]) or
-              in_order(log, ["Recorded 2 frames, 0 events", "Playback Finished"]),
-              "The message line shows “Playback Finished” after the take's message (order read from the Log)", repr(log[-6:]))
+    ev.expect(in_order(log, ["Take 1: Replace, 2 frames, 0 events", "Finished"]),
+              "The message line shows “Finished” after the take's message (order read from the Log)", repr(log[-6:]))
     ev.equal(play_text, "► Play", "… and ► Play shows Play")
 
 
@@ -278,9 +279,9 @@ def replace_pause_ends(app, midi, ev):
               "%s, %r" % (state(app), classes(app, "RecordTransport")))
     msg = app.status()
     lines = log_texts(app)
-    ev.equal(msg, "Playback Paused", "The message line shows “Playback Paused”")
-    ev.expect("Take 1: Replace, 2 frames" in lines or "Take 1: Replace, 3 frames" in lines,
-              "… and the log has “Take 1: Replace, 2 frames” (or 3)", repr([l for l in lines if l.startswith("Take")]))
+    ev.equal(msg, "Paused", "The message line shows “Paused”")
+    ev.expect("Take 1: Replace, 2 frames, 0 events" in lines or "Take 1: Replace, 3 frames, 0 events" in lines,
+              "… and the log has “Take 1: Replace, 2 frames, 0 events” (or 3)", repr([l for l in lines if l.startswith("Take")]))
 
 
 @check("record-121")
@@ -520,7 +521,7 @@ def overdub_echo(app, midi, ev):
     app.wait(frames=3)
     rows = take_rows(app)
     lines = log_texts(app)
-    ev.expect("Overdubbed 0 events" in lines, "The log has “Overdubbed 0 events”", repr(lines[-5:]))
+    ev.expect("Take 1: Overdub, 0 events" in lines, "The log has “Take 1: Overdub, 0 events”", repr(lines[-5:]))
     ev.expect(rows and rows[-1][2] == "Overdub, 0 events", "… and Takes' new row reads “Overdub, 0 events”", repr(rows))
 
 
@@ -545,8 +546,8 @@ def overdub_ends_with_playback(app, midi, ev):
     seen = watch(app, lambda: app.status(), 60 / 128 * 3)
     rows = take_rows(app)
     lines = log_texts(app)
-    ev.expect("Playback Finished" in seen, "After frame 2 the message line shows “Playback Finished”", repr(seen))
-    ev.expect("Overdubbed 0 events" in lines, "… the log has “Overdubbed 0 events”", repr(lines[-5:]))
+    ev.expect("Finished" in seen, "After frame 2 the message line shows “Finished”", repr(seen))
+    ev.expect("Take 1: Overdub, 0 events" in lines, "… the log has “Take 1: Overdub, 0 events”", repr(lines[-5:]))
     ev.expect(any(r[2] == "Overdub, 0 events" for r in rows), "… and Takes lists “Overdub, 0 events”", repr(rows))
 
 

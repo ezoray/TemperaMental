@@ -470,7 +470,7 @@ def compose_21(app, midi, ev):
     keys(app, "cmd+z")
     got = placed(app)
     ev.expect(got == {}, "column 1, row 1 is empty", show(got))
-    ev.equal(said(app, "Undo: drawing"), "Undo: drawing", "the message line shows “Undo: drawing”")
+    ev.equal(said(app, "Undo: Drawing"), "Undo: Drawing", "the message line shows “Undo: Drawing”")
 
 
 @check("compose-24")
@@ -502,7 +502,7 @@ def compose_27(app, midi, ev):
     keys(app, "cmd+shift+z")
     got = placed(app)
     ev.expect(got == {(1, 1): "Blue"}, "column 1, row 1 holds a Blue emitter again", show(got))
-    ev.equal(said(app, "Redo: drawing"), "Redo: drawing", "the message line shows “Redo: drawing”")
+    ev.equal(said(app, "Redo: Drawing"), "Redo: Drawing", "the message line shows “Redo: Drawing”")
 
 
 @check("compose-28")
@@ -867,7 +867,7 @@ def load(app, name=None, button="Load", path=None, answer="file"):
         said_now = new_messages(app, before)
         if answer is None and time.time() > end - 3:
             return said_now
-        if any(s.startswith(("File loaded", "File appended", "File saved", "No frames", "Failed")) for s in said_now):
+        if any(s.startswith(("Loaded ", "Appended ", "File saved", "No frames", "Couldn't ")) for s in said_now):
             app.wait(frames=6)
             return new_messages(app, before)
     return new_messages(app, before)
@@ -1138,12 +1138,10 @@ def compose_102(app, midi, ev):
 @check("compose-103")
 def compose_103(app, midi, ev):
     app.click_cell(1, 1)
-    before, line = history(app), app.status()
     app.click(name="Paste")
-    app.wait(seconds=0.5)
+    want = "Nothing copied yet: copy a frame first"
+    ev.equal(said(app, want), want, "the message line says “%s”" % want)
     ev.equal(placed(app), {(1, 1): "Blue"}, "the grid still shows the Blue emitter at column 1, row 1")
-    ev.expect(new_messages(app, before) == [] and app.status() == line, "the message line says nothing new",
-              "new messages %r; line %r (was %r)" % (new_messages(app, before), app.status(), line))
 
 
 @check("compose-104")
@@ -1174,7 +1172,7 @@ def compose_106(app, midi, ev):
     keys(app, "cmd+c")
     keys(app, "cmd+z")
     ev.equal(placed(app), {}, "column 1, row 1 is empty")
-    ev.equal(said(app, "Undo: drawing"), "Undo: drawing", "the message line shows “Undo: drawing”")
+    ev.equal(said(app, "Undo: Drawing"), "Undo: Drawing", "the message line shows “Undo: Drawing”")
 
 
 @check("compose-107")
@@ -1356,16 +1354,17 @@ def no_new(app, ev, before, what="no new message appears"):
     ev.expect(got == [], what, "new messages: %r" % got)
 
 
+FIRST_FRAME, LAST_FRAME = "That's the first frame", "That's the last frame"
+
+
 @check("compose-126")
 def compose_126(app, midi, ev):
     app.click_cell(1, 1)
     keys(app, "k", "z")
-    app.wait(seconds=0.3)
-    before = history(app)
     keys(app, "shift+x")
+    ev.equal(said(app, FIRST_FRAME), FIRST_FRAME, "the message line says “%s”" % FIRST_FRAME)
     ev.equal((frame_readout(app), placed(app)), ("1 / 2", {(1, 1): "Blue"}),
              "the Frame readout shows “1 / 2” and the grid still shows column 1, row 1")
-    no_new(app, ev, before)
 
 
 @check("compose-127")
@@ -1381,12 +1380,10 @@ def compose_127(app, midi, ev):
 def compose_128(app, midi, ev):
     keys(app, "k")
     app.click_cell(2, 1)
-    app.wait(seconds=0.3)
-    before = history(app)
     keys(app, "shift+c")
+    ev.equal(said(app, LAST_FRAME), LAST_FRAME, "the message line says “%s”" % LAST_FRAME)
     ev.equal((frame_readout(app), placed(app)), ("2 / 2", {(2, 1): "Blue"}),
              "the Frame readout shows “2 / 2” and the grid still shows column 2, row 1")
-    no_new(app, ev, before)
 
 
 @check("compose-129")
@@ -1396,7 +1393,9 @@ def compose_129(app, midi, ev):
     before = history(app)
     keys(app, "shift+c", "shift+x")
     ev.equal(frame_readout(app), "1 / 1", "the Frame readout shows “1 / 1”")
-    no_new(app, ev, before)
+    app.wait(seconds=0.3)
+    ev.equal(new_messages(app, before), [LAST_FRAME, FIRST_FRAME],
+             "the message line says “%s”, then “%s”" % (LAST_FRAME, FIRST_FRAME))
 
 
 @check("compose-130")

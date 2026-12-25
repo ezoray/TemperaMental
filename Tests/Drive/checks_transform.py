@@ -386,7 +386,7 @@ def transform_8(app, midi, ev):
     draw(app, "Blue", (4, 4))
     kind(app, "Random")
     seen = press(app, "Up", watch=True)
-    ev.expect(said(seen, "Random emitters +2"), "the message line shows “Random emitters +2”", seen)
+    ev.expect(said(seen, "Random: 2 at a time"), "the message line shows “Random: 2 at a time”", seen)
     grid_is(ev, app, {(4, 4): "Blue"}, "the grid is unchanged: Blue at column 4, row 4 only")
 
 
@@ -397,7 +397,7 @@ def transform_9(app, midi, ev):
     kind(app, "Random")
     press(app, "Up", times=2)
     seen = press(app, "Down", watch=True)
-    ev.expect(said(seen, "Random emitters +2"), "the message line shows “Random emitters +2”", seen)
+    ev.expect(said(seen, "Random: 2 at a time"), "the message line shows “Random: 2 at a time”", seen)
 
 
 @check("transform-10")
@@ -531,10 +531,10 @@ def transform_20(app, midi, ev):
 def transform_21(app, midi, ev):
     app.page("Transform")
     press(app, "Right")
-    # the plan expected "Nothing to undo", which ↩ only says when pressed while enabled (corrected: see the report)
     ev.equal(app.one(name="Undo")["enabled"], False, "↩ Undo stays dimmed (there is nothing to undo)")
     seen = undo(app)
-    ev.expect(not [t for t in seen if t.startswith("Undo:")], "Cmd+Z does nothing: no “Undo:” message appears", seen)
+    ev.expect(said(seen, "Nothing to undo") and not [t for t in seen if t.startswith("Undo:")],
+              "Cmd+Z only says “Nothing to undo”", seen)
     grid_is(ev, app, {}, "the grid stays empty")
 
 
@@ -546,7 +546,7 @@ def transform_22(app, midi, ev):
     press(app, "Right")
     seen = undo(app)
     grid_is(ev, app, {(4, 4): "Blue"}, "Blue is back at column 4, row 4 and column 5, row 4 is empty")
-    ev.expect(said(seen, "Undo: transform"), "the message line shows “Undo: transform”", seen)
+    ev.expect(said(seen, "Undo: Transform"), "the message line shows “Undo: Transform”", seen)
 
 
 @check("transform-23")
@@ -568,7 +568,7 @@ def transform_24(app, midi, ev):
     undo(app)
     seen = redo(app)
     grid_is(ev, app, {(5, 4): "Blue"}, "Blue is at column 5, row 4")
-    ev.expect(said(seen, "Redo: transform"), "the message line shows “Redo: transform”", seen)
+    ev.expect(said(seen, "Redo: Transform"), "the message line shows “Redo: Transform”", seen)
 
 
 # ---- mac-transform-shift ----
@@ -762,7 +762,7 @@ def transform_42(app, midi, ev):
     app.page("Transform")
     kind(app, "Random")
     seen = press(app, "Down", watch=True)
-    ev.expect(said(seen, "Random emitters +1"), "the message line shows “Random emitters +1”", seen)
+    ev.expect(said(seen, "Random: 1 at a time"), "the message line shows “Random: 1 at a time”", seen)
 
 
 @check("transform-43")
@@ -775,7 +775,7 @@ def transform_43(app, midi, ev):
     app.release(name="DirUp")
     app.wait(frames=3)
     seen = press(app, "Up", watch=True)
-    ev.expect(said(seen, "Random emitters +64"), "the message line shows “Random emitters +64”", seen)
+    ev.expect(said(seen, "Random: 64 at a time"), "the message line shows “Random: 64 at a time”", seen)
 
 
 @check("transform-44")
@@ -808,10 +808,10 @@ def transform_46(app, midi, ev):
     app.page("Transform")
     kind(app, "Random")
     press(app, "Left")
-    # the plan expected "Nothing to undo", which ↩ only says when pressed while enabled (corrected: see the report)
     ev.equal(app.one(name="Undo")["enabled"], False, "↩ Undo stays dimmed (there is nothing to undo)")
     seen = undo(app)
-    ev.expect(not [t for t in seen if t.startswith("Undo:")], "Cmd+Z does nothing: no “Undo:” message appears", seen)
+    ev.expect(said(seen, "Nothing to undo") and not [t for t in seen if t.startswith("Undo:")],
+              "Cmd+Z only says “Nothing to undo”", seen)
     grid_is(ev, app, {}, "the grid stays empty")
 
 
@@ -885,7 +885,7 @@ def transform_53(app, midi, ev):
     kind(app, "Random")
     setting(app, "Latch", "On")
     seen = press(app, "Up", watch=True)
-    ev.expect(said(seen, "Random emitters +2"), "the message line shows “Random emitters +2” at once", seen)
+    ev.expect(said(seen, "Random: 2 at a time"), "the message line shows “Random: 2 at a time” at once", seen)
     ev.expect("Up" not in lit_dirs(app), "▲ Up isn't lit", "lit: %r" % lit_dirs(app))
 
 
@@ -935,7 +935,7 @@ def transform_56(app, midi, ev):
     kind(app, "Shift")
     kind(app, "Random")
     seen = press(app, "Up", watch=True)
-    ev.expect(said(seen, "Random emitters +4"), "the message line shows “Random emitters +4”", seen)
+    ev.expect(said(seen, "Random: 4 at a time"), "the message line shows “Random: 4 at a time”", seen)
 
 
 # ---- mac-transform-colours ----

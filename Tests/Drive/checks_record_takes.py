@@ -53,8 +53,9 @@ def first_take_rows(app, midi, ev):
     ready(app)
     take(app, 2)
     rows = take_rows(app)
-    ev.equal([r[:3] for r in rows], [("0", "Before recording", "Before the first take"), ("1", "Take 1", "Replace, 2 frames")],
-             "Takes has two rows: 0 “Before recording” / “Before the first take”, and 1 “Take 1” / “Replace, 2 frames”")
+    ev.equal([r[:3] for r in rows],
+             [("0", "Before recording", "Before the first take"), ("1", "Take 1", "Replace, 2 frames, 0 events")],
+             "Takes has two rows: 0 “Before recording” / “Before the first take”, and 1 “Take 1” / “Replace, 2 frames, 0 events”")
     ev.equal(outlined(rows), ["1"], "Take 1's row is outlined")
 
 
@@ -63,7 +64,8 @@ def take_in_log(app, midi, ev):
     ready(app)
     take(app, 2)
     lines = log_texts(app)
-    ev.expect("Take 1: Replace, 2 frames" in lines, "The log (Setup › Log) has “Take 1: Replace, 2 frames”", repr(lines[-5:]))
+    want = "Take 1: Replace, 2 frames, 0 events"
+    ev.expect(want in lines, "The log (Setup › Log) has “%s”" % want, repr(lines[-5:]))
 
 
 @check("record-228")
@@ -77,11 +79,11 @@ def earlier_no_takes(app, midi, ev):
 def earlier_before(app, midi, ev):
     ready(app)
     take(app, 2)
-    shown = message_after(app, lambda: app.click(name="TakesEarlier"), "Before the first take")
+    shown = message_after(app, lambda: app.click(name="TakesEarlier"), "Before recording")
     app.wait(frames=3)
     ev.equal(frame_total(app), "1", "The Frame readout's total is 1 again")
     ev.equal(outlined(take_rows(app)), ["0"], "… row 0 is outlined")
-    ev.equal(shown, "Before the first take", "… and the message line shows “Before the first take”")
+    ev.equal(shown, "Before recording", "… and the message line shows “Before recording”")
 
 
 @check("record-230")
@@ -90,11 +92,12 @@ def later_again(app, midi, ev):
     take(app, 2)
     app.click(name="TakesEarlier")
     app.wait(frames=3)
-    shown = message_after(app, lambda: app.click(name="TakesLater"), "Take 1 of 1: Replace, 2 frames")
+    want = "Take 1 of 1: Replace, 2 frames, 0 events"
+    shown = message_after(app, lambda: app.click(name="TakesLater"), want)
     app.wait(frames=3)
     ev.equal(frame_total(app), "2", "The Frame readout's total is 2")
     ev.equal(outlined(take_rows(app)), ["1"], "… Take 1 is outlined")
-    ev.equal(shown, "Take 1 of 1: Replace, 2 frames", "… and the message line shows “Take 1 of 1: Replace, 2 frames”")
+    ev.equal(shown, want, "… and the message line shows “%s”" % want)
 
 
 @check("record-231")
@@ -124,8 +127,8 @@ def minus_key(app, midi, ev):
     ready(app)
     take(app, 1)
     fkey(app, "f1")
-    shown = message_after(app, lambda: app.key("-"), "Before the first take")
-    ev.equal(shown, "Before the first take", "The message line shows “Before the first take”")
+    shown = message_after(app, lambda: app.key("-"), "Before recording")
+    ev.equal(shown, "Before recording", "The message line shows “Before recording”")
 
 
 @check("record-234")
@@ -135,8 +138,9 @@ def equals_key(app, midi, ev):
     app.click(name="TakesEarlier")
     app.wait(frames=3)
     fkey(app, "f2")
-    shown = message_after(app, lambda: app.key("="), "Take 1 of 1: Replace, 1 frame")
-    ev.equal(shown, "Take 1 of 1: Replace, 1 frame", "The message line shows “Take 1 of 1: Replace, 1 frame”")
+    want = "Take 1 of 1: Replace, 1 frame, 0 events"
+    shown = message_after(app, lambda: app.key("="), want)
+    ev.equal(shown, want, "The message line shows “%s”" % want)
 
 
 @check("record-235")
@@ -180,11 +184,12 @@ def click_row(app, number):
 @check("record-236")
 def click_take_row(app, midi, ev):
     two_takes(app)
-    shown = message_after(app, lambda: click_row(app, 1), "Take 1 of 2: Replace, 1 frame")
+    want = "Take 1 of 2: Replace, 1 frame, 0 events"
+    shown = message_after(app, lambda: click_row(app, 1), want)
     app.wait(frames=3)
     ev.equal(outlined(take_rows(app)), ["1"], "Take 1 is outlined")
     ev.equal(frame_total(app), "1", "… the Frame readout's total is 1")
-    ev.equal(shown, "Take 1 of 2: Replace, 1 frame", "… and the message line shows “Take 1 of 2: Replace, 1 frame”")
+    ev.equal(shown, want, "… and the message line shows “%s”" % want)
 
 
 @check("record-237")
@@ -223,10 +228,10 @@ def undo_after_take_shown(app, midi, ev):
     app.click(name="TakesEarlier")
     app.wait(frames=3)
     ev.equal(frame_total(app), "1", "(◀ shows the frames before the take: total 1)")
-    shown = message_after(app, lambda: app.key("cmd+z"), "Undo: Before the takes")
+    shown = message_after(app, lambda: app.key("cmd+z"), "Undo: Before recording")
     app.wait(frames=3)
     ev.equal(frame_total(app), "2", "The Frame readout's total is 2 again")
-    ev.equal(shown, "Undo: Before the takes", "… and the message line shows “Undo: Before the takes”")
+    ev.equal(shown, "Undo: Before recording", "… and the message line shows “Undo: Before recording”")
 
 
 @check("record-240")
@@ -247,11 +252,11 @@ def take_one_undo_step(app, midi, ev):
     poll(app, lambda: (state(app), app.text("PlayPause")), lambda v: v == ("Idle", "► Play"), 6.0)
     app.wait(frames=3)
     total_before = frame_total(app)
-    shown = message_after(app, lambda: app.key("cmd+z"), "Undo: recording")
+    shown = message_after(app, lambda: app.key("cmd+z"), "Undo: Recording")
     app.wait(frames=3)
     ev.equal((frame_total(app), emitters(app)), ("1", {(1, 1): "Blue"}),
              "The frames are back as before the take (one frame with Blue at column 1, row 1)")
-    ev.equal(shown, "Undo: recording", "… and the message line shows “Undo: recording”")
+    ev.equal(shown, "Undo: Recording", "… and the message line shows “Undo: Recording”")
     ev.note("the take had %s frames" % total_before)
 
 
@@ -293,7 +298,8 @@ def twenty_takes(app, midi, ev):
     ev.equal([r[1] for r in rows], ["Before recording"] + ["Take %d" % n for n in range(2, 22)],
              "Takes lists “Before recording” and Take 2 to Take 21")
     ev.equal(outlined(rows), ["21"], "… with Take 21 outlined")
-    ev.equal(takes[-1:], ["Take 21: Replace, 1 frame"], "… the log's newest take line is “Take 21: Replace, 1 frame”")
+    want = "Take 21: Replace, 1 frame, 0 events"
+    ev.equal(takes[-1:], [want], "… the log's newest take line is “%s”" % want)
 
 
 @check("record-244")

@@ -7,8 +7,8 @@ from common import out_monitor
 from drive import MONITOR, MONITOR2, SENDER, KEYS, now_ns
 from plan import check
 from setup_helpers import (with_monitor2, pick, open_menu, open_items, close_menu, menu_list, shown_value, value_anywhere,
-                           history, texts_of, open_settings, wait_status, watched, ends_with, opens, menu_index, bpm,
-                           clock_count, wait_history)
+                           history, texts_of, open_settings, wait_status, watched, opens, menu_index, bpm,
+                           clock_count, wait_history, midi_log, lines_with)
 
 
 def header_in(app, name):
@@ -111,7 +111,7 @@ def system_ports(midi, kind):
     return [name for k, name in midi.ports() if k == kind]
 
 
-def ports_listed(items, placeholders=("Select Midi Device", "Connect Midi Device")):
+def ports_listed(items, placeholders=("Choose a device", "Connect a device")):
     return [l for l, _ in items if l not in placeholders]
 
 
@@ -176,8 +176,8 @@ def setup_16(app, midi, ev):
     close_menu(app)
     labels = [l for l, _ in items]
     chosen = [l for l, c in items if c]
-    ev.expect("Select Midi Device" not in labels and chosen == [SENDER],
-              "“Select Midi Device” is no longer in the list; TM Sender is shown as chosen",
+    ev.expect("Choose a device" not in labels and chosen == [SENDER],
+              "“Choose a device” is no longer in the list; TM Sender is shown as chosen",
               "list %r, ticked %r" % (labels, chosen))
 
 
@@ -303,16 +303,21 @@ def setup_23(app, midi, ev):
 
 # ---- what choosing a separate clock port says, and where clock goes ----
 
+def said_once(app, ev, r, want, start):
+    """The status line shows want, and the Log's one entry starting with start is it."""
+    app.wait(frames=3)
+    entries = [t for t in texts_of(history(app)) if t.startswith(start)]
+    ev.expect(want in watched(r) and app.status() == want, "the status line reads “%s”" % want,
+              "shown %r, now %r" % (watched(r), app.status()))
+    ev.equal(entries, [want], "the Log has it once")
+
+
 @check("setup-24")
 def setup_24(app, midi, ev):
     with_monitor2(app, midi)
     open_settings(app)
-    pick(app, "ClockToMenu", MONITOR2, "PageSetup")
-    app.wait(frames=3)
-    h = texts_of(history(app))
-    want = ["Clock to 'TM Monitor 2'", "Clock Internal, Start/Stop ON"]
-    ev.expect(ends_with(h, want), "the Log's newest entries are “Clock to 'TM Monitor 2'” then “Clock Internal, Start/Stop ON”",
-              repr(h[-3:]))
+    r = pick(app, "ClockToMenu", MONITOR2, "PageSetup", watch=["Message"])
+    said_once(app, ev, r, "Clock to: TM Monitor 2", "Clock to")
 
 
 @check("setup-25")
@@ -321,12 +326,8 @@ def setup_25(app, midi, ev):
     # Clock from can only be picked in Receive (it's dimmed in Internal and Send): the plan's corrected steps
     receive_mode(app)
     open_settings(app)
-    pick(app, "ClockFromMenu", KEYS, "PageSetup")
-    app.wait(frames=3)
-    h = texts_of(history(app))
-    want = ["Clock from 'TM Keys'", "Clock Receive, Start/Stop ON"]
-    ev.expect(ends_with(h, want), "the Log's newest entries are “Clock from 'TM Keys'” then “Clock Receive, Start/Stop ON”",
-              repr(h[-3:]))
+    r = pick(app, "ClockFromMenu", KEYS, "PageSetup", watch=["Message"])
+    said_once(app, ev, r, "Clock from: TM Keys", "Clock from")
 
 
 @check("setup-26")
@@ -336,11 +337,15 @@ def setup_26(app, midi, ev):
     open_settings(app)
     before = len(history(app))
     pick(app, "ClockFromMenu", SENDER, "PageSetup")
-    app.wait(frames=3)
-    h = texts_of(history(app))
-    new = h[before:] if len(h) >= before else h
-    ev.expect(new == ["Clock Receive, Start/Stop ON"] and not any(t.startswith("Clock from") for t in new),
-              "no “Clock from …” entry is added to the Log; the only new entry is “Clock Receive, Start/Stop ON”", repr(new))
+    app.wait(seconds=0.3)
+    new = texts_of(history(app))[before:]
+    ev.equal(new, ["Clock from: TM Sender"], "the Log's only new entry is “Clock from: TM Sender”")
+    n = len(midi_log(wait=0.2))
+    midi.send(SENDER, 0x90, 60, 100)
+    lines = midi_log(wait=0.5)[n:]
+    came, twice = lines_with(lines, "  IN ", "Note On   60 v100"), lines_with(lines, "  CLK", "Note On   60 v100")
+    ev.expect(len(came) == 1 and not twice, "the MIDI log has the note once, on an “IN ” line, with no “CLK” line for it",
+              repr(lines))
 
 
 @check("setup-27")
@@ -386,13 +391,7 @@ def setup_28(app, midi, ev):
 def setup_29(app, midi, ev):
     open_settings(app)
     r = pick(app, "KeysFrom", KEYS, "PageSetup", watch=["Message"])
-    want = "Keys from 'TM Keys': its notes go on to the Tempera"
-    seen = watched(r)
-    ev.expect(want in seen and app.status() == want, "the status line reads “%s”" % want,
-              "shown %r, now %r" % (seen, app.status()))
-    h = texts_of(history(app))
-    ev.expect(ends_with(h, ["Keys from 'TM Keys'", want]),
-              "the Log's newest entries are “Keys from 'TM Keys'” then “%s”" % want, repr(h[-3:]))
+    said_once(app, ev, r, "Keys from: TM Keys", "Keys from")
 
 
 @check("setup-30")
@@ -401,7 +400,7 @@ def setup_30(app, midi, ev):
     pick(app, "KeysFrom", KEYS, "PageSetup")
     r = pick(app, "KeysFrom", "None", "PageSetup", watch=["Message"])
     seen = watched(r)
-    ev.expect("Keys from: none" in seen and app.status() == "Keys from: none", "the status line reads “Keys from: none”",
+    ev.expect("Keys from: None" in seen and app.status() == "Keys from: None", "the status line reads “Keys from: None”",
               "shown %r, now %r" % (seen, app.status()))
 
 

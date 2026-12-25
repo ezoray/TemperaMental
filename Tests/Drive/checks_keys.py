@@ -48,7 +48,7 @@ def keys_2(app, midi, ev):
     app.wait(seconds=1.2)
     b = frame_readout(app)
     ev.expect(a == b, "the Frame readout stops", "%s, then %s 1.2 s later" % (a, b))
-    says(ev, seen, "Playback Paused")
+    says(ev, seen, "Paused")
 
 
 @check("keys-3")
@@ -63,7 +63,7 @@ def keys_3(app, midi, ev):
     app.page("Transform")
     seen = press(app, "b", extra=["PlayPause"])
     ev.equal(play_text(app), "► Play", "playback stops: Pause changes back to ► Play")
-    says(ev, seen, "Playback Stopped")
+    says(ev, seen, "Stopped")
 
 
 @check("keys-4")
@@ -77,7 +77,7 @@ def keys_4(app, midi, ev):
 
 @check("keys-5")
 def keys_5(app, midi, ev):
-    says(ev, press(app, "m"), "Playing backwards")
+    says(ev, press(app, "m"), "Direction: Reverse")
 
 
 @check("keys-6")
@@ -446,14 +446,14 @@ def keys_43(app, midi, ev):
 def keys_44(app, midi, ev):
     one_take(app, ev)
     app.page("Compose")
-    says(ev, press(app, "-"), "Before the first take")
+    says(ev, press(app, "-"), "Before recording")
 
 
 @check("keys-45")
 def keys_45(app, midi, ev):
     take = one_take(app, ev)
     seen = click_seen(app, name="TakesEarlier")
-    ev.expect("Before the first take" in seen.logged, "(step) Takes › ◀: before recording is shown", seen)
+    ev.expect("Before recording" in seen.logged, "(step) Takes › ◀: before recording is shown", seen)
     app.page("Play")
     seen = press(app, "=")
     want = "Take 1 of 1: %s" % take
@@ -518,7 +518,7 @@ def keys_53(app, midi, ev):
     app.page("Transform")
     app.seg("LatchSeg", "On")
     app.page("Compose")
-    says(ev, press(app, "u"), "Transforms Reset")
+    says(ev, press(app, "u"), "Transforms reset")
 
 
 def shift_key(app, ev, key, to):
@@ -622,8 +622,9 @@ def keys_66(app, midi, ev):
     app.wait(seconds=0.5)
     ev.expect(not enabled(app, "PlayPause") and not enabled(app, "Stop"), "► Play and Stop are dimmed",
               "► Play enabled %s, Stop enabled %s" % (enabled(app, "PlayPause"), enabled(app, "Stop")))
-    ev.expect(play_text(app) == "► Play" and "Playback Playing" not in seen.logged,
-              "nothing plays: no “Playback Playing” message", "%r; transport %r" % (seen, play_text(app)))
+    ev.expect(play_text(app) == "► Play" and "Playing" not in seen.logged, "nothing plays",
+              "%r; transport %r" % (seen, play_text(app)))
+    says(ev, seen, "Choose the Tempera as Out to play")
 
 
 @check("keys-67")
@@ -637,6 +638,11 @@ def keys_67(app, midi, ev):
     ev.equal(enabled(app, "Stop"), False, "Stop is dimmed")
     ev.equal(frame_readout(app), "3 / 4", "the Frame readout still shows “3 / 4”")
     quiet(ev, seen)
+
+
+# why a key does nothing while its control is locked
+STOP_RECORDING, STOP_PLAYBACK = "Stop recording first", "Stop playback to transform"
+FOLLOWS_CLOCK = "BPM follows the clock source"
 
 
 def recording(app, ev, key, loop_start=False):
@@ -661,7 +667,7 @@ def keys_69(app, midi, ev):
     seen = recording(app, ev, "m")
     if seen is None:
         return
-    says(ev, seen, "Playing backwards")
+    says(ev, seen, "Direction: Reverse")
 
 
 def receive_key(app, ev, key):
@@ -680,6 +686,7 @@ def keys_70(app, midi, ev):
     ev.equal(app.text("BpmValue"), before, "Play › Tempo's value doesn't change")
     ev.expect(not enabled(app, "BpmMinus") and not enabled(app, "BpmPlus"), "− and + are dimmed",
               "− enabled %s, + enabled %s" % (enabled(app, "BpmMinus"), enabled(app, "BpmPlus")))
+    says(ev, seen, FOLLOWS_CLOCK)
 
 
 @check("keys-71")
@@ -688,13 +695,14 @@ def keys_71(app, midi, ev):
     ev.equal(app.text("BpmValue"), before, "Play › Tempo's value doesn't change")
     ev.expect(not enabled(app, "BpmMinus") and not enabled(app, "BpmPlus"), "− and + are dimmed",
               "− enabled %s, + enabled %s" % (enabled(app, "BpmMinus"), enabled(app, "BpmPlus")))
+    says(ev, seen, FOLLOWS_CLOCK)
 
 
 @check("keys-72")
 def keys_72(app, midi, ev):
     before, seen = receive_key(app, ev, "p")
     ev.equal(enabled(app, "Tap"), False, "Tap is dimmed")
-    quiet(ev, seen)
+    says(ev, seen, FOLLOWS_CLOCK)
     ev.equal(app.text("BpmValue"), before, "the tempo doesn't change")
 
 
@@ -791,11 +799,14 @@ def frames_kept(app, ev, key, message):
     shown = frame_readout(app)
     ev.expect(shown.endswith("/ 4"), "the Frame readout still ends “/ 4”", shown)
     not_said(ev, seen, message, "no “%s” message appears" % message)
+    return seen
 
 
 @check("keys-84")
 def keys_84(app, midi, ev):
-    frames_kept(app, ev, "k", "New frame")
+    seen = frames_kept(app, ev, "k", "New frame")
+    if seen is not None:
+        says(ev, seen, STOP_RECORDING)
 
 
 @check("keys-85")
@@ -850,7 +861,7 @@ def keys_91(app, midi, ev):
     ev.expect(not enabled(app, "Undo") and shown.endswith("/ 4"),
               "↩ is dimmed and nothing is undone (the Frame readout still ends “/ 4”)",
               "↩ enabled %s; Frame %s" % (enabled(app, "Undo"), shown))
-    quiet(ev, seen)
+    says(ev, seen, "Stop recording to undo")
 
 
 @check("keys-92")
@@ -860,7 +871,7 @@ def keys_92(app, midi, ev):
     seen = press(app, "cmd+shift+z")
     ev.equal(enabled(app, "Redo"), False, "↪ is dimmed")
     ev.equal(frame_readout(app), "2 / 2", "the Frame readout still shows “2 / 2”")
-    quiet(ev, seen)
+    says(ev, seen, "Nothing to redo")
 
 
 @check("keys-93")
@@ -999,7 +1010,8 @@ def keys_107(app, midi, ev):
     playing_two(app, ev, before_play=lambda: app.seg("WrapSeg", "On"))
     seen = press(app, "u")
     ev.equal(app.seg_value("WrapSeg"), "On", "Wrap still shows On")
-    not_said(ev, seen, "Transforms Reset", "no “Transforms Reset” message appears")
+    says(ev, seen, STOP_PLAYBACK)
+    not_said(ev, seen, "Transforms reset", "(and not “Transforms reset”)")
     ev.equal(enabled(app, "TransformReset"), False, "Reset all is dimmed")
     still_playing(ev, app)
 
@@ -1008,7 +1020,8 @@ def rotate_locked(app, ev, key, name, label):
     app.click_cell(4, 4)
     app.page("Transform")
     app.seg("TransformTypeSeg", "Rotate")
-    press(app, key)
+    seen = press(app, key)
+    says(ev, seen, "Rotate has only Left and Right")
     ev.equal(enabled(app, name), False, "%s is dimmed" % label)
     ev.equal(emitters(app), {(4, 4): "Blue"}, "the Blue emitter stays at column 4, row 4")
 
@@ -1026,7 +1039,7 @@ def keys_109(app, midi, ev):
 def direction_while_playing(app, ev, key):
     correction_two(ev)
     playing_two(app, ev, cell=(4, 4))
-    press(app, key)
+    seen = press(app, key)
     pad = {n: enabled(app, n) for n in ("DirUp", "DirDown", "DirLeft", "DirRight")}
     ev.expect(not any(pad.values()), "the direction pad is dimmed", pad)
     seen_frames, grids = set(), []
@@ -1038,11 +1051,12 @@ def direction_while_playing(app, ev, key):
     ev.expect(ok, "the Blue emitter stays at column 4, row 4 on both frames as they play",
               "grid while playing %r over frames %r; frames %r" % (grids, sorted(seen_frames), sequence(app)))
     still_playing(ev, app)
+    return seen
 
 
 @check("keys-110")
 def keys_110(app, midi, ev):
-    direction_while_playing(app, ev, "a")
+    says(ev, direction_while_playing(app, ev, "a"), STOP_PLAYBACK)
 
 
 @check("keys-111")
@@ -1110,7 +1124,7 @@ def keys_118(app, midi, ev):
     frames_step(app, ev, "3 / 3")
     seen = press(app, "cmd+shift+z")
     ev.equal(frame_readout(app), "3 / 3", "the Frame readout still shows “3 / 3”")
-    quiet(ev, seen)
+    says(ev, seen, "Nothing to redo")
 
 
 @check("keys-119")
@@ -1201,7 +1215,7 @@ def keys_130(app, midi, ev):
     seen = press(app, "shift+space", extra=["PlayPause"])
     ev.expect(seen.watched.get("PlayPause") == ["► Play"] and play_text(app) == "► Play", "► Play stays as it is",
               seen.watched.get("PlayPause"))
-    not_said(ev, seen, "Playback Playing", "no “Playback Playing” message appears")
+    not_said(ev, seen, "Playing", "no “Playing” message appears")
 
 
 @check("keys-131")
@@ -1371,7 +1385,7 @@ def keys_142(app, midi, ev):
     ev.expect(play_text(app) == "► Play" and seen.watched.get("PlayPause", [])[-1:] == ["► Play"],
               "playback pauses (► Play shows) and stays paused",
               "transport showed %r, %r a second later" % (seen.watched.get("PlayPause"), play_text(app)))
-    says(ev, seen, "Playback Paused")
+    says(ev, seen, "Paused")
 
 
 @check("keys-143")
@@ -1382,7 +1396,7 @@ def keys_143(app, midi, ev):
     frames_step(app, ev, "2 / 2")
     ev.note("focus after the click: %r" % focused(app))
     seen = press(app, "space", extra=["PlayPause"])
-    ev.expect("Playback Playing" in seen.logged and "Pause" in seen.watched.get("PlayPause", []), "playback starts",
+    ev.expect("Playing" in seen.logged and "Pause" in seen.watched.get("PlayPause", []), "playback starts",
               "%r; transport showed %r" % (seen, seen.watched.get("PlayPause")))
     shown = frame_readout(app)
     ev.expect(shown.endswith("/ 2") and "New frame" not in seen.logged, "the Frame readout still ends “/ 2”", shown)

@@ -140,7 +140,10 @@ def write(name, data):
 
 def main():
     pattern = format2(PATTERN)
-    write("Pattern.mid", midi_file([track([(t, d) for t, d, _ in pattern])], 96))
+    pattern_file = midi_file([track([(t, d) for t, d, _ in pattern])], 96)
+    write("Pattern.mid", pattern_file)
+    # the same file cut short, as a download or a full disk leaves one
+    write("Damaged.mid", pattern_file[:400])
     write("TransformEvents.mid", midi_file([track([(t, d) for t, d, _ in format2(TRANSFORM_EVENTS)])], 96))
     # as a DAW would save it again: 480 ticks a beat, same order
     write("Resaved480.mid", midi_file([track([(t, d) for t, d, _ in format2(PATTERN, tpqn=480)])], 480))

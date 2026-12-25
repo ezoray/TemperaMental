@@ -88,7 +88,7 @@ def menu_items(app, menu):
 
 def ports_of(app, menu):
     """The ports a device menu (InDevice / OutDevice) lists, without None."""
-    return [c for c in (app.one(name=menu).get("choices") or []) if c not in ("None", "", "Select Midi Device")]
+    return [c for c in (app.one(name=menu).get("choices") or []) if c not in ("None", "", "Choose a device")]
 
 
 def clock_found(app, timeout=3.0):
@@ -122,7 +122,7 @@ def play_163(app, midi, ev):
     app.page("Play")
     r = app.click(text="Send", within={"name": "ClockModeSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("ClockModeSeg"), "Send", "Send is lit")
-    ev.expect("Clock Send, Start/Stop ON" in r["watched"]["Message"], "the message line says “Clock Send, Start/Stop ON”",
+    ev.expect("Clock mode: Send" in r["watched"]["Message"], "the message line says “Clock mode: Send”",
               r["watched"]["Message"])
     ev.equal(clock_status(app), "Sending clock", "The status line starts with “Sending clock”")
 
@@ -133,8 +133,8 @@ def play_164(app, midi, ev):
     app.page("Play")
     r = app.click(text="Receive", within={"name": "ClockModeSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("ClockModeSeg"), "Receive", "Receive is lit")
-    ev.expect("Clock Receive, Start/Stop ON" in r["watched"]["Message"],
-              "the message line says “Clock Receive, Start/Stop ON”", r["watched"]["Message"])
+    ev.expect("Clock mode: Receive" in r["watched"]["Message"], "the message line says “Clock mode: Receive”",
+              r["watched"]["Message"])
     app.wait(seconds=0.8)
     ev.equal(clock_status(app), "No clock", "The status line starts with “No clock”")
     ev.equal(app.one(name="ClockFromField")["enabled"], True, "Clock from is enabled")
@@ -147,8 +147,8 @@ def play_165(app, midi, ev):
     app.seg("ClockModeSeg", "Send")
     r = app.click(text="Internal", within={"name": "ClockModeSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("ClockModeSeg"), "Internal", "Internal is lit")
-    ev.expect("Clock Internal, Start/Stop ON" in r["watched"]["Message"],
-              "the message line says “Clock Internal, Start/Stop ON”", r["watched"]["Message"])
+    ev.expect("Clock mode: Internal" in r["watched"]["Message"], "the message line says “Clock mode: Internal”",
+              r["watched"]["Message"])
     ev.equal(clock_status(app), "Internal clock", "the status line starts with “Internal clock”")
 
 
@@ -158,8 +158,8 @@ def play_166(app, midi, ev):
     app.page("Play")
     r = app.click(text="Off", within={"name": "StartStopSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("StartStopSeg"), "Off", "Off is lit")
-    ev.expect("Clock Internal, Start/Stop OFF" in r["watched"]["Message"],
-              "the message line says “Clock Internal, Start/Stop OFF”", r["watched"]["Message"])
+    ev.expect("Start/Stop: Off" in r["watched"]["Message"], "the message line says “Start/Stop: Off”",
+              r["watched"]["Message"])
 
 
 @check("play-167")
@@ -204,7 +204,7 @@ def play_170(app, midi, ev):
               "A line under Clock to reads “! Nothing goes out until you choose where”", repr(w))
     if w:
         ev.equal(w[0].get("color"), AMBER, "(in amber)")
-    ev.equal(clock_status(app), "Sending clock", "The status line still starts with “Sending clock” on this page")
+    ev.equal(clock_status(app), "Clock to: none", "The status line starts with “Clock to: none”, on this page too")
 
 
 @check("play-171")
@@ -273,13 +273,13 @@ def play_175(app, midi, ev):
     while time.time() - t0 < 6:
         shown.append((round(time.time() - t0, 1), app.status()))
         time.sleep(0.25)
-    msg = "Clock Internal, Start/Stop ON"
+    msg = "Clock to: TM Monitor"
     lasted = [t for t, s in shown if s == msg]
     ev.expect(msg in r["watched"]["Message"] and lasted and 2.5 <= max(lasted) <= 5.5,
-              "The message line shows “Clock Internal, Start/Stop ON” for a few seconds",
+              "The message line shows “%s” for a few seconds" % msg,
               "shown at the click: %r; then (s, text) %r" % (r["watched"]["Message"], shown[::4]))
     log = setup_log(app)
-    ev.expect("Clock to 'TM Monitor'" in log, "Setup › Log lists “Clock to 'TM Monitor'”", log[-6:])
+    ev.equal([t for t in log if t.startswith("Clock to")], [msg], "Setup › Log lists it, once")
 
 
 @check("play-176")
@@ -290,7 +290,8 @@ def play_176(app, midi, ev):
     app.seg("ClockModeSeg", "Receive")
     app.choose("ClockFromMenu", SENDER)
     log = setup_log(app)
-    ev.expect("Clock from 'TM Sender'" in log, "Setup › Log lists “Clock from 'TM Sender'”", log[-6:])
+    ev.equal([t for t in log if t.startswith("Clock from")], ["Clock from: TM Sender"],
+             "Setup › Log lists “Clock from: TM Sender”")
 
 
 @check("play-177")
@@ -689,7 +690,7 @@ def play_201(app, midi, ev):
     ev.equal(order(arrivals(midi, m2)), [], "No more frames arrive")
     ev.equal(app.text("PlayPause"), "► Play", "► Play reads “► Play”")
     ev.equal(app.one(name="PlayPause")["bg"], AMBER, "lit amber")
-    ev.expect("Playback Paused" in w["Message"], "and the message line says “Playback Paused”", w["Message"])
+    ev.expect("Paused" in w["Message"], "and the message line says “Paused”", w["Message"])
     midi.cancel(SENDER)
 
 

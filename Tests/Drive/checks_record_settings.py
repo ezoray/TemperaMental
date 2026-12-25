@@ -35,7 +35,7 @@ def settings_message(app, midi, ev):
     record_page(app)
     trigger(app, "Touch")
     ev.equal(app.seg_value("RecordTriggerSeg"), "Touch", "Touch is lit")
-    ev.equal(app.status(), "Record Touch, Replace, Clear", "The message line shows “Record Touch, Replace, Clear”")
+    ev.equal(app.status(), "Trigger: Touch", "The message line shows “Trigger: Touch”")
 
 
 def kept(app, ev, seg, option, what):
@@ -77,7 +77,7 @@ def length_take(app, midi, ev, n):
     wait_take(app, 3 + n * 0.1 * 2)
     total = frame_total(app)
     lines = log_texts(app)
-    want = "Take 1: Replace, %d frame%s" % (n, "" if n == 1 else "s")
+    want = "Take 1: Replace, %d frame%s, 0 events" % (n, "" if n == 1 else "s")
     ev.equal(total, str(n), "The Frame readout's total is %d" % n)
     ev.expect(want in lines, "… and the log (Setup › Log) has “%s”" % want, repr([l for l in lines if l.startswith("Take")]))
 
@@ -144,7 +144,7 @@ def length_changed_while_recording(app, midi, ev):
     lines = log_texts(app)
     ev.expect("Recording beat 4 of 4" in seen, "The take goes on to “Recording beat 4 of 4”",
               "Length › 1 pressed during beat %s; titles %r" % (pressed_in, seen))
-    ev.expect("Take 1: Replace, 4 frames" in lines, "… and the log then has “Take 1: Replace, 4 frames”",
+    ev.expect("Take 1: Replace, 4 frames, 0 events" in lines, "… and the log then has “Take 1: Replace, 4 frames, 0 events”",
               repr([l for l in lines if l.startswith("Take")]))
 
 
@@ -821,4 +821,4 @@ def quantise_while_recording(app, midi, ev):
     wait_state(app, "Recording", 1.0)
     quantise(app, "1/8")
     ev.equal(app.seg_value("QuantiseSeg"), "1/8", "Quantise shows 1/8 lit")
-    ev.equal(app.status(), "Record Now, Replace, Clear", "The message line shows “Record Now, Replace, Clear”")
+    ev.equal(app.status(), "Quantise: 1/8", "The message line shows “Quantise: 1/8”")

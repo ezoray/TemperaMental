@@ -298,7 +298,8 @@ def hint_with_in(app, midi, ev):
     ports(app)
     fkey(app, "f1")
     record_page(app)
-    ev.equal(app.status(), "Press Record, then touch the Tempera", "The message line shows “Press Record, then touch the Tempera”")
+    want = "Press Record, then Play or touch the Tempera"
+    ev.equal(app.status(), want, "The message line shows “%s” (Trigger %s)" % (want, app.seg_value("RecordTriggerSeg")))
 
 
 # ---- mac-record-button ----
@@ -508,13 +509,11 @@ def recording_locks_undo(app, midi, ev):
     app.key("y")
     wait_state(app, "Recording", 1.0)
     app.wait(frames=3)
-    before = app.status()
     app.key("cmd+z")
     app.wait(frames=3)
     ev.expect(not enabled(app, "Undo") and not enabled(app, "Redo"), "↩ and ↪ are dimmed",
               "Undo %r, Redo %r" % (enabled(app, "Undo"), enabled(app, "Redo")))
-    ev.expect(not app.status().startswith("Undo:"), "Cmd+Z shows no “Undo: …” message",
-              "before %r, after %r" % (before, app.status()))
+    ev.equal(app.status(), "Stop recording to undo", "the message line says “Stop recording to undo”")
 
 
 @check("record-42")

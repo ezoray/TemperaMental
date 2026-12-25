@@ -40,7 +40,7 @@ def compose_25(app, midi, ev):
     app.key("cmd+z", watch=["Message"])
     app.wait(frames=3)
     expect_row(ev, app, 1, [None] * 8, "all four emitters are gone")
-    ev.equal(app.status(), "Undo: drawing", "the message line shows “Undo: drawing”")
+    ev.equal(app.status(), "Undo: Drawing", "the message line shows “Undo: Drawing”")
 
 
 def erase_case(app, ev, **how):

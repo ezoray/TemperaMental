@@ -70,15 +70,15 @@ def setup_114(app, midi, ev):
     app.seg("SetupSectionSeg", "Log")
     app.wait(frames=4)
     shown = [text for _, text in entries(app)]
-    ev.expect(shown[-2:] == [SETUP_HINT, "Midi Channel 2, Max BPM 1000"],
-              "the Log's last entry is “Midi Channel 2, Max BPM 1000”, just after “%s”" % SETUP_HINT, repr(shown[-3:]))
+    ev.expect(shown[-2:] == [SETUP_HINT, "MIDI channel: 2"],
+              "the Log's last entry is “MIDI channel: 2”, just after “%s”" % SETUP_HINT, repr(shown[-3:]))
 
 
 @check("setup-115")
 def setup_115(app, midi, ev):
     pick(app, "InDevice", SENDER, "Header")
     app.wait(seconds=0.3)
-    want = "IN  ch16 Note On   14 v100  Tempera: place track 2 row 3 (cell 10)"
+    want = "In: Tempera placed an emitter, track 2 row 3"
     t0 = time.time()
     midi.send(SENDER, 0x9F, 14, 100)
     first = fade = gone = None
@@ -115,8 +115,8 @@ def setup_116(app, midi, ev):
     midi.send(SENDER, 0x8F, 14, 0)
     app.wait(seconds=0.6)
     after = entries(app)
-    ev.expect(len(after) == len(before) and not any((text or "").startswith("IN ") for _, text in after),
-              "the Log has no new entry: nothing starting “IN ” is in the list",
+    ev.expect(len(after) == len(before) and not any((text or "").startswith("In: ") for _, text in after),
+              "the Log has no new entry: nothing starting “In: ” is in the list",
               "%d entries before, %d after; new %r" % (len(before), len(after), after[len(before):]))
 
 
@@ -186,21 +186,27 @@ def setup_121(app, midi, ev):
     ev.equal([text for _, text in entries(app)], ["Copied 0 messages"], "the Log's only entry is “Copied 0 messages”")
 
 
+def control_back_and_forth(app, times):
+    """Settings › Tempera › Control channel − then +, over and over: two messages a time, 15 then 16."""
+    for _ in range(times):
+        press(app, "ControlMinus")
+        press(app, "ControlPlus")
+
+
 @check("setup-122")
 def setup_122(app, midi, ev):
     open_log(app)
     app.click(name="ClearLog")
     app.wait(frames=3)
     app.seg("SetupSectionSeg", "Settings")
-    press(app, "ControlMinus", 120)
+    control_back_and_forth(app, 60)
     app.seg("SetupSectionSeg", "Log")
     app.wait(frames=4)
     listed = [text for _, text in entries(app)]
-    pattern = re.compile(r"^Control channel \d+, Follow Tempera ON$")
-    ev.expect(len(listed) == 100 and all(pattern.match(t or "") for t in listed),
-              "the list has 100 entries, all “Control channel …, Follow Tempera ON” (the oldest 20 are gone)",
-              "%d entries; first %r, last %r; others: %r" % (len(listed), listed[:1], listed[-1:],
-                                                            [t for t in listed if not pattern.match(t or "")][:3]))
+    turns = ["Control channel: 15", "Control channel: 16"] * 50
+    ev.expect(listed == turns, "the list has 100 entries, “Control channel: 15” and “Control channel: 16” in turn "
+              "(the oldest 20 are gone)", "%d entries; first %r, last %r; others: %r"
+              % (len(listed), listed[:2], listed[-2:], [t for t in listed if t not in turns][:3]))
     with Clipboard():
         r = app.click(name="CopyAll", watch=["Message"])
         app.wait(frames=3)
@@ -208,8 +214,7 @@ def setup_122(app, midi, ev):
     ev.expect("Copied 100 messages" in watched(r) and app.status() == "Copied 100 messages",
               "the status line reads “Copied 100 messages”", "shown %r, now %r" % (watched(r), app.status()))
     lines = [l for l in copied.split("\n") if l]
-    ev.expect(len(lines) == 100 and all(pattern.match(l[10:]) for l in lines), "(the clipboard has those 100)",
-              "%d lines" % len(lines))
+    ev.expect([l[10:] for l in lines] == turns, "(the clipboard has those 100)", "%d lines" % len(lines))
 
 
 def view_rect(app):
@@ -219,15 +224,15 @@ def view_rect(app):
 @check("setup-123")
 def setup_123(app, midi, ev):
     open_settings(app)
-    press(app, "ControlMinus", 60)
+    control_back_and_forth(app, 30)
     app.seg("SetupSectionSeg", "Log")
     app.wait(frames=6)
     labels = [e for e in app.tree(within={"name": "LogList"}) if e["type"] == "Label" and "log-text" in e["cls"].split()]
     last = labels[-1] if labels else None
     vx, vy, vw, vh = view_rect(app)
     inside = last is not None and last["rect"][1] >= vy - 0.5 and last["rect"][1] + last["rect"][3] <= vy + vh + 0.5
-    ev.expect(last is not None and last.get("text") == "Control channel 1, Follow Tempera ON" and inside,
-              "the list is scrolled to the bottom: “Control channel 1, Follow Tempera ON” is the last line and fully in view",
+    ev.expect(last is not None and last.get("text") == "Control channel: 16" and inside,
+              "the list is scrolled to the bottom: “Control channel: 16” is the last line and fully in view",
               "last %r at %r; the list's view %r" % (last.get("text") if last else None, last["rect"] if last else None,
                                                     [vx, vy, vw, vh]))
 
@@ -241,7 +246,7 @@ def setup_124(app, midi, ev):
     open_log(app)
     before = button_rects(app)
     app.seg("SetupSectionSeg", "Settings")
-    press(app, "ControlMinus", 120)
+    control_back_and_forth(app, 60)
     app.seg("SetupSectionSeg", "Log")
     app.wait(frames=6)
     after = button_rects(app)
@@ -285,8 +290,9 @@ def setup_127(app, midi, ev):
         afresh(app, midi, inputs=(name,))
         open_log(app)
         shown = [text for _, text, _, _ in log_shown(app)]
-        want = "Device connected: " + name
-        ev.expect(want in shown, "the Log has “%s” with the angle brackets shown" % want, repr(shown))
+        line = next((t for t in shown if (t or "").startswith("MIDI ports: ")), "")
+        ev.expect(name in line[len("MIDI ports: "):].split(", "),
+                  "the Log's “MIDI ports: …” entry has “%s” with the angle brackets shown" % name, repr(shown))
         ev.shot("log")
         ev.person("In the picture: the entry shows “<b>TM</b>” as typed, nothing in bold (the label is told not to read "
                   "rich text; the driver reads the text, not how it's drawn)")

@@ -137,8 +137,8 @@ def transform_169(app, midi, ev):
     app.wait(frames=3)
     seen = (r.get("watched") or {}).get("Message", [])
     ev.equal(setting_value(app, "Latch"), "Off", "Latch shows Off")
-    ev.expect(said(seen, "Transforms Reset") or app.status() == "Transforms Reset",
-              "the message line shows “Transforms Reset”", seen or app.status())
+    ev.expect(said(seen, "Transforms reset") or app.status() == "Transforms reset",
+              "the message line shows “Transforms reset”", seen or app.status())
 
 
 @check("transform-170")
@@ -218,7 +218,7 @@ def transform_176(app, midi, ev):
 @check("transform-177")
 @evidence
 def transform_177(app, midi, ev):
-    tip_is(app, ev, "Right ►   ·   F", "the tooltip reads “Right ►” followed by its key, F", name="DirRight")
+    tip_is(app, ev, "Right   ·   F", "the tooltip reads “Right” followed by its key, F", name="DirRight")
 
 
 @check("transform-178")
@@ -407,7 +407,7 @@ def transform_193(app, midi, ev):
     app.page("Transform")
     seen = rec_results(app, "On")
     ev.equal(setting_value(app, "Rec results"), "On", "Rec results shows On")
-    ev.expect(said(seen, "Recording ON") or app.status() == "Recording ON", "the message line shows “Recording ON”",
+    ev.expect(said(seen, "Rec results: On") or app.status() == "Rec results: On", "the message line shows “Rec results: On”",
               seen or app.status())
     ev.equal(app.text("RecordStatus"), "Rec transforms", "the status line shows “Rec transforms” on the right")
 
@@ -514,7 +514,7 @@ def transform_200(app, midi, ev):
     seen = (r.get("watched") or {}).get("Message", [])
     ev.equal(frame_readout(app), "1 / 1", "Frame shows “1 / 1”")
     grid_is(ev, app, {(4, 4): "Blue"}, "… with Blue at column 4, row 4")
-    ev.expect(said(seen, "Undo: transform"), "the message line shows “Undo: transform”", seen)
+    ev.expect(said(seen, "Undo: Transform"), "the message line shows “Undo: Transform”", seen)
 
 
 @check("transform-201")
@@ -540,7 +540,7 @@ def transform_202(app, midi, ev):
     ev.equal(setting_value(app, "Rec results"), "Off", "Rec results shows Off")
     ev.expect(seg["enabled"] is False, "(and is dimmed while playing)",
               "enabled %s (sequencer %s)" % (seg["enabled"], app.get("FrameSequenceManager:State")))
-    ev.expect(said(seen, "Recording OFF"), "the message line shows “Recording OFF”", seen)
+    ev.expect(said(seen, "Rec results: Off"), "the message line shows “Rec results: Off”", seen)
     ev.equal(app.text("RecordStatus"), "", "the status line's “Rec transforms” is gone")
 
 
@@ -563,7 +563,7 @@ def transform_204(app, midi, ev):
     app.page("Transform")
     rec_results(app, "On")
     seen = rec_results(app, "Off")
-    ev.expect(said(seen, "Recording OFF") or app.status() == "Recording OFF", "the message line shows “Recording OFF”",
+    ev.expect(said(seen, "Rec results: Off") or app.status() == "Rec results: Off", "the message line shows “Rec results: Off”",
               seen or app.status())
     ev.equal(app.text("RecordStatus"), "", "the status line's “Rec transforms” is gone")
 

@@ -375,7 +375,7 @@ def start_note(app, ev, shows):
 
 def one_take(app, ev):
     """The sender as In and the monitor as Out, Record › Recording › Trigger › Now, ● Record, 2 seconds, ● Record
-    again (Takes lists Take 1). Returns the take's description ("Replace, 5 frames")."""
+    again (Takes lists Take 1). Returns the take's description ("Replace, 5 frames, 0 events")."""
     sender_in(app, ev)
     out_monitor(app)
     app.page("Record")

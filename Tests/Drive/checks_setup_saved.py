@@ -161,8 +161,8 @@ def setup_163(app, midi, ev):
     app.restart()
     restart_log(app, ev)
     h = texts_of(history(app))
-    ev.expect(shown_value(app, "ClockFromMenu", "PageSetup") == KEYS and "Clock from 'TM Keys'" in h,
-              "Ports › Clock from shows “TM Keys”, and the Log has “Clock from 'TM Keys'”",
+    ev.expect(shown_value(app, "ClockFromMenu", "PageSetup") == KEYS and "Clock from: TM Keys" in h,
+              "Ports › Clock from shows “TM Keys”, and the Log has “Clock from: TM Keys”",
               "Clock from %r; Log %r" % (shown_value(app, "ClockFromMenu", "PageSetup"), h))
 
 
@@ -174,8 +174,8 @@ def setup_164(app, midi, ev):
     app.restart()
     restart_log(app, ev)
     h = texts_of(history(app))
-    ev.expect(shown_value(app, "ClockToMenu", "PageSetup") == MONITOR2 and "Clock to 'TM Monitor 2'" in h,
-              "Ports › Clock to shows “TM Monitor 2”, and the Log has “Clock to 'TM Monitor 2'”",
+    ev.expect(shown_value(app, "ClockToMenu", "PageSetup") == MONITOR2 and "Clock to: TM Monitor 2" in h,
+              "Ports › Clock to shows “TM Monitor 2”, and the Log has “Clock to: TM Monitor 2”",
               "Clock to %r; Log %r" % (shown_value(app, "ClockToMenu", "PageSetup"), h))
 
 
@@ -195,7 +195,7 @@ def setup_166(app, midi, ev):
     app.restart()
     restart_log(app, ev)
     h = texts_of(history(app))
-    want = "Keys from 'TM Keys': its notes go on to the Tempera"
+    want = "Keys from: TM Keys"
     ev.expect(shown_value(app, "KeysFrom", "PageSetup") == KEYS and want in h,
               "Ports › Keys from shows “TM Keys”, and the Log has “%s”" % want,
               "Keys from %r; Log %r" % (shown_value(app, "KeysFrom", "PageSetup"), h))
