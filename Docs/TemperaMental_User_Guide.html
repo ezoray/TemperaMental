@@ -203,7 +203,7 @@
 
 <ol>
   <li>Connect the Tempera over USB and switch it on.</li>
-  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, also if you switch it on after opening the app (unless you've chosen another device), and the app reconnects to the devices you last used.</li>
+  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, also if you switch it on after opening the app (unless you've chosen another device, or <strong>None</strong> for In), and the app reconnects to the devices you last used.</li>
   <li>In <strong>Setup › Settings</strong>, check the MIDI channel matches the Tempera's MIDI channel (default 1).</li>
   <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click to remove one, or Ctrl+drag (Cmd+drag on the Mac) to erase.</li>
   <li>Press <strong>Hold</strong> to hear the result.</li>
@@ -211,28 +211,27 @@
 
 <h2>The Screen</h2>
 
-<p>The window can be resized (down to 640 × 400) or made full screen; everything scales to fit. It opens clear of the Dock or taskbar. Every page keeps the same frame around it:</p>
+<p>The window can be resized (down to 640 × 400) or made full screen; everything scales to fit. It opens clear of the Dock or taskbar, or in full screen if that's how you left it. Every page keeps the same frame around it:</p>
 <ul>
-  <li><strong>Header</strong>: the page tabs, <strong>Undo</strong> (↩) and <strong>Redo</strong> (↪), and the In and Out menus.</li>
+  <li><strong>Header</strong>: the page tabs (F1 to F6; on a Mac keyboard hold Fn as well, unless macOS is set to use them as standard function keys), <strong>Undo</strong> (↩) and <strong>Redo</strong> (↪), and the In and Out menus.</li>
   <li><strong>The grid</strong>, on the left, with the colour buttons above it. Under it is the <strong>frame bar</strong>: Loop start, Loop end, All frames and the loop range, then Start, Prev, the frame slider, Next and End.</li>
-  <li><strong>The display</strong>, top right: four live figures, chosen by the page, Frame always first: Emitters, Events and Notes in the current frame, the Beat while playing or recording, and on Transform <strong>Next in</strong>, the beats until the next latched transform. Settings are never repeated there: they're in the page's sections. Below them the status line shows a light that flashes on each beat while playing (white on the first of every 4), the clock, the canvas and Hold, and recording; on the right it says what to do next or what's missing.</li>
-  <li><strong>The row under the display</strong> holds actions: Load, Append and Save on Compose, Send all and Unset all on Sound. The other pages have none; their settings are switches and menus in their sections.</li>
-  <li><strong>The page</strong> itself, its controls grouped in sections, with a line of help at the foot of a section where it's needed. On every page that plays, <strong>Tempo</strong> is at the top right, in the same place.</li>
+  <li><strong>The display</strong>, top right: four live figures, chosen by the page, Frame always first: Emitters, Events and Notes in the current frame, the Beat while playing or recording, on Transform <strong>Next in</strong>, the beats until the next latched transform, and on Sound <strong>Last</strong>, the value you changed last with its name. Settings are never repeated there: they're in the page's sections. Below them the status line shows a light that flashes on each beat while playing, and while a recording is armed (white on the first of every 4), the clock, the canvas and Hold, and recording; on the right it says what to do next or what's missing.</li>
+  <li><strong>The page</strong> itself, its controls grouped in sections, with a line of help at the foot of a section where it's needed. What several pages share is in the same place on each: <strong>Tempo</strong> at the top right of every page that plays, with <strong>Playback</strong> (Loop and Direction) and <strong>Canvas</strong> under it on Compose and Play.</li>
   <li><strong>Play, Stop, Record and Hold</strong> along the bottom right. Play is drawn brighter, as the lead action, on every page but Record, where Record leads.</li>
 </ul>
 
-<p class="note">Settings are switches: the chosen option is a light grey-blue, and only an <em>On</em> lights amber, so amber always means something is on.</p>
+<p class="note">Settings are switches: the chosen option is a light grey-blue, and only an <em>On</em> lights amber, so amber always means something is on. A setting that would do nothing just now is dimmed.</p>
 
 <p class="note">Keys work on every page, whichever page shows the button. Hover over a button to see its key. Press a key while its button is dimmed and the display says what's in the way, for example "Stop playback to transform".</p>
 
 <h2>Compose</h2>
 
-<p>For drawing frames by hand. The row holds <strong>Load</strong>, <strong>Append</strong> and <strong>Save</strong>. <strong>Follow Tempera</strong> is in Drawing: with it On, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera). <strong>Tempo</strong> (− and +, a slider from 10 to Max BPM, Tap and Click) and an audition <strong>Loop</strong> are on the right, so you can hear what you've drawn without leaving the page. Tempo is at the same place on the Play, Transform and Record pages too.</p>
+<p>For drawing frames by hand. <strong>Follow Tempera</strong> is in Drawing: with it On, emitters you place on the Tempera are copied into the current frame too (In must be the Tempera). <strong>Tempo</strong> (− and +, a slider from 10 to Max BPM, Tap and Click) and <strong>Playback</strong> (Loop and Direction) are on the right, so you can hear what you've drawn without leaving the page. They're the ones on the Play page, in the same place.</p>
 
 <p>The <strong>Sequence</strong> strip along the bottom shows seven frames around the current one, which is outlined, with their numbers. Click one to go to it. Its header holds <strong>Move earlier</strong>, <strong>Move later</strong> and <strong>Delete all frames</strong>. Play has the same strip, without the buttons.</p>
 
 <h3>Frames</h3>
-<p>The <strong>Frames</strong> section makes and edits frames, and the frame bar under the grid moves between them. <strong>Delete all frames</strong> is in the Sequence strip's header.</p>
+<p>The <strong>Frames</strong> section makes and edits frames, and its last line holds <strong>Load</strong>, <strong>Append</strong> and <strong>Save</strong>. The frame bar under the grid moves between frames. <strong>Delete all frames</strong> is in the Sequence strip's header.</p>
 
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
@@ -263,10 +262,10 @@
 <p>Press Play (Space) to play from the current frame, one frame per beat. Pause stays where it is, and Play carries on from there, or starts afresh if you go to another frame first. Stop (B) goes back to the frame you started from, also once playback has run to the end. <strong>Tempo</strong> is at the top right, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it. The Sequence strip along the bottom follows the playing frame.</p>
 
 <ul>
-  <li><strong>Loop</strong> (N) repeats playback.</li>
-  <li><strong>Direction</strong> (M) steps through Forward, Reverse and Ping-pong. Ping-pong goes forwards, then back, without playing the end frame twice. With Loop off it goes there and back once.</li>
+  <li><strong>Loop</strong> (N), in Playback, repeats playback.</li>
+  <li><strong>Direction</strong>, under it: Forward, Reverse or Ping-pong (M steps through them). Ping-pong goes forwards, then back, without playing the end frame twice. With Loop off it goes there and back once.</li>
   <li><strong>Loop start</strong> (comma) and <strong>Loop end</strong> (full stop) set a loop range at the current frame; <strong>All frames</strong> (slash) clears it. They're in the frame bar under the grid. With Loop on, playback wraps inside the range; from outside it, playback runs into the range. The frame bar shows the range ("Loop 2 – 5 of 8"), and it's saved with the file. The range keeps to its frames: a frame added or deleted before it moves it, one added or deleted inside it makes it longer or shorter.</li>
-  <li><strong>Mute</strong> (the circles in Mute, or Alt+1 to Alt+4): a muted colour is taken off the Tempera and dimmed on the grid. The frames keep it, and unmuting puts it back.</li>
+  <li><strong>Mute</strong> (the circles at the top of the page, or Alt+1 to Alt+4): a muted colour is taken off the Tempera and dimmed on the grid. The frames keep it, and unmuting puts it back.</li>
   <li><strong>Tap</strong> (P): tap a few times to set the BPM.</li>
   <li><strong>Click</strong> (Shift+P): a metronome through your computer's speakers while playing, accented every 4 beats. It also ticks while a recording is armed.</li>
 </ul>
@@ -279,7 +278,7 @@
   <li><strong>Clock from</strong> (a menu, dimmed outside Receive): which device's clock to follow in Receive mode: Same as In, or another device. If the device you chose isn't connected, no clock comes in until it's back, and a line under the menu says so.</li>
   <li><strong>Start/Stop</strong>: whether Start, Stop and Continue are sent with the clock, so that the other gear plays when you do. Play from a pause sends Continue; from any other frame it sends Start, so everything begins together. Closing the app while it plays sends Stop.</li>
 </ul>
-<p>The same two menus, with the same lines under them, are in Setup › Settings › Ports.</p>
+<p>The same two menus, with the same lines under them, are in Setup › Settings › Ports. While the app follows another clock, that clock sets the tempo and when things start, so the tempo controls are dimmed, and so are Count-in and Touch starts on the Record page.</p>
 
 <h2>Transform</h2>
 
@@ -297,14 +296,14 @@
   </tbody>
 </table>
 
-<p><strong>Settings</strong> holds Mode, Rate, Latch, Wrap, Overlap and Rec results. While a transform is latched, the display's <strong>Next in</strong> counts the beats to its next step:</p>
+<p><strong>Settings</strong> holds Mode, Rate, Latch, Wrap, Overlap and Rec results. While a transform is latched, the display's <strong>Next in</strong> counts the beats to its next step, and an amber dot beside its name in Transform shows that it's running, also while you set another one:</p>
 <ul>
   <li><strong>Latch</strong> (G): directions repeat at the <strong>Rate</strong> (in Settings: every beat up to every 16 beats) instead of firing once.</li>
-  <li><strong>Wrap</strong> (H): Shift wraps patterns round the edges of the grid.</li>
+  <li><strong>Wrap</strong> (H): Shift wraps patterns round the edges of the grid. Nothing else moves an emitter off the grid, so it's dimmed for the other transforms.</li>
   <li><strong>Overlap</strong> (I steps through it): what happens when an emitter moves onto another colour's. <em>Under</em>: it goes under the other one. <em>Over</em>: it goes over it. Either way the covered one is kept (see below). <em>Delete</em>: as Under, but the one that would be covered is deleted, as in earlier versions.</li>
-  <li><strong>Mode</strong>: <em>Simple</em> (all active colours share a direction and rate; the circles in Colours taking part, Shift+1 to Shift+4, choose which colours take part) or <em>Individual</em> (each colour has its own; the circles choose which colour you're setting).</li>
+  <li><strong>Mode</strong>: <em>Simple</em> (all active colours share a direction and rate; the circles in Colours taking part, Shift+1 to Shift+4, choose which colours take part) or <em>Individual</em> (each colour has its own; the circles choose which colour you're setting). Swap works on the active colours together, so Mode is dimmed for it.</li>
   <li><strong>Rec results</strong>: each transform result is added as a new frame, so a latched run becomes a sequence. Dragging Random count adds one frame a drag. Playing turns it off.</li>
-  <li><strong>Reset all</strong> (U, under Random count): clears latches and puts every transform back to its defaults.</li>
+  <li><strong>Reset all</strong> (U, under Random count): unlatches every transform and puts back its directions, its Rate, the colours taking part, Wrap and how many Random adds. Mode, the transform you're on, Overlap and Rec results stay as they are.</li>
 </ul>
 
 <h3>Covered emitters</h3>
@@ -314,14 +313,14 @@
   <li>It belongs to its frame: copies, Undo, takes, Rec results and saved files all keep it.</li>
   <li>Drawing over a cell, or erasing it, replaces everything in it, the covered ones too. So does the next transform with Overlap on Delete. Undo brings them back.</li>
   <li>With Wrap off, an emitter that Shift moves off the edge is gone, covered or not.</li>
-  <li>In the two columns of a colour with 2-Lane on, a passing emitter shows in that colour, with small brackets in its own, and has its own colour again when it leaves.</li>
+  <li>In the two columns of a colour with 2-Lane on (see Setup), a passing emitter shows in that colour, with small brackets in its own, and has its own colour again when it leaves.</li>
 </ul>
 
 <h2>Record</h2>
 
 <p>Records what you play on the Tempera: emitters placed and removed, colour changes, and notes from the Overlay Keyboard or a keyboard played through the app, with their timing.</p>
 
-<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard. <strong>Status</strong>, at the top of the page, says whether you're ready (In set, the Control channel it listens on), then what's happening: armed and what it's waiting for, or which beat it's recording. Its last line checks the voice: which notes are sounding (Hold, the keyboard, the Tempera's or the frames'), or that none is, so the Tempera would be silent. Record won't arm while In is None.</p>
+<p>Once: set <strong>In</strong> to the Tempera, and on the Tempera set the Control MIDI channel to <em>Out</em> on the channel shown on the Setup page (16 by default). To record notes, turn on <em>Send MIDI notes</em> on the Overlay Keyboard. <strong>Status</strong>, at the top of the page, says whether you're ready (the port it listens to, and on which Control channel), then what's happening: armed and what it's waiting for, or which beat it's recording. Its last line checks the voice: which notes are sounding (Hold, the keyboard, the Tempera's or the frames'), or that none is, so the Tempera would be silent. Record won't arm until a port is chosen as In.</p>
 
 <ol>
   <li>Choose the settings in Recording and Timing.</li>
@@ -335,8 +334,8 @@
   <li><strong>Length</strong>: Off, or 1 to 64 beats, after which recording stops by itself.</li>
   <li><strong>Trigger</strong>: <em>Start</em> (pressing Play, or another device's Start), <em>Touch</em> (your first placement on the Tempera, or the first note you play there or on the keyboard; Hold doesn't count), <em>Either</em>, or <em>Now</em>.</li>
   <li><strong>Start from</strong>: what the Tempera shows when a Replace recording is armed: <em>Clear</em>, <em>Send</em> (the current frame) or <em>Keep</em> (what's on it now).</li>
-  <li><strong>Count-in</strong>: Off, 1 bar or 2 bars before a recording started by Play or Now (it's dimmed when the Trigger is Touch). Status and the display count down and Click sounds during it.</li>
-  <li><strong>Touch starts</strong> (Touch and Either): <em>On the beat</em> starts the recording on the beat nearest your first touch, in time with the click, so a touch a little early or late still starts the take on the beat; <em>At the press</em> starts it at the moment you touch. When sending clock, a touch after a beat starts on the next one unless it's very close, so the gear following the clock never falls behind.</li>
+  <li><strong>Count-in</strong>: Off, 1 bar or 2 bars before a recording started by Play or Now (it's dimmed when the Trigger is Touch, and while the app follows another clock). Status and the display count down and Click sounds during it.</li>
+  <li><strong>Touch starts</strong> (Touch and Either): <em>On the beat</em> starts the recording on the beat nearest your first touch, in time with the click, so a touch a little early or late still starts the take on the beat; <em>At the press</em> starts it at the moment you touch. When sending clock, a touch after a beat starts on the next one unless it's very close, so the gear following the clock never falls behind. While the app follows another clock it's dimmed, and a touch starts the recording at the press.</li>
   <li><strong>Quantise</strong>: Off, 1/32, 1/16 or 1/8. Moves what you record to the nearest step as it's recorded. Notes keep their length.</li>
 </ul>
 
@@ -344,7 +343,7 @@
 
 <h3>Voice</h3>
 
-<p>The Tempera only sounds while a note plays, so to hear the emitters you place while recording you need a voice. The <strong>Voice</strong> section, top right of the Record page, has three ways:</p>
+<p>The Tempera only sounds while a note plays, so to hear the emitters you place while recording you need a voice. The <strong>Voice</strong> section, under Tempo on the Record page, has three ways:</p>
 
 <ul>
   <li><strong>Hold</strong>: keeps a note on (the same as Hold at the bottom of the page), with its <strong>Note</strong> beside it. With <strong>Keep in take</strong> On (the default), Hold's note is written into the take, from where the recording starts until Hold goes off or the recording ends, so playback sounds without Hold.</li>
@@ -366,7 +365,7 @@
 
 <h2>Sound</h2>
 
-<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The switch at the top left of the page shows three sections (pressing F5 again moves to the next one); <strong>Per frame</strong> is at the top right:</p>
+<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The page's top line holds the switch for its three sections (pressing F5 again moves to the next one), <strong>Send all</strong>, <strong>Unset all</strong> and, at the right, <strong>Per frame</strong>. The display's <strong>Last</strong> shows the value you changed last, with its full name. The sections:</p>
 
 <ul>
   <li><strong>Emitters</strong>: each colour's 16 parameters, a column per colour: Volume, Length (cell and note), Density, Shape, Shape attack, Pan, Tune spread, Octave, Relative X and Y, Spray X and Y, Tone width and centre, and FX send.</li>
@@ -385,7 +384,7 @@
 
 <h3>Changing the sound from frame to frame</h3>
 
-<p>Turn <strong>Per frame</strong> On (top right of the page). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. Move between frames with the frame bar under the grid.</p>
+<p>Turn <strong>Per frame</strong> On (at the end of the page's top line). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. Move between frames with the frame bar under the grid.</p>
 
 <ol>
   <li>Per frame On.</li>
@@ -414,7 +413,7 @@
 <p>Three sections, chosen with the switch at the top left of the page (pressing F6 again moves to the next one):</p>
 
 <ul>
-  <li><strong>Settings</strong>: things you set once, in three groups, each with a line on what it's for. <strong>Ports</strong>: In, Out, Clock from, Clock to and Keys from (the same menus as in the header and on the Play and Record pages). <strong>Tempera</strong>: the MIDI channel, the Control channel, and 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed in that colour's two columns become that colour). <strong>App</strong>: Max BPM (200 to 1000) and Load sends (whether loading a file sends its canvas and Sound values to the Tempera).</li>
+  <li><strong>Settings</strong>: things you set once, in three groups, each with a line on what it's for. <strong>Ports</strong>: In, Out, Clock from, Clock to and Keys from (the same menus as in the header and on the Play and Record pages). With In at <strong>None</strong> the app doesn't listen to the Tempera, also when one is switched on later, until you choose a port. On Windows only one program at a time can use a port. If another has the one you choose, a red message says so: In keeps the port it had, and Out has none until you choose again. <strong>Tempera</strong>: the MIDI channel, the Control channel, and 2-Lane for each colour (match the Tempera: with 2-Lane on, emitters placed or moved into that colour's two columns become that colour; those already there keep theirs). <strong>App</strong>: Max BPM (200 to 1000) and Load sends (whether loading a file sends its canvas and Sound values to the Tempera).</li>
   <li><strong>Keys</strong>: every key in one list, and the place to change them. Click a key, then press the new one, holding Shift, Ctrl or Alt (Shift, Cmd or Option on the Mac) if you want them; Escape or a click elsewhere cancels. If another action already has that key, a line under the row says which, with <strong>Swap</strong> (the other action takes your old key) and <strong>Cancel</strong>. Keys you've changed are amber, with ↺ beside them to put back the default; <strong>Reset all keys</strong> puts back all of them. Escape, the system's own shortcuts (Cmd+Q on the Mac, Alt+F4 on Windows), and keys held with Ctrl on the Mac or the Windows key on Windows can't be used.</li>
   <li><strong>Log</strong>: everything the display has said (the last 100 messages), with the time, apart from the incoming MIDI it shows (the MIDI log file keeps those); warnings in amber and errors in red. <strong>Copy all</strong> copies them, <strong>Show MIDI log file</strong> opens the folder with the MIDI log selected (every message in and out of the app, with timings), and <strong>Clear</strong> empties the list. Both are useful in a bug report.</li>
 </ul>
@@ -435,7 +434,7 @@
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
-    <tr><td>F1 to F6</td><td>Compose, Play, Transform, Record, Sound, Setup</td></tr>
+    <tr><td>F1 to F6 (with Fn on a Mac keyboard)</td><td>Compose, Play, Transform, Record, Sound, Setup</td></tr>
     <tr><td>F5 / F6 again</td><td>Next section of the Sound / Setup page</td></tr>
     <tr><td>Ctrl+Z / Ctrl+Shift+Z</td><td>Undo / Redo</td></tr>
     <tr><td>O</td><td>Erase tool</td></tr>
@@ -488,9 +487,9 @@
     <tr><td>Q / W / E / R / T</td><td>Random / Flip / Rotate / Swap / Shift</td></tr>
     <tr><td>A / S / D / F</td><td>Left / Up / Down / Right</td></tr>
     <tr><td>G</td><td>Latch</td></tr>
-    <tr><td>H</td><td>Wrap</td></tr>
+    <tr><td>H</td><td>Wrap (Shift)</td></tr>
     <tr><td>I</td><td>Overlap: Delete, Under, Over</td></tr>
-    <tr><td>U</td><td>Reset transforms</td></tr>
+    <tr><td>U</td><td>Reset all</td></tr>
     <tr><td>Y</td><td>Record from the Tempera</td></tr>
     <tr><td>− / =</td><td>Earlier / later take</td></tr>
   </tbody>
