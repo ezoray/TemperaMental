@@ -58,6 +58,9 @@ namespace TemperaMental.Transforms
 
         public event Action<TransformOverlap> OverlapChanged;
 
+        // Random's Up or Down has changed how many it adds or removes at a time
+        public event Action RandomStepChanged;
+
         private void Awake()
         {
             randomTransformService = (RandomTransformService)transformServices[(int)TransformType.Random];
@@ -199,13 +202,19 @@ namespace TemperaMental.Transforms
 
         public void HandleDirectionChange(FrameSnapshot frame, int directionValue)
         {
+            int step = RandomStep;
+
             lock (transformLock)
             {
                 transformServices[(int)currentTransformType].HandleDirectionChange(frame, directionValue, overlap);
             }
 
+            if (RandomStep != step) RandomStepChanged?.Invoke();
             RaiseImmediateResult();
         }
+
+        // how many emitters Random adds or removes at a time
+        public int RandomStep => randomTransformService.TargetOffset;
 
         public void ToggleWrapping()
         {
@@ -340,7 +349,7 @@ namespace TemperaMental.Transforms
             }
 
             EndLatchedRun();
-            LogMan.Log("Transforms Reset");
+            LogMan.Log("Transforms reset");
 
             onTransformsReset?.Invoke(activeEmitters);
             onTransformRateChanged?.Invoke(ConfigRegistry.Transform.DefaultRate);

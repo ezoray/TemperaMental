@@ -1,14 +1,13 @@
 using System;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
-using TemperaMental.Logs;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace TemperaMental.Settings
 {
-    // what the Record button records and how: source, trigger, mode, starting state and length. Each setting is
-    // stepped through its choices by one button. Saved in PlayerPrefs as soon as they change
+    // what the Record button records and how: trigger, mode, starting state and length, its timing, and whether Hold is
+    // kept. Saved in PlayerPrefs as soon as they change
     public class RecordSettingsManager : MonoBehaviour
     {
         int[] lengths;
@@ -38,6 +37,9 @@ namespace TemperaMental.Settings
         RecordMode mode;
         RecordStartState startState;
         int lengthIndex;
+
+        // the Record page's hint goes with it
+        public event Action TriggerChanged;
 
         [SerializeField] UnityEvent<RecordTrigger> onTriggerChanged = new UnityEvent<RecordTrigger>();
         [SerializeField] UnityEvent<RecordMode> onModeChanged = new UnityEvent<RecordMode>();
@@ -98,28 +100,81 @@ namespace TemperaMental.Settings
             onTouchOnBeatChanged?.Invoke(isTouchOnBeat);
         }
 
-        public void ToggleKeepHold()
+        // each of these goes straight to its option, and is false when that was already chosen
+
+        public bool SetTrigger(RecordTrigger newTrigger)
         {
-            isKeepHold = !isKeepHold;
-            onKeepHoldChanged?.Invoke(isKeepHold);
+            if (newTrigger == trigger) return false;
+
+            trigger = newTrigger;
+            onTriggerChanged?.Invoke(trigger);
+            TriggerChanged?.Invoke();
+            return true;
         }
 
-        public void ToggleTouchOnBeat()
+        public bool SetMode(RecordMode newMode)
         {
-            isTouchOnBeat = !isTouchOnBeat;
-            onTouchOnBeatChanged?.Invoke(isTouchOnBeat);
+            if (newMode == mode) return false;
+
+            mode = newMode;
+            onModeChanged?.Invoke(mode);
+            return true;
         }
 
-        public void StepCountIn()
+        public bool SetStartState(RecordStartState newStartState)
         {
-            countInIndex = (countInIndex + 1) % countIns.Length;
+            if (newStartState == startState) return false;
+
+            startState = newStartState;
+            onStartStateChanged?.Invoke(startState);
+            return true;
+        }
+
+        // length, count-in and quantise are picked by their place in the config's lists
+
+        public bool SetLength(int index)
+        {
+            if (index == lengthIndex) return false;
+
+            lengthIndex = index;
+            onLengthChanged?.Invoke(lengths[lengthIndex]);
+            return true;
+        }
+
+        public bool SetCountIn(int index)
+        {
+            if (index == countInIndex) return false;
+
+            countInIndex = index;
             RaiseCountIn();
+            return true;
         }
 
-        public void StepQuantise()
+        public bool SetQuantise(int index)
         {
-            quantiseIndex = (quantiseIndex + 1) % quantises.Length;
+            if (index == quantiseIndex) return false;
+
+            quantiseIndex = index;
             RaiseQuantise();
+            return true;
+        }
+
+        public bool SetKeepHold(bool isKept)
+        {
+            if (isKept == isKeepHold) return false;
+
+            isKeepHold = isKept;
+            onKeepHoldChanged?.Invoke(isKeepHold);
+            return true;
+        }
+
+        public bool SetTouchOnBeat(bool isOnBeat)
+        {
+            if (isOnBeat == isTouchOnBeat) return false;
+
+            isTouchOnBeat = isOnBeat;
+            onTouchOnBeatChanged?.Invoke(isTouchOnBeat);
+            return true;
         }
 
         private void RaiseCountIn()
@@ -139,33 +194,23 @@ namespace TemperaMental.Settings
             return labels != null && index < labels.Length ? labels[index] : fallback;
         }
 
+        public RecordTrigger Trigger => trigger;
+
+        // the options as the Record page names them
+        public string LengthLabel => lengths[lengthIndex] == 0 ? ConfigRegistry.UI.RecordLengthOffText : lengths[lengthIndex].ToString();
+
         public string CountInLabel => Label(countInLabels, countInIndex, "");
 
         public string QuantiseLabel => Label(quantiseLabels, quantiseIndex, "");
 
-        public void StepTrigger()
-        {
-            trigger = Next(trigger);
-            onTriggerChanged?.Invoke(trigger);
-        }
+        // on to the next option, for the harnesses
+        public void StepTrigger() => SetTrigger(Next(trigger));
 
-        public void StepMode()
-        {
-            mode = Next(mode);
-            onModeChanged?.Invoke(mode);
-        }
+        public void StepMode() => SetMode(Next(mode));
 
-        public void StepStartState()
-        {
-            startState = Next(startState);
-            onStartStateChanged?.Invoke(startState);
-        }
+        public void StepStartState() => SetStartState(Next(startState));
 
-        public void StepLength()
-        {
-            lengthIndex = (lengthIndex + 1) % lengths.Length;
-            onLengthChanged?.Invoke(lengths[lengthIndex]);
-        }
+        public void StepLength() => SetLength((lengthIndex + 1) % lengths.Length);
 
         public void SaveRecordSettings()
         {
@@ -178,8 +223,6 @@ namespace TemperaMental.Settings
             PlayerPrefs.SetInt(KeepHoldKey, isKeepHold ? 1 : 0);
             PlayerPrefs.SetInt(TouchOnBeatKey, isTouchOnBeat ? 1 : 0);
             PlayerPrefs.Save();
-
-            LogMan.LogTemp($"Record {trigger}, {mode}, {startState}");
         }
 
         private static T Load<T>(string key, T fallback) where T : struct, Enum

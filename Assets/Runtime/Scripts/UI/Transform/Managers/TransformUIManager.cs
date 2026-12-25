@@ -1,6 +1,8 @@
 using System;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
+using TemperaMental.Frames;
+using TemperaMental.Logs;
 using TemperaMental.Transforms;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
@@ -26,6 +28,7 @@ namespace TemperaMental.UI.Transforms
 
         TransformEventController transforms;
         TransformManager manager;
+        FrameManager frames;
 
         float[] transformRates;
         string[] rateLabels;
@@ -41,6 +44,9 @@ namespace TemperaMental.UI.Transforms
         TransformOverlap overlap;
         // the current frame's emitters that don't show (Overlap)
         int coveredCount;
+
+        // Swap has no Individual mode, so it always works as Simple
+        bool IsIndividual => mode == TransformMode.Individual && type != TransformType.Swap;
 
         private void Awake()
         {
@@ -58,6 +64,7 @@ namespace TemperaMental.UI.Transforms
         {
             transforms = UiRoot.Find<TransformEventController>();
             manager = UiRoot.Find<TransformManager>();
+            frames = UiRoot.Find<FrameManager>();
 
             UiRoot.BindSeg("TransformTypeSeg", index => transforms.OnClickSetTransformType(index));
             for (int i = 0; i < TypeKeys.Length; i++)
@@ -70,13 +77,15 @@ namespace TemperaMental.UI.Transforms
             for (int i = 0; i < EmitterNames.Length; i++)
             {
                 int emitterId = i;
-                UiRoot.Bind(EmitterNames[i], () => transforms.OnClickSelectEmitter(emitterId), EmitterKeys[i], tip: $"{Colours[i]} takes part");
+                UiRoot.Bind(EmitterNames[i], () => transforms.OnClickSelectEmitter(emitterId), EmitterKeys[i]);
             }
 
             for (int i = 0; i < DirectionNames.Length; i++)
             {
                 int direction = i;
-                UiRoot.Bind(DirectionNames[i], () => transforms.OnClickDirection(direction), DirectionKeys[i], true);
+                // Rotate is the only transform without all four
+                UiRoot.Bind(DirectionNames[i], () => transforms.OnClickDirection(direction), DirectionKeys[i], true,
+                    whenLocked: () => LogMan.LogTemp("Rotate has only Left and Right"));
             }
 
             UiRoot.BindSeg("LatchSeg", index => { if ((index == 1) != isLatched) transforms.OnClickToggleLatching(); });
@@ -113,14 +122,24 @@ namespace TemperaMental.UI.Transforms
             });
 
             manager.OverlapChanged += ShowOverlap;
+            manager.RandomStepChanged += ShowHint;
+            frames.TransformRecordingChanged += ActionOnRecResultsChanged;
             ShowRate(rate);
+            ShowCircles();
             ShowOverlap(manager.Overlap);
         }
 
         private void OnDestroy()
         {
-            if (manager != null) manager.OverlapChanged -= ShowOverlap;
+            if (manager != null)
+            {
+                manager.OverlapChanged -= ShowOverlap;
+                manager.RandomStepChanged -= ShowHint;
+            }
+            if (frames != null) frames.TransformRecordingChanged -= ActionOnRecResultsChanged;
         }
+
+        private void ActionOnRecResultsChanged(bool isOn) => ShowHint();
 
         private void ShowOverlap(TransformOverlap newOverlap)
         {
@@ -202,6 +221,7 @@ namespace TemperaMental.UI.Transforms
 
             mode = transformDetail.TransformMode;
             selectedEmitter = emitterId;
+            ShowCircles();
             ShowDirections(transformDetail);
             ShowRate(transformDetail.Rate);
             // in Individual mode each colour has its own directions and rate, so the hint changes with the colour
@@ -221,6 +241,7 @@ namespace TemperaMental.UI.Transforms
             if (mode == TransformMode.Individual) selectedEmitter = LowestColour(transformDetail.ActiveEmitters);
 
             SetActiveEmitters(transformDetail.ActiveEmitters);
+            ShowCircles();
             UiRoot.SetSeg("TransformTypeSeg", (int)transformType);
 
             for (int i = 0; i < DirectionNames.Length; i++)
@@ -277,31 +298,43 @@ namespace TemperaMental.UI.Transforms
             UiRoot.SetText("RandomCountValue", count.ToString());
         }
 
+        // a circle's click chooses who takes part or, in Individual mode, whose directions and rate are being set
+        private void ShowCircles()
+        {
+            UiRoot.SetText("TransformColoursCaption", IsIndividual ? "COLOUR TO SET" : "COLOURS TAKING PART");
+
+            for (int i = 0; i < EmitterNames.Length; i++)
+                UiRoot.SetTip(EmitterNames[i], IsIndividual ? $"Set {Colours[i]}'s directions and rate" : $"{Colours[i]} takes part");
+        }
+
         private void ShowHint()
         {
             string every = rate <= 1 ? "beat" : $"{rate} beats";
-            // Swap has no Individual mode, so it always works as Simple
-            bool isIndividual = mode == TransformMode.Individual && type != TransformType.Swap;
-            string who = isIndividual ? $"{Colours[selectedEmitter]}: " : "";
+            string colour = IsIndividual ? Colours[selectedEmitter] + " " : "";
+            string who = IsIndividual ? $"{Colours[selectedEmitter]}: " : "";
             string hint, tip = "";
 
             if (!isLatched)
             {
-                hint = $"Press a direction to {type}{(isIndividual ? " " + Colours[selectedEmitter] : "")} once.";
+                hint = type == TransformType.Random
+                    ? $"Right adds {RandomStep} {colour}{(RandomStep == 1 ? "emitter" : "emitters")} at random, Left removes {RandomStep}. Up and Down change how many."
+                    : $"Press a direction to {type} {colour}once.";
                 tip = "Latch makes it repeat at the rate while stopped.";
             }
             else if (currentDirections == TransformDirections.None)
             {
-                hint = $"{type} is latched: press directions to choose what {(isIndividual ? Colours[selectedEmitter] + " " : "")}repeats.";
+                hint = $"{type} is latched: press directions to choose what {colour}repeats.";
             }
             else if (rate <= 0)
             {
-                hint = $"{type} is latched: {who}{Describe(currentDirections)}, but Rate is Off, so nothing repeats. Pick a rate.";
+                hint = $"{type} is latched: {who}{DescribeLatched()}, but Rate is Off, so nothing repeats. Pick a rate.";
             }
             else
             {
-                hint = $"{type} is latched: {who}{Describe(currentDirections)} every {every} while stopped.";
-                tip = "Rec results adds each result as a new frame.";
+                hint = $"{type} is latched: {who}{DescribeLatched()} every {every} while stopped.";
+                tip = frames != null && frames.IsRecordingTransforms
+                    ? "Each result becomes a new frame."
+                    : "Rec results adds each result as a new frame.";
             }
 
             // emitters that can't be seen matter more than a tip
@@ -328,6 +361,16 @@ namespace TemperaMental.UI.Transforms
             }
 
             return 0;
+        }
+
+        private int RandomStep => manager != null ? manager.RandomStep : 1;
+
+        // what repeats: "up and left", or for Random, which latches only one of the two, "adds 2" or "removes 2"
+        private string DescribeLatched()
+        {
+            if (type != TransformType.Random) return Describe(currentDirections);
+
+            return $"{((currentDirections & TransformDirections.Right) != 0 ? "adds" : "removes")} {RandomStep}";
         }
 
         private static string Describe(TransformDirections directions)

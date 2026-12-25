@@ -11,11 +11,11 @@ namespace TemperaMental.Applications.Config
         public float PollingInterval = 0.5f;
 
         // midi file io
-        public string FilterName = "Midi";
+        public string FilterName = "MIDI";
         public string FilterType = "mid";
-        public string AppendTitle = "Append Midi File";
-        public string LoadTitle = "Open Midi File";
-        public string SaveTitle = "Save Midi File";
+        public string AppendTitle = "Append MIDI file";
+        public string LoadTitle = "Open MIDI file";
+        public string SaveTitle = "Save MIDI file";
 
         public int DefaultBpm = 128;
         public int MinBpm = 10;

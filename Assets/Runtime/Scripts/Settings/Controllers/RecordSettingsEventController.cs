@@ -1,58 +1,67 @@
+using TemperaMental.Applications.Config;
+using TemperaMental.Core;
+using TemperaMental.Logs;
 using UnityEngine;
 
 namespace TemperaMental.Settings
 {
-    // each button in the Record page's row steps its setting to the next choice and saves it straight away
+    // the switches on the Record page: each goes straight to the option picked (its place in the switch), which is saved
+    // and named on the message line. One already chosen changes nothing
     public class RecordSettingsEventController : MonoBehaviour
     {
         [SerializeField] RecordSettingsManager settingsManager;
 
-        public void OnClickTrigger()
+        public void OnPickMode(int option)
         {
-            settingsManager.StepTrigger();
-            settingsManager.SaveRecordSettings();
+            var mode = (RecordMode)option;
+            if (settingsManager.SetMode(mode)) Save("Record mode", mode.ToString());
         }
 
-        public void OnClickMode()
+        public void OnPickTrigger(int option)
         {
-            settingsManager.StepMode();
-            settingsManager.SaveRecordSettings();
+            var trigger = (RecordTrigger)option;
+            if (settingsManager.SetTrigger(trigger)) Save("Trigger", trigger.ToString());
         }
 
-        public void OnClickStartState()
+        public void OnPickStartState(int option)
         {
-            settingsManager.StepStartState();
-            settingsManager.SaveRecordSettings();
+            var startState = (RecordStartState)option;
+            if (settingsManager.SetStartState(startState)) Save("Start from", startState.ToString());
         }
 
-        public void OnClickLength()
+        public void OnPickLength(int option)
         {
-            settingsManager.StepLength();
-            settingsManager.SaveRecordSettings();
+            if (settingsManager.SetLength(option)) Save("Length", settingsManager.LengthLabel);
         }
 
-        public void OnClickCountIn()
+        public void OnPickCountIn(int option)
         {
-            settingsManager.StepCountIn();
-            settingsManager.SaveRecordSettings();
+            if (settingsManager.SetCountIn(option)) Save("Count-in", settingsManager.CountInLabel);
         }
 
-        public void OnClickQuantise()
+        public void OnPickQuantise(int option)
         {
-            settingsManager.StepQuantise();
-            settingsManager.SaveRecordSettings();
+            if (settingsManager.SetQuantise(option)) Save("Quantise", settingsManager.QuantiseLabel);
         }
 
-        public void OnClickKeepHold()
+        // 0 Off, 1 On
+        public void OnPickKeepHold(int option)
         {
-            settingsManager.ToggleKeepHold();
-            settingsManager.SaveRecordSettings();
+            bool isKept = option == 1;
+            if (settingsManager.SetKeepHold(isKept)) Save("Keep in take", isKept ? ConfigRegistry.UI.OnText : ConfigRegistry.UI.OffText);
         }
 
-        public void OnClickTouchOnBeat()
+        // 0 On the beat, 1 At the press
+        public void OnPickTouchStart(int option)
         {
-            settingsManager.ToggleTouchOnBeat();
+            bool isOnBeat = option == 0;
+            if (settingsManager.SetTouchOnBeat(isOnBeat)) Save("Touch starts", isOnBeat ? "On the beat" : "At the press");
+        }
+
+        private void Save(string setting, string option)
+        {
             settingsManager.SaveRecordSettings();
+            LogMan.LogTemp($"{setting}: {option}");
         }
     }
 }

@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Tempera.Mental.Applications.Config.MidiConfig
   PrimaryDevice: Tempera
   PollingInterval: 0.25
-  FilterName: Midi
+  FilterName: MIDI
   FilterType: mid
-  AppendTitle: Append Midi File
-  LoadTitle: Open Midi File
-  SaveTitle: Save Midi File
+  AppendTitle: Append MIDI file
+  LoadTitle: Open MIDI file
+  SaveTitle: Save MIDI file
   DefaultBpm: 128
   MinBpm: 10
   TicksPerFrame: 120

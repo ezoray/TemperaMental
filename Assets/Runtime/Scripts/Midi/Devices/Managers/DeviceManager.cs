@@ -44,6 +44,10 @@ namespace TemperaMental.Midi.Devices
         string clockOutputChoice = "";
         string clockToNone;
 
+        // the saved choices come first, at start; every one after that is a pick, which the menus' controller names
+        bool isClockInputChosen;
+        bool isClockOutputChosen;
+
         InputDevice clockInput;
         string clockInputName;
         OutputDevice clockOutput;
@@ -121,12 +125,13 @@ namespace TemperaMental.Midi.Devices
             PlayerPrefs.SetString(KeysPrefsKey, keysChoice);
             PlayerPrefs.Save();
 
-            LogMan.LogTemp(keysChoice == "" ? "Keys from: none" : $"Keys from '{keysChoice}'");
-            ApplyKeysRouting();
+            LogMan.LogTemp($"Keys from: {(keysChoice == "" ? ConfigRegistry.UI.NoneText : keysChoice)}");
+            ApplyKeysRouting(isPicked: true);
         }
 
-        // opens or closes the Keys from device to match the choice (it may have come back, or gone)
-        private void ApplyKeysRouting()
+        // opens or closes the Keys from device to match the choice (it may have come back, or gone). One just picked has
+        // been named already
+        private void ApplyKeysRouting(bool isPicked = false)
         {
             string wanted = keysChoice == "" || keysChoice == currentInputName || !connectedInputs.Contains(keysChoice) ? null : keysChoice;
 
@@ -140,6 +145,7 @@ namespace TemperaMental.Midi.Devices
                     {
                         keysInput = OpenInput(wanted);
                         keysInputName = wanted;
+                        if (!isPicked) LogMan.Log($"Keys from: {wanted}");
                         KeysInputChanged?.Invoke(keysInput, keysInputName);
                     }
                     catch (Exception ex)
@@ -246,8 +252,17 @@ namespace TemperaMental.Midi.Devices
             foreach (string name in removedOutputs.Union(removedInputs))
                 LogMan.Log($"Device disconnected: {name}");
 
-            foreach (string name in addedOutputs.Union(addedInputs))
-                LogMan.Log($"Device connected: {name}");
+            List<string> added = addedOutputs.Union(addedInputs).ToList();
+
+            // those there at start are one line; "connected" is for one that turns up later
+            if (!isInitialSync)
+            {
+                foreach (string name in added) LogMan.Log($"Device connected: {name}");
+            }
+            else if (added.Count > 0)
+            {
+                LogMan.Log($"MIDI ports: {string.Join(", ", added)}");
+            }
 
             if (currentOutputName != null && removedOutputs.Contains(currentOutputName))
             {
@@ -315,19 +330,26 @@ namespace TemperaMental.Midi.Devices
         // "" for the same device as In, otherwise an input name
         public void SetClockInput(string choice)
         {
+            bool isPicked = isClockInputChosen;
+            isClockInputChosen = true;
+
             clockInputChoice = choice ?? "";
-            ApplyClockRouting();
+            ApplyClockRouting(isInputPicked: isPicked);
         }
 
         // "" for the same device as Out, ClockToNoneValue for none, otherwise an output name
         public void SetClockOutput(string choice)
         {
+            bool isPicked = isClockOutputChosen;
+            isClockOutputChosen = true;
+
             clockOutputChoice = choice ?? "";
-            ApplyClockRouting();
+            ApplyClockRouting(isOutputPicked: isPicked);
         }
 
-        // opens or closes the separate clock devices to match the choices, then tells listeners where clock goes
-        private void ApplyClockRouting()
+        // opens or closes the separate clock devices to match the choices, then tells listeners where clock goes. One
+        // opened at start, or because it's back, is named; one just picked has been already
+        private void ApplyClockRouting(bool isInputPicked = false, bool isOutputPicked = false)
         {
             // a separate device only when one is chosen and it isn't already the In / Out device
             string wantedInput = WantedClockInput;
@@ -343,7 +365,7 @@ namespace TemperaMental.Midi.Devices
                     {
                         clockInput = OpenInput(wantedInput);
                         clockInputName = wantedInput;
-                        LogMan.Log($"Clock from '{wantedInput}'");
+                        if (!isInputPicked) LogMan.Log($"Clock from: {wantedInput}");
                     }
                     catch (Exception ex)
                     {
@@ -365,7 +387,7 @@ namespace TemperaMental.Midi.Devices
                         clockOutput = OutputDevice.GetByName(wantedOutput);
                         clockOutput.PrepareForEventsSending();
                         clockOutputName = wantedOutput;
-                        LogMan.Log($"Clock to '{wantedOutput}'");
+                        if (!isOutputPicked) LogMan.Log($"Clock to: {wantedOutput}");
                     }
                     catch (Exception ex)
                     {

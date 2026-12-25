@@ -27,6 +27,9 @@ namespace TemperaMental.Transforms
         // calls are serialised by TransformManager's lock
         readonly System.Random random = new System.Random();
 
+        // how many emitters one press adds or removes
+        public int TargetOffset => targetOffset;
+
         protected override void Awake()
         {
             base.Awake();
@@ -171,12 +174,13 @@ namespace TemperaMental.Transforms
             return notes;
         }
 
+        // Up and Down, which don't latch, so this only runs on the main thread
         public void AdjustTargetOffset(int change)
         {
             targetOffset += change;
             targetOffset = Mathf.Clamp(targetOffset, 1, maxEmitters);
 
-            LogMan.LogTemp("Random emitters +" + targetOffset);
+            LogMan.LogTemp($"Random: {targetOffset} at a time");
         }
 
         // immediate (unlatched) single-press transform for Individual mode — delegates

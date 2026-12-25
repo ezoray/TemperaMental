@@ -6,7 +6,8 @@ using UnityEngine.UIElements;
 namespace TemperaMental.UI.State
 {
     // Locks controls by playback and recording state. Each control carries the class of the state that allows it
-    // (gate-device, gate-file, …, in UIStates' bit order); what's allowed in each state is UIStates' presets.
+    // (gate-device, gate-file, …, in UIStates' bit order); what's allowed in each state is UIStates' presets. A key whose
+    // control is locked here says the state's reason (UiRoot.GateReason).
     public class UIStateManager : MonoBehaviour
     {
         static readonly string[] GateClasses =
@@ -23,8 +24,9 @@ namespace TemperaMental.UI.State
             Refresh();
         }
 
-        private void ApplyState(UIStates uiState)
+        private void ApplyState(UIStates uiState, string reason)
         {
+            UiRoot.GateReason = reason;
             UiRoot.Do(root =>
             {
                 for (int i = 0; i < GateClasses.Length; i++)
@@ -51,20 +53,21 @@ namespace TemperaMental.UI.State
         {
             if (recordState == RecordState.Recording)
             {
-                ApplyState(UIStates.TemperaRecording);
+                ApplyState(UIStates.TemperaRecording, "Stop recording first");
                 return;
             }
 
             switch (playbackState)
             {
+                // of what these two lock, only the transforms have keys
                 case PlaybackState.Playing:
-                    ApplyState(UIStates.Playing);
+                    ApplyState(UIStates.Playing, "Stop playback to transform");
                     break;
                 case PlaybackState.Paused:
-                    ApplyState(UIStates.Paused);
+                    ApplyState(UIStates.Paused, "Stop playback to transform");
                     break;
                 default:
-                    ApplyState(UIStates.All);
+                    ApplyState(UIStates.All, null);
                     break;
             }
         }

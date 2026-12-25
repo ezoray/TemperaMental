@@ -41,7 +41,6 @@ namespace TemperaMental.UI.Display.MainView
         TemperaMental.Transforms.TransformManager transformManager;
         TemperaMental.Midi.Playbacks.MetronomeManager metronome;
         DeviceManager devices;
-        AppPage shownPage;
 
         readonly string[] readoutTexts = new string[ReadoutNames.Length];
         // never serialized: a script reload restores private fields, and restoring this one wrote the old readout set
@@ -142,8 +141,6 @@ namespace TemperaMental.UI.Display.MainView
         {
             int index = Mathf.Clamp((int)page, 0, PageReadouts.Length - 1);
             shownReadouts = PageReadouts[index];
-            shownPage = page;
-            RefreshClockStatus();
 
             for (int slot = 0; slot < shownReadouts.Length && slot < Slots; slot++)
             {
@@ -414,20 +411,18 @@ namespace TemperaMental.UI.Display.MainView
             RefreshRecordStatus();
         }
 
-        // Send with nowhere to send it says so. Play's Clock section says it under Clock to, so the status line doesn't
-        // say it twice there
+        // Send with nowhere to send it says so
         private string SendingStatus()
         {
-            if (shownPage == AppPage.Play) return "Sending clock";
             if (isClockToNone) return "Clock to: none";
             return devices != null && devices.IsClockOutputMissing ? "Clock to: not connected" : "Sending clock";
         }
 
-        // Receive with the chosen Clock from port gone says so, except on Play, which says it under Clock from
+        // Receive with the chosen Clock from port gone says so
         private string ReceivingStatus()
         {
             if (isExternalClockPresent) return "External clock";
-            return shownPage != AppPage.Play && devices != null && devices.IsClockInputMissing ? "Clock from: not connected" : "No clock";
+            return devices != null && devices.IsClockInputMissing ? "Clock from: not connected" : "No clock";
         }
 
         private void RefreshClockStatus()

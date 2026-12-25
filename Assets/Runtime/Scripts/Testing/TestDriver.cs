@@ -31,7 +31,7 @@ namespace TemperaMental.Testing
     /// the window is in front); the EventSystem's actions are kept off the driver's mouse, so a click is never handed twice,
     /// but still read the driver's keyboard (arrows, Return), as the real keyboard would reach them.
     ///
-    /// What is on screen is read back from UI Toolkit (text, enabled, shown, place, colours, classes); the app's state by
+    /// What is on screen is read back from UI Toolkit (text, elided, enabled, shown, place, colours, classes); the app's state by
     /// reflection ("Type:member.member[0]"); a picture of the window; the log. The file dialogs are answered from a list the
     /// client gives (MidiFileService.StandIn), each one noted.
     ///
@@ -402,6 +402,7 @@ namespace TemperaMental.Testing
             d.Add("cls", DriveJson.From(string.Join(" ", element.GetClasses())));
             string text = TextOf(element);
             if (text != null) d.Add("text", DriveJson.From(text));
+            if (element is TextElement { isElided: true }) d.Add("elided", DriveJson.From(true));   // ends in "…" on screen
             if (element is DropdownField dropdown) d.Add("choices", DriveJson.From(dropdown.choices ?? new List<string>()));
             if (element is Slider slider)
             {

@@ -236,8 +236,8 @@ namespace TemperaMental.Midi.Playbacks
                 bool isFinished = isPlaybackFinished;
                 isPlaybackFinished = false;
 
-                if (isFinished && state != PlaybackState.Playing) LogMan.Log("Playback Finished");
-                else if (!isStateQuiet) LogMan.Log($"Playback {(state == PlaybackState.Reset ? PlaybackState.Stopped : state)}");
+                if (isFinished && state != PlaybackState.Playing) LogMan.Log("Finished");
+                else if (!isStateQuiet) LogMan.Log((state == PlaybackState.Reset ? PlaybackState.Stopped : state).ToString());
 
                 onPlaybackStateChanged?.Invoke(state);
             }
@@ -420,12 +420,7 @@ namespace TemperaMental.Midi.Playbacks
                 SetAnchorFrame(playFrame);
             }
 
-            LogMan.LogTemp(newDirection switch
-            {
-                PlaybackDirection.Reverse => "Playing backwards",
-                PlaybackDirection.PingPong => "Ping-pong: forwards, then back",
-                _ => "Playing forwards"
-            });
+            LogMan.LogTemp("Direction: " + (newDirection == PlaybackDirection.PingPong ? "Ping-pong" : newDirection.ToString()));
 
             onReverseStateChanged?.Invoke(newDirection != PlaybackDirection.Forward);
             onDirectionChanged?.Invoke(newDirection);
@@ -459,23 +454,19 @@ namespace TemperaMental.Midi.Playbacks
 
         public void ClearLoopRange() => SetLoopRange(0, 0);
 
-        // also used when a file is loaded; (0, 0) clears it
+        // (0, 0) clears it
         public void SetLoopRange(int start, int end)
         {
-            if (start <= 0 || end < start)
-            {
-                start = 0;
-                end = 0;
-            }
+            LoadLoopRange(start, end);
 
-            loopStart = start;
-            loopEnd = end;
+            LogMan.LogTemp(HasLoopRange ? $"Loop range {loopStart} to {loopEnd}" : "Loop range: all frames");
+        }
+
+        // a loaded file's own, without the message: Load has one for the whole file
+        public void LoadLoopRange(int start, int end)
+        {
             loopVersion = ++lastLoopVersion;
-
-            if (start > 0) LogMan.LogTemp($"Loop range {start} to {end}");
-            else LogMan.LogTemp("Loop range: all frames");
-
-            onLoopRangeChanged?.Invoke(LoopRange);
+            MoveLoopRange(start, end);
         }
 
         // a frame inserted before the range moves it on; one inserted inside it makes it longer
@@ -512,7 +503,7 @@ namespace TemperaMental.Midi.Playbacks
 
         int fittedFrameCount;
 
-        // as SetLoopRange, without the message: the frames changed, not the range
+        // still the range that was picked: only the frames changed
         private void MoveLoopRange(int start, int end)
         {
             if (start <= 0 || end < start)
@@ -556,6 +547,9 @@ namespace TemperaMental.Midi.Playbacks
         public int CountInBeats => countInBeats;
 
         public bool IsCountingIn => countInLeft > 0;
+
+        // beats until the recording begins, 0 when not counting in
+        public int CountInLeft => countInLeft;
 
         public long PlayEpoch => playEpoch;
 

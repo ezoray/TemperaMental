@@ -41,6 +41,9 @@ namespace TemperaMental.Frames
         // Undo, Redo or a take has put other frames in place
         public event Action FramesRestored;
 
+        // Rec results turned on or off
+        public event Action<bool> TransformRecordingChanged;
+
         public string onText;
         public string offText;
 
@@ -125,7 +128,7 @@ namespace TemperaMental.Frames
         public void ReceiveTransformResult(FrameSnapshot result)
         {
             if (IsResultLatched) BeginLatchedEdit();
-            else BeginEdit("transform");
+            else BeginEdit("Transform");
 
             if (isRecording && !IsResultInPlace)
             {
@@ -136,6 +139,9 @@ namespace TemperaMental.Frames
                 UpdateCurrentFrame(result);
             }
         }
+
+        // Rec results: each result becomes a new frame
+        public bool IsRecordingTransforms => isRecording;
 
         public void ToggleRecording()
         {
@@ -175,7 +181,7 @@ namespace TemperaMental.Frames
         {
             if (frameNumber < 1) return;
 
-            BeginEdit("recording");
+            BeginEdit("Recording");
 
             if (frameNumber <= frames.Count)
             {
@@ -197,7 +203,7 @@ namespace TemperaMental.Frames
         {
             if (frameNumber < 1 || frameNumber > frames.Count) return;
 
-            BeginEdit("recording");
+            BeginEdit("Recording");
 
             Frame frame = frames[frameNumber - 1];
             var events = new List<FrameEvent>(frame.Events) { frameEvent };
@@ -316,7 +322,7 @@ namespace TemperaMental.Frames
         // replaces the current frame's timed events
         public void SetCurrentFrameEvents(IEnumerable<FrameEvent> events)
         {
-            BeginEdit("frame events");
+            BeginEdit("Frame events");
 
             currentFrame.SetEvents(events);
 
@@ -331,9 +337,10 @@ namespace TemperaMental.Frames
             isNewStepPending = true;
             EndLatchedRun();
 
-            LogMan.Log("Recording " + (isRecording ? onText : offText));
+            LogMan.Log("Rec results: " + (isRecording ? onText : offText));
 
             onRecordingStateChanged?.Invoke(isRecording);
+            TransformRecordingChanged?.Invoke(isRecording);
         }
 
         public ulong[] GetCurrentFrameEmitters()
@@ -445,7 +452,11 @@ namespace TemperaMental.Frames
 
         public void PasteOntoFrame()
         {
-            if (copiedFrame == null) return;
+            if (copiedFrame == null)
+            {
+                LogMan.LogTemp("Nothing copied yet: copy a frame first");
+                return;
+            }
 
             BeginEdit("Paste");
 
@@ -484,8 +495,6 @@ namespace TemperaMental.Frames
             BeginEdit("Append", isAlwaysNew: true);
 
             frames.AddRange(newFrames);
-
-            LogMan.Log($"{newFrames.Count} frames appended");
 
             SetCurrentFrame(frames.Count - newFrames.Count);
         }
@@ -571,7 +580,7 @@ namespace TemperaMental.Frames
         {
             if (IsDrawingBlocked || !currentFrame.HasEmitterAt(position)) return;
 
-            BeginEdit("drawing");
+            BeginEdit("Drawing");
 
             if (currentFrame.TryRemoveEmitter(position, out int emitterId))
             {
@@ -590,7 +599,7 @@ namespace TemperaMental.Frames
             int drawnColour = Frame.GetDrawnColour(cellPosition, currentEmitterId);
             if (currentFrame.CheckSameEmitterAtPosition(cellPosition, drawnColour)) return;
 
-            BeginEdit("drawing");
+            BeginEdit("Drawing");
 
             int actualEmitterId = currentFrame.AddEmitter(cellPosition, currentEmitterId);
             PublishSequence();
@@ -643,7 +652,11 @@ namespace TemperaMental.Frames
         {
             int target = currentFrameIndex + (direction < 0 ? -1 : 1);
 
-            if (target < 0 || target >= frames.Count) return;
+            if (target < 0 || target >= frames.Count)
+            {
+                LogMan.LogTemp(target < 0 ? "That's the first frame" : "That's the last frame");
+                return;
+            }
 
             BeginEdit("Move frame");
 
@@ -721,7 +734,7 @@ namespace TemperaMental.Frames
         {
             if (temperaRecordState == RecordState.Recording)
             {
-                BeginEdit("transform");
+                BeginEdit("Transform");
                 return;
             }
 
@@ -730,7 +743,7 @@ namespace TemperaMental.Frames
             isLatchedRunOpen = true;
             // any other change is a step of its own, a transform's press included
             lastEditLabel = null;
-            AddUndoStep("transform", UndoKind.Frames);
+            AddUndoStep("Transform", UndoKind.Frames);
         }
 
         // unlatched: what's latched next is another step
@@ -862,17 +875,6 @@ namespace TemperaMental.Frames
         private void RaiseUndoAvailability()
         {
             onUndoAvailabilityChanged?.Invoke(CanUndo, CanRedo);
-        }
-
-        public IReadOnlyList<Frame> GetFramesFromCurrentPosition()
-        {
-            int count = frames.Count - currentFrameIndex;
-
-            List<Frame> range = frames.GetRange(currentFrameIndex, count);
-
-            LogMan.Log("Frame Count: " + range.Count);
-
-            return range;
         }
 
         public int GetCurrentFrameNumber()

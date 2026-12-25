@@ -1,5 +1,4 @@
 using TemperaMental.Applications.Config;
-using TemperaMental.Logs;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -36,31 +35,36 @@ namespace TemperaMental.Settings
             onMaxBpmChanged?.Invoke(maxBpm);
         }
 
-        public void UpdateMaxBpm(int directionValue)
+        // both are false at either end, where nothing changes
+        public bool UpdateMaxBpm(int directionValue)
         {
-            directionValue *= 100;
+            int newMaxBpm = Mathf.Clamp(maxBpm + directionValue * 100, minimumMaxBpm, defaultMaxBpm);
+            if (newMaxBpm == maxBpm) return false;
 
-            maxBpm = Mathf.Clamp(maxBpm + directionValue, minimumMaxBpm, defaultMaxBpm);
-
+            maxBpm = newMaxBpm;
             onMaxBpmChanged?.Invoke(maxBpm);
+            return true;
         }
 
-        public void UpdateMidiChannel(int directionValue)
+        public bool UpdateMidiChannel(int directionValue)
         {
-            midiChannel = Mathf.Clamp(midiChannel + directionValue, 1, midiChannelCount);
+            int newChannel = Mathf.Clamp(midiChannel + directionValue, 1, midiChannelCount);
+            if (newChannel == midiChannel) return false;
 
+            midiChannel = newChannel;
             onMidiChannelChanged?.Invoke(midiChannel);
+            return true;
         }
 
         public void SaveMidiSettings()
         {
-            LogMan.LogTemp($"Midi Channel {midiChannel}, Max BPM {maxBpm}");
-
             PlayerPrefs.SetInt($"{channelPrefsKey}", midiChannel);
             PlayerPrefs.SetInt($"{maxBpmPrefsKey}", maxBpm);
             PlayerPrefs.Save();
         }
 
         public int MaxBpm { get => maxBpm; }
+
+        public int MidiChannel => midiChannel;
     }
 }

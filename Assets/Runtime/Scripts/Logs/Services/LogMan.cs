@@ -60,6 +60,7 @@ namespace TemperaMental.Logs
         private static void OnRuntimeMethodLoad()
         {
             Instance = null;
+            Resting = null;
             history.Clear();
             HistoryChanged = null;
         }
@@ -96,6 +97,18 @@ namespace TemperaMental.Logs
             Instance.LogTempToDisplay(message);
         }
 
+        // the message the line rests on: the last lasting one
+        public static string Resting { get; private set; }
+
+        // changes that message without a new entry in Setup › Log: a page's hint that a setting has just made out of date
+        public static void Amend(string message)
+        {
+            if (Instance == null) return;
+
+            Resting = message;
+            Instance.LogToDisplay($"<color={info}>{message}</color>");
+        }
+
         public static void Log(string message)
         {
             ProcessLog(message, info, LogType.Log);
@@ -115,6 +128,7 @@ namespace TemperaMental.Logs
         {
             if (Instance == null) return;
 
+            Resting = message;
             string formattedMessage = $"<color={colorHex}>{message}</color>";
             AddToHistory(type == LogType.Error ? Level.Error : type == LogType.Warning ? Level.Warning : Level.Info, message);
             Instance.LogToDisplay(formattedMessage);

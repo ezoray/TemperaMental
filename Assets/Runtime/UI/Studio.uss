@@ -423,7 +423,7 @@
     border-radius: var(--radius);
     background-color: #0A0C0E;
 }
-.beat-light { width: 8px; height: 8px; border-radius: 4px; margin-right: 10px; background-color: #1E2A30; }
+.beat-light { flex-shrink: 0; width: 8px; height: 8px; border-radius: 4px; margin-right: 10px; background-color: #1E2A30; }
 .beat-light--beat { background-color: #7FD6FF; }
 .beat-light--accent { background-color: #FFFFFF; }
 
@@ -436,9 +436,11 @@
 .beat-dots { flex-direction: row; align-items: center; }
 .beat-dot { width: 10px; height: 10px; border-radius: 5px; margin-left: 8px; background-color: #3A3E45; }
 .beat-dot--lit { background-color: var(--on); }
-.status { font-size: 13px; color: #6F7C83; margin-right: 14px; padding: 0; white-space: nowrap; }
+.status { flex-shrink: 0; font-size: 13px; color: #6F7C83; margin-right: 14px; padding: 0; white-space: nowrap; }
+/* a message too long for the room the status leaves is shortened (Setup › Log has it whole); a label doesn't shrink by itself */
 .message {
     flex-grow: 1;
+    flex-shrink: 1;
     -unity-text-align: middle-right;
     -unity-font-style: bold;
     padding: 0;
@@ -680,6 +682,9 @@
 .setting.is-last { margin-bottom: 0; }
 .setting > .field { margin-bottom: 4px; }
 .setting-note { color: var(--muted); font-size: 13px; white-space: normal; padding: 0 0 0 118px; margin: 0; }  /* in line with its control */
+/* a clock with nowhere to go: the warning is shown in the note's place */
+.setting-note--hidden { display: none; }
+.setting > .warning { white-space: normal; padding: 0 0 0 118px; margin: 0; }
 /* 2-Lane: four chips, lit amber when on */
 .chips > * { margin-right: 6px; }
 .chips > .is-last { margin-right: 0; }

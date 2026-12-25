@@ -6,6 +6,7 @@ using System.IO;
 using System.Text;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
+using TemperaMental.Frames;
 using TemperaMental.Logs;
 using TemperaMental.Midi.Clock;
 using TemperaMental.Midi.Core;
@@ -18,7 +19,8 @@ namespace TemperaMental.Midi.Input
 {
     // Logs every MIDI message received (IN) and sent (OUT) with timings, mainly for testing how devices such as the
     // Tempera behave. Written to Application.persistentDataPath/midi-monitor.log (the previous run is kept as
-    // midi-monitor.prev.log), to the Unity console, and incoming messages briefly to the status line.
+    // midi-monitor.prev.log) and to the Unity console, in columns, and incoming messages briefly to the status line, in
+    // plain words.
     // Clock pulses are summarised (tempo and timing spread) instead of being logged one by one.
     public class MidiMonitor : MonoBehaviour
     {
@@ -29,6 +31,9 @@ namespace TemperaMental.Midi.Input
 
         // Keys from's device
         KeysThruManager keysThru;
+
+        // knows the Tempera's Control channel
+        TemperaControlDecoder decoder;
 
         // IN: the In device, CLK: a separate Clock from device, KEY: the Keys from device (CLK when it's Clock from's
         // too, so each message is logged once), OUT: everything the app sends
@@ -46,14 +51,28 @@ namespace TemperaMental.Midi.Input
             }
 
             public bool IsInput => Source != Source.Out;
+        }
 
-            public string Direction => Source switch
+        // a source's column in the log file
+        private static string DirectionOf(Source source) => source switch
+        {
+            Source.In => "IN ",
+            Source.ClockIn => "CLK",
+            Source.Keys => "KEY",
+            _ => "OUT"
+        };
+
+        // on the message line, a source goes by the menu its port was chosen in
+        private void ShowOnLine(Source source, string text)
+        {
+            string menu = source switch
             {
-                Source.In => "IN ",
-                Source.ClockIn => "CLK",
-                Source.Keys => "KEY",
-                _ => "OUT"
+                Source.In => "In",
+                Source.ClockIn => "Clock from",
+                _ => "Keys from"
             };
+
+            lastStatusMessage = $"{menu}: {text}";
         }
 
         class ClockStats
@@ -131,6 +150,7 @@ namespace TemperaMental.Midi.Input
             toStatusLine = ConfigRegistry.Midi.MonitorToStatusLine;
 
             keysThru = FindAnyObjectByType<KeysThruManager>();
+            decoder = FindAnyObjectByType<TemperaControlDecoder>();
 
             if (!ConfigRegistry.Midi.MonitorEnabled)
             {
@@ -219,10 +239,10 @@ namespace TemperaMental.Midi.Input
             }
 
             long now = Stopwatch.GetTimestamp();
-            CheckClockTimeout(inClock, "IN ", now);
-            CheckClockTimeout(clockInClock, "CLK", now);
-            CheckClockTimeout(keysClock, "KEY", now);
-            CheckClockTimeout(outClock, "OUT", now);
+            CheckClockTimeout(Source.In, now);
+            CheckClockTimeout(Source.ClockIn, now);
+            CheckClockTimeout(Source.Keys, now);
+            CheckClockTimeout(Source.Out, now);
 
             Flush();
         }
@@ -230,12 +250,12 @@ namespace TemperaMental.Midi.Input
         private void Process(Entry entry)
         {
             MidiMessageData message = entry.Message;
-            string direction = entry.Direction;
+            string direction = DirectionOf(entry.Source);
 
             switch (message.Kind)
             {
                 case MidiMessageKind.TimingClock:
-                    OnPulse(StatsOf(entry.Source), direction, message.Timestamp, entry.IsInput);
+                    OnPulse(entry.Source, message.Timestamp);
                     return;
 
                 case MidiMessageKind.ActiveSensing:
@@ -247,12 +267,12 @@ namespace TemperaMental.Midi.Input
                     return;
             }
 
-            string description = Describe(message, entry.Source);
-            AddLine(message.Timestamp, direction, description);
+            AddLine(message.Timestamp, direction, Describe(message, entry.Source));
 
             if (entry.IsInput)
             {
-                lastStatusMessage = direction + " " + description;
+                string text = DescribeForLine(message, entry.Source);
+                if (text != null) ShowOnLine(entry.Source, text);
             }
         }
 
@@ -267,17 +287,19 @@ namespace TemperaMental.Midi.Input
         // in Receive the app says itself when the clock it follows is found or lost, so this doesn't cover that
         private bool IsClockShown => clockEngine == null || clockEngine.Mode != ClockMode.Receive;
 
-        private void OnPulse(ClockStats stats, string direction, long timestamp, bool isInput)
+        private void OnPulse(Source source, long timestamp)
         {
+            ClockStats stats = StatsOf(source);
+
             if (!stats.IsRunning)
             {
                 stats.IsRunning = true;
                 stats.PulseCount = 0;
                 stats.ResetWindow();
 
-                AddLine(timestamp, direction, "Clock started");
+                AddLine(timestamp, DirectionOf(source), "Clock started");
 
-                if (isInput && IsClockShown) lastStatusMessage = direction + " clock started";
+                if (source != Source.Out && IsClockShown) ShowOnLine(source, "MIDI clock started");
             }
             else
             {
@@ -295,12 +317,14 @@ namespace TemperaMental.Midi.Input
 
             if (stats.WindowCount >= reportPulses)
             {
-                ReportClock(stats, direction, timestamp);
+                ReportClock(source, timestamp);
             }
         }
 
-        private void ReportClock(ClockStats stats, string direction, long timestamp)
+        private void ReportClock(Source source, long timestamp)
         {
+            ClockStats stats = StatsOf(source);
+
             if (stats.WindowCount == 0) return;
 
             double mean = stats.WindowSum / stats.WindowCount;
@@ -312,34 +336,36 @@ namespace TemperaMental.Midi.Input
                 bpm, mean, Math.Sqrt(variance), stats.WindowMin, stats.WindowMax, stats.WindowCount);
 
             // for the app's own clock, also say how punctual the clock thread was
-            if (stats == outClock && clockEngine != null)
+            if (source == Source.Out && clockEngine != null)
             {
                 ClockTimingStats timing = clockEngine.TakeTimingStats();
                 report += $"; clock thread {timing.LateSteps} of {timing.Steps} steps over 1 ms late (worst {timing.MaxLatenessMs:F2} ms)";
             }
 
-            AddLine(timestamp, direction, report);
+            AddLine(timestamp, DirectionOf(source), report);
 
             stats.ResetWindow();
         }
 
-        private void CheckClockTimeout(ClockStats stats, string direction, long now)
+        private void CheckClockTimeout(Source source, long now)
         {
+            ClockStats stats = StatsOf(source);
+
             if (!stats.IsRunning || now - stats.LastPulse < clockTimeoutTicks) return;
 
-            ReportClock(stats, direction, stats.LastPulse);
+            ReportClock(source, stats.LastPulse);
 
             stats.IsRunning = false;
-            AddLine(stats.LastPulse, direction,
+            AddLine(stats.LastPulse, DirectionOf(source),
                 $"Clock stopped after {stats.PulseCount} pulses ({stats.PulseCount / (double)pulsesPerBeat:F1} beats)");
 
-            if (direction != "OUT" && IsClockShown) lastStatusMessage = direction + " clock stopped";
+            if (source != Source.Out && IsClockShown) ShowOnLine(source, "MIDI clock stopped");
         }
 
+        // for the log file
         private string Describe(MidiMessageData message, Source source)
         {
-            // a keyboard's notes are only notes, whatever the same ones would mean from the Tempera
-            string OnTempera(bool isNoteOn) => source == Source.Keys ? "" : DescribeControlNote(message.Data1, isNoteOn);
+            string OnTempera(bool isNoteOn) => DescribeControlNote(MeaningOf(message, source, out int target), target, isNoteOn);
 
             string channel = message.IsChannelMessage ? $"ch{message.Channel + 1,-2} " : "";
 
@@ -377,25 +403,80 @@ namespace TemperaMental.Midi.Input
             }
         }
 
-        // meaning of a note if it's on the Tempera's Control channel
-        private string DescribeControlNote(int note, bool isNoteOn)
+        // what a note does on the Tempera
+        enum Meaning { None, Select, Arm, Place }
+
+        // only a note on its Control channel means anything but itself, and a keyboard's never does. The target is the
+        // colour (0–3), the track (1–8) or the cell
+        private Meaning MeaningOf(MidiMessageData message, Source source, out int target)
         {
+            int note = message.Data1;
+            target = 0;
+
+            if (source == Source.Keys || decoder == null || !decoder.IsControlChannel(message.Channel)) return Meaning.None;
+
             if (note >= selectFirstNote && note < selectFirstNote + EmitterNames.Length)
             {
-                return isNoteOn ? $"Tempera: select {EmitterNames[note - selectFirstNote]}" : "";
+                target = note - selectFirstNote;
+                return Meaning.Select;
             }
 
             if (note >= armFirstNote && note < armFirstNote + 8)
             {
-                return isNoteOn ? $"Tempera: arm track {note - armFirstNote + 1}" : "";
+                target = note - armFirstNote + 1;
+                return Meaning.Arm;
             }
 
-            if (EmitterUtils.TryControlNoteToIndex(note, out int index))
+            return EmitterUtils.TryControlNoteToIndex(note, out target) ? Meaning.Place : Meaning.None;
+        }
+
+        // only the Note On of a select or an arm says anything
+        private string DescribeControlNote(Meaning meaning, int target, bool isNoteOn) => meaning switch
+        {
+            Meaning.Select => isNoteOn ? $"Tempera: select {EmitterNames[target]}" : "",
+            Meaning.Arm => isNoteOn ? $"Tempera: arm track {target}" : "",
+            Meaning.Place => $"Tempera: {(isNoteOn ? "place" : "remove")} {DescribeCell(target)}",
+            _ => ""
+        };
+
+        // an incoming message in plain words, for the message line; null where it has nothing to say
+        private string DescribeForLine(MidiMessageData message, Source source)
+        {
+            bool isNoteOn = message.Kind == MidiMessageKind.NoteOn;
+            bool isNote = isNoteOn || message.Kind == MidiMessageKind.NoteOff;
+
+            if (isNote)
             {
-                return $"Tempera: {(isNoteOn ? "place" : "remove")} {DescribeCell(index)}";
+                switch (MeaningOf(message, source, out int target))
+                {
+                    case Meaning.Select:
+                        return isNoteOn ? $"Tempera selected {EmitterNames[target]}" : null;
+
+                    case Meaning.Arm:
+                        return isNoteOn ? $"Tempera pressed Arm, track {target}" : null;
+
+                    case Meaning.Place:
+                        return $"Tempera {(isNoteOn ? "placed" : "removed")} an emitter, " +
+                            $"track {target / gridHeight + 1} row {target % gridHeight + 1}";
+                }
             }
 
-            return "";
+            string onChannel = $", channel {message.Channel + 1}";
+
+            return message.Kind switch
+            {
+                MidiMessageKind.NoteOn => $"Note On {FrameEvent.NoteName(message.Data1)}, velocity {message.Data2}{onChannel}",
+                MidiMessageKind.NoteOff => $"Note Off {FrameEvent.NoteName(message.Data1)}{onChannel}",
+                MidiMessageKind.ControlChange => $"CC {message.Data1} = {message.Data2}{onChannel}",
+                MidiMessageKind.ProgramChange => $"Program Change {message.Data1}{onChannel}",
+                MidiMessageKind.PitchBend => $"Pitch Bend {message.Data1}{onChannel}",
+                MidiMessageKind.ChannelPressure => $"Channel Pressure {message.Data1}{onChannel}",
+                MidiMessageKind.PolyPressure => $"Poly Pressure {FrameEvent.NoteName(message.Data1)} = {message.Data2}{onChannel}",
+                MidiMessageKind.SongPosition => $"Song Position {message.Data1}, beat {message.Data1 / 4.0:0.##}",
+                MidiMessageKind.SysEx => $"SysEx, {message.Data1} bytes",
+                MidiMessageKind.Other => "a MIDI message of another kind",
+                _ => $"MIDI {message.Kind}" // Start, Continue, Stop, Reset
+            };
         }
 
         // meaning of the emitter CCs the app sends

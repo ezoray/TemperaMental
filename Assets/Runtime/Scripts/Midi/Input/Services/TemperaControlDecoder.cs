@@ -50,6 +50,9 @@ namespace TemperaMental.Midi.Input
             controlChannel = channel - 1;
         }
 
+        // channel 0–15, as in a message
+        public bool IsControlChannel(int channel) => channel == controlChannel;
+
         public int SelectedEmitter => selectedEmitter;
 
         public void Decode(MidiMessageData message)

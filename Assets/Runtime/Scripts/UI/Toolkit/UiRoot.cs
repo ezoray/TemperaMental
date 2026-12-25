@@ -14,8 +14,8 @@ namespace TemperaMental.UI.Toolkit
     // - Do(): runs now if the document is built, otherwise once it is (managers raise events from their Awake, before
     //   the document exists),
     // - Bind(): a click handler for every element with that name (pages repeat some controls, e.g. BPM), its key from
-    //   the input actions (works on every page, as long as one of those elements is enabled), hold-to-repeat and a
-    //   tooltip naming the key (keys are changed on the Setup page's Keys list),
+    //   the input actions (works on every page, as long as one of those elements is enabled; otherwise it says why
+    //   not), hold-to-repeat and a tooltip naming the key (keys are changed on the Setup page's Keys list),
     // - small setters for text, classes and segmented controls, applied to every element with the name.
     [DefaultExecutionOrder(-1000)]
     public class UiRoot : MonoBehaviour
@@ -39,6 +39,7 @@ namespace TemperaMental.UI.Toolkit
             public bool CanRepeat;
             public bool IsRepeatSuppressed;
             public string Tip;
+            public Action WhenLocked;
             public readonly List<VisualElement> Elements = new List<VisualElement>();
             public float NextRepeat = -1f;
         }
@@ -52,9 +53,18 @@ namespace TemperaMental.UI.Toolkit
         Label tooltip;
         VisualElement tooltipTarget;
         float tooltipAt = -1f;
+        // what the open tooltip was made from, or null while none is open
+        string tooltipSource;
+
+        // why the controls with a gate class are locked, for a key of one of them (UIStateManager sets it), or null
+        public static string GateReason { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Instance = null;
+        static void ResetStatics()
+        {
+            Instance = null;
+            GateReason = null;
+        }
 
         private void Awake()
         {
@@ -253,15 +263,17 @@ namespace TemperaMental.UI.Toolkit
             }
         });
 
-        // a click handler for every element named `name`, plus its key ("Map/Action") if given
-        public static void Bind(string name, Action onClick, string actionPath = null, bool canRepeat = false, string tip = null)
+        // a click handler for every element named `name`, plus its key ("Map/Action") if given. `whenLocked` says why when
+        // the key is pressed while the control is disabled, unless a gate class disables it: that has its own GateReason
+        public static void Bind(string name, Action onClick, string actionPath = null, bool canRepeat = false, string tip = null,
+            Action whenLocked = null)
         {
             if (Instance == null) return;
-            Instance.BindInternal(name, onClick, actionPath, canRepeat, tip, true);
+            var binding = Instance.BindInternal(name, onClick, actionPath, canRepeat, tip, true);
+            binding.WhenLocked = whenLocked;
         }
 
         // a key with no button of its own (its control is a segmented switch): it works while the element named
-        // `enabledBy` is enabled
         // `enabledBy` is enabled. Its tooltip names the key: on the switch, or on its option number `option` where each
         // option has a key of its own
         public static void BindKey(string actionPath, Action onPress, string enabledBy, bool canRepeat = false, string tip = null,
@@ -301,6 +313,12 @@ namespace TemperaMental.UI.Toolkit
                 Instance.tipBindings[target] = binding;
                 Instance.RegisterTooltip(target);
             }));
+        }
+
+        // another tooltip for what Bind bound, where what the control does has changed
+        public static void SetTip(string name, string tip)
+        {
+            if (Instance != null && Instance.bindings.TryGetValue(name, out Binding binding)) binding.Tip = tip;
         }
 
         // elements whose tooltip comes from a binding of another name (a switch, or one of its options, and its key)
@@ -412,8 +430,31 @@ namespace TemperaMental.UI.Toolkit
         {
             if (KeybindManager.Instance != null && KeybindManager.Instance.IsRebinding) return;
             Binding binding = FindKeyBinding(context.action);
-            if (binding == null || !IsAnyEnabled(binding)) return;
-            binding.OnClick?.Invoke();
+            if (binding == null) return;
+            if (IsAnyEnabled(binding)) binding.OnClick?.Invoke();
+            else SayWhyLocked(binding);
+        }
+
+        // a key that does nothing looks broken, so one whose control is locked says why: what the gate locks for, or else
+        // the binding's own reason (Stop has none: there's nothing to stop)
+        private static void SayWhyLocked(Binding binding)
+        {
+            if (GateReason != null && binding.Elements.Exists(IsGated)) LogMan.LogTemp(GateReason);
+            else binding.WhenLocked?.Invoke();
+        }
+
+        // whether a gate class disables it, its own or that of an element it's in
+        private static bool IsGated(VisualElement element)
+        {
+            for (; element != null; element = element.parent)
+            {
+                if (element.enabledSelf) continue;
+                foreach (string className in element.GetClasses())
+                {
+                    if (className.StartsWith("gate-", StringComparison.Ordinal)) return true;
+                }
+            }
+            return false;
         }
 
         private void OnKeyStarted(InputAction.CallbackContext context)
@@ -451,12 +492,18 @@ namespace TemperaMental.UI.Toolkit
                 tooltipAt = -1f;
                 ShowTooltip(true);
             }
+            // an open one keeps up with its control: Play turns into Pause under the pointer
+            else if (tooltipSource != null && tooltipTarget != null && TooltipSource(tooltipTarget) != tooltipSource)
+            {
+                ShowTooltip(true);
+            }
         }
 
         // the tooltip: the button's name and its key
         private void ShowTooltip(bool isShown)
         {
             if (tooltip == null) return;
+            tooltipSource = null;
             if (!isShown || tooltipTarget == null || tooltipTarget.panel == null)
             {
                 tooltip.RemoveFromClassList("tooltip--shown");
@@ -470,6 +517,7 @@ namespace TemperaMental.UI.Toolkit
                 return;
             }
 
+            tooltipSource = TooltipSource(tooltipTarget);
             tooltip.text = text;
             tooltip.AddToClassList("tooltip--shown");
             tooltip.BringToFront();
@@ -496,19 +544,37 @@ namespace TemperaMental.UI.Toolkit
             tooltip.style.top = Mathf.Max(TooltipMargin, top);
         }
 
+        private Binding TooltipBinding(VisualElement element) =>
+            tipBindings.TryGetValue(element, out Binding binding) || bindings.TryGetValue(element.name, out binding) ? binding : null;
+
+        // the words a tooltip is made from: the binding's, or the button's own
+        private string TooltipSource(VisualElement element)
+        {
+            Binding binding = TooltipBinding(element);
+            if (binding == null) return null;
+            return string.IsNullOrEmpty(binding.Tip) && element is Button button ? button.text : binding.Tip;
+        }
+
         private string TooltipText(VisualElement element)
         {
-            if (!tipBindings.TryGetValue(element, out Binding binding) && !bindings.TryGetValue(element.name, out binding)) return null;
+            Binding binding = TooltipBinding(element);
+            if (binding == null) return null;
 
-            string name = binding.Tip;
-            // a button showing only a symbol (↩, −, ►) is named by its element instead
-            if (string.IsNullOrEmpty(name) && element is Button button && HasLetter(button.text)) name = button.text;
-            if (string.IsNullOrEmpty(name)) name = SplitName(element.name);
+            string name = TooltipSource(element);
+            // the words without the symbol beside them (► Play); a button showing only a symbol (↩, −) is named by its element
+            name = HasLetter(name) ? WithoutSymbols(name) : SplitName(element.name);
 
             if (binding.Action == null || KeybindManager.Instance == null) return name;
 
             string key = KeybindManager.Instance.GetBindingDisplayString(binding.Action);
             return string.IsNullOrEmpty(key) ? name : $"{name}   ·   {key}";
+        }
+
+        // the key set for an action ("Map/Action"), as tooltips name it
+        public static string KeyOf(string actionPath)
+        {
+            KeybindManager keybinds = KeybindManager.Instance;
+            return keybinds == null ? "" : keybinds.GetBindingDisplayString(keybinds.Asset.FindAction(actionPath));
         }
 
         private static bool HasLetter(string text)
@@ -519,6 +585,16 @@ namespace TemperaMental.UI.Toolkit
                 if (char.IsLetterOrDigit(c)) return true;
             }
             return false;
+        }
+
+        private static string WithoutSymbols(string text)
+        {
+            int start = 0, end = text.Length;
+            while (start < end && IsSymbol(text[start])) start++;
+            while (end > start && IsSymbol(text[end - 1])) end--;
+            return text.Substring(start, end - start);
+
+            bool IsSymbol(char c) => char.IsSymbol(c) || char.IsWhiteSpace(c);
         }
 
         private static string SplitName(string name)

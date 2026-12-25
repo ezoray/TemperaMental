@@ -106,11 +106,7 @@ namespace TemperaMental.Recording
                 return;
             }
 
-            if (state == RecordState.Recording)
-            {
-                LogMan.LogTemp("Stop recording to change takes");
-                return;
-            }
+            if (IsRefused()) return;
 
             // the sequence before the first take, then the takes kept
             int first = before != null ? 0 : First;
@@ -128,19 +124,28 @@ namespace TemperaMental.Recording
             ShowTake(target);
         }
 
-        // 0 is the sequence before the first take
+        // the frames are being written while it records
+        private bool IsRefused()
+        {
+            if (state != RecordState.Recording) return false;
+
+            LogMan.LogTemp("Stop recording to change takes");
+            return true;
+        }
+
+        // a take's name in its row, the messages and the undo step; 0 is the sequence before the first take
+        public static string NameOf(int number) => number == 0 ? "Before recording" : $"Take {number}";
+
         public void ShowTake(int number)
         {
             Take take = TakeOf(number);
-            if (take == null) return;
+            if (take == null || IsRefused()) return;
 
-            string label = number == 0 ? "Before the takes" : $"Take {number}";
-
-            if (!frameManager.RestoreTake(take.Sequence, frameManager.CurrentFrameIndex, label)) return;
+            if (!frameManager.RestoreTake(take.Sequence, frameManager.CurrentFrameIndex, NameOf(number))) return;
 
             shown = number;
 
-            LogMan.LogTemp(number == 0 ? "Before the first take" : $"Take {number} of {Last}: {take.Description}");
+            LogMan.LogTemp(number == 0 ? NameOf(0) : $"Take {number} of {Last}: {take.Description}");
             Raise();
         }
 

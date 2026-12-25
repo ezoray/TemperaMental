@@ -34,11 +34,12 @@ namespace TemperaMental.UI.Playbacks
             tempo = UiRoot.Find<MidiTempoEventController>();
             metronome = UiRoot.Find<MetronomeManager>();
 
-            UiRoot.Bind("PlayPause", () => sequence.OnClickTogglePlayPause(), "Playback/PlayPause");
+            UiRoot.Bind("PlayPause", () => sequence.OnClickTogglePlayPause(), "Playback/PlayPause",
+                whenLocked: () => LogMan.LogTemp("Choose the Tempera as Out to play"));
             UiRoot.Bind("Stop", () => sequence.OnClickStop(), "Playback/Stop");
-            UiRoot.Bind("BpmMinus", OnClickDecrementBpm, "Playback/MinusBpm", true, "BPM down");
-            UiRoot.Bind("BpmPlus", OnClickIncrementBpm, "Playback/PlusBpm", true, "BPM up");
-            UiRoot.Bind("Tap", OnClickTap, "Playback/Tap", tip: "Tap the tempo");
+            UiRoot.Bind("BpmMinus", OnClickDecrementBpm, "Playback/MinusBpm", true, "BPM down", SayBpmLocked);
+            UiRoot.Bind("BpmPlus", OnClickIncrementBpm, "Playback/PlusBpm", true, "BPM up", SayBpmLocked);
+            UiRoot.Bind("Tap", OnClickTap, "Playback/Tap", tip: "Tap the tempo", whenLocked: SayBpmLocked);
             // Click is a switch, so its key and tooltip go on the switch (there's no element named Click)
             UiRoot.BindKey("Playback/Click", () => metronome.ToggleClick(), "ClickSeg", tip: "Click on each beat");
             UiRoot.BindSeg("ClickSeg", index => { if ((index == 1) != metronome.IsClickOn) metronome.ToggleClick(); });
@@ -75,6 +76,8 @@ namespace TemperaMental.UI.Playbacks
             UiRoot.SetEnabled("BpmSlider", !isBpmLocked);
         }
 
+        private static void SayBpmLocked() => LogMan.LogTemp("BPM follows the clock source");
+
         public void OnClickIncrementBpm()
         {
             if (isBpmLocked || bpm + 1 > maxBpm) return;
@@ -96,7 +99,7 @@ namespace TemperaMental.UI.Playbacks
         {
             if (isBpmLocked)
             {
-                LogMan.LogTemp("BPM follows the clock source");
+                SayBpmLocked();
                 return;
             }
 

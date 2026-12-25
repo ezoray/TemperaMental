@@ -1,5 +1,4 @@
 using TemperaMental.Applications.Config;
-using TemperaMental.Logs;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -36,11 +35,19 @@ namespace TemperaMental.Settings
             onFollowTemperaChanged?.Invoke(isFollowing);
         }
 
-        public void StepControlChannel(int directionValue)
-        {
-            controlChannel = Mathf.Clamp(controlChannel + directionValue, 1, channelCount);
+        public int ControlChannel => controlChannel;
 
+        public bool IsFollowing => isFollowing;
+
+        // false at either end, where nothing changes
+        public bool StepControlChannel(int directionValue)
+        {
+            int newChannel = Mathf.Clamp(controlChannel + directionValue, 1, channelCount);
+            if (newChannel == controlChannel) return false;
+
+            controlChannel = newChannel;
             onControlChannelChanged?.Invoke(controlChannel);
+            return true;
         }
 
         public void ToggleFollowTempera() => SetFollowTempera(!isFollowing);
@@ -56,8 +63,6 @@ namespace TemperaMental.Settings
 
         public void SaveTemperaSettings()
         {
-            LogMan.LogTemp($"Control channel {controlChannel}, Follow Tempera {(isFollowing ? ConfigRegistry.UI.OnText : ConfigRegistry.UI.OffText)}");
-
             PlayerPrefs.SetInt(controlChannelPrefsKey, controlChannel);
             PlayerPrefs.SetInt(followPrefsKey, isFollowing ? 1 : 0);
             PlayerPrefs.Save();

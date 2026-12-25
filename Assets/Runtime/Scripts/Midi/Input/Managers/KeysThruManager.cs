@@ -95,7 +95,6 @@ namespace TemperaMental.Midi.Input
 
                 device = newDevice;
                 deviceName = newName;
-                LogMan.Log($"Keys from '{newName}': its notes go on to the Tempera");
             }
             catch (Exception ex)
             {

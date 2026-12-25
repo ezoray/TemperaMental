@@ -241,7 +241,7 @@
                                     </ui:VisualElement></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
-                                    <ui:Label text="COLOURS TAKING PART" class="cap" />
+                                    <ui:Label name="TransformColoursCaption" text="COLOURS TAKING PART" class="cap" />
                                     <ui:VisualElement class="bar-row gate-transform" style="justify-content: space-around;">
                                         <ui:Button name="TransformBlue" class="emitter" />
                                         <ui:Button name="TransformRed" class="emitter" />
@@ -396,8 +396,8 @@
                                     <ui:Label text="PORTS" class="cap" />
                                     <ui:VisualElement class="setting gate-device"><ui:VisualElement class="field"><ui:Label text="In" class="field-label" /><ui:DropdownField name="InDevice" class="menu" /></ui:VisualElement><ui:Label text="The Tempera, so the app can follow and record it. Also at the top right." class="setting-note" /></ui:VisualElement>
                                     <ui:VisualElement class="setting gate-device"><ui:VisualElement class="field"><ui:Label text="Out" class="field-label" /><ui:DropdownField name="OutDevice" class="menu" /></ui:VisualElement><ui:Label text="Where frames, sounds and notes go. Also at the top right." class="setting-note" /></ui:VisualElement>
-                                    <ui:VisualElement class="setting gate-clock"><ui:VisualElement name="ClockFromField" class="field"><ui:Label text="Clock from" class="field-label" /><ui:DropdownField name="ClockFromMenu" class="menu" /></ui:VisualElement><ui:Label text="Receive follows this clock. Also on Play." class="setting-note" /></ui:VisualElement>
-                                    <ui:VisualElement class="setting gate-clock"><ui:VisualElement class="field"><ui:Label text="Clock to" class="field-label" /><ui:DropdownField name="ClockToMenu" class="menu" /></ui:VisualElement><ui:Label text="Send drives this device. None sends no clock. Also on Play." class="setting-note" /></ui:VisualElement>
+                                    <ui:VisualElement class="setting gate-clock"><ui:VisualElement name="ClockFromField" class="field"><ui:Label text="Clock from" class="field-label" /><ui:DropdownField name="ClockFromMenu" class="menu" /></ui:VisualElement><ui:Label name="ClockFromNote" text="Receive follows this clock. Also on Play." class="setting-note" /><ui:Label name="ClockFromWarning" text="! Not connected, so nothing comes in" class="warning" /></ui:VisualElement>
+                                    <ui:VisualElement class="setting gate-clock"><ui:VisualElement class="field"><ui:Label text="Clock to" class="field-label" /><ui:DropdownField name="ClockToMenu" class="menu" /></ui:VisualElement><ui:Label name="ClockToNote" text="Send drives this device. None sends no clock. Also on Play." class="setting-note" /><ui:Label name="ClockToWarning" text="! Nothing goes out until you choose where" class="warning" /></ui:VisualElement>
                                     <ui:VisualElement class="setting"><ui:VisualElement class="field"><ui:Label text="Keys from" class="field-label" /><ui:DropdownField name="KeysFrom" class="menu" /></ui:VisualElement><ui:Label text="A keyboard played through the app to the Tempera. Also on Record." class="setting-note" /></ui:VisualElement>
                                 </ui:VisualElement>
                             </ui:VisualElement>

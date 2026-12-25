@@ -171,6 +171,7 @@ namespace TemperaMental.UI.Recording
         {
             bool isArmed = temperaState == RecordState.Armed;
             bool isRecording = temperaState == RecordState.Recording;
+            int countInLeft = sequencer != null ? sequencer.CountInLeft : 0;
 
             string title;
             if (isRecording)
@@ -179,6 +180,7 @@ namespace TemperaMental.UI.Recording
                 int length = recorder != null ? recorder.RecordingLength : 0;
                 title = beat <= 0 ? "Recording" : length > 0 ? $"Recording beat {beat} of {length}" : $"Recording beat {beat}";
             }
+            else if (isArmed && countInLeft > 0) title = $"Counting in: {countInLeft}";
             else if (isArmed)
             {
                 title = (recorder != null ? recorder.Trigger : RecordTrigger.Either) switch

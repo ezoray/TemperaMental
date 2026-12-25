@@ -39,7 +39,7 @@ namespace TemperaMental.Midi.Playbacks
         // a file has been loaded: its loop range, (0, 0) for none, and nothing in it has been played for Stop to go back
         public void ActionOnLoopRangeLoaded(Vector2Int range)
         {
-            sequenceManager.SetLoopRange(range.x, range.y);
+            sequenceManager.LoadLoopRange(range.x, range.y);
             sequenceManager.StartFromShownFrame();
         }
 

@@ -2,7 +2,9 @@ using TemperaMental.Core;
 using TemperaMental.Frames;
 using TemperaMental.Logs;
 using TemperaMental.Midi.Input;
+using TemperaMental.Midi.Output;
 using TemperaMental.Settings;
+using TemperaMental.UI.Toolkit;
 using UnityEngine;
 
 namespace TemperaMental.UI.Pages
@@ -15,7 +17,24 @@ namespace TemperaMental.UI.Pages
         [SerializeField] MidiInputRouter inputRouter;
         [SerializeField] ClockSettingsManager clockSettings;
 
+        MidiOutputScheduler outputScheduler;
+        RecordSettingsManager recordSettings;
+
         bool isStarted;
+        AppPage shownPage;
+        string shownHint;
+
+        private void Awake()
+        {
+            outputScheduler = UiRoot.Find<MidiOutputScheduler>();
+            recordSettings = UiRoot.Find<RecordSettingsManager>();
+            if (recordSettings != null) recordSettings.TriggerChanged += FollowTrigger;
+        }
+
+        private void OnDestroy()
+        {
+            if (recordSettings != null) recordSettings.TriggerChanged -= FollowTrigger;
+        }
 
         // the first page's hint leaves a warning or an error from starting up (no MIDI devices, a port that wouldn't open)
         // on the line
@@ -23,10 +42,21 @@ namespace TemperaMental.UI.Pages
         {
             bool isStarting = !isStarted;
             isStarted = true;
+            shownPage = page;
 
             if (isStarting && IsWarningShown()) return;
 
-            LogMan.Log(GetHint(page));
+            shownHint = GetHint(page);
+            LogMan.Log(shownHint);
+        }
+
+        // Record's hint names what starts a recording, so while the line rests on it, it changes with the Trigger
+        private void FollowTrigger()
+        {
+            if (shownPage != AppPage.Record || LogMan.Resting != shownHint) return;
+
+            shownHint = GetHint(shownPage);
+            LogMan.Amend(shownHint);
         }
 
         private static bool IsWarningShown()
@@ -43,8 +73,9 @@ namespace TemperaMental.UI.Pages
                     return "Draw, then New or Duplicate for the next frame";
 
                 case AppPage.Play:
-                    // Clock to None is said once, under Clock to in the Clock section
-                    return "Space plays from the current frame";
+                    // a clock with nowhere to go is said in the status line and under Clock to
+                    if (outputScheduler != null && !outputScheduler.HasOutput) return "Choose the Tempera as Out to play";
+                    return $"{UiRoot.KeyOf("Playback/PlayPause")} plays from the current frame";
 
                 case AppPage.Transform:
                     if (IsFrameEmpty()) return "Draw some emitters first, then transform them";
@@ -52,7 +83,13 @@ namespace TemperaMental.UI.Pages
 
                 case AppPage.Record:
                     if (inputRouter != null && !inputRouter.IsListening) return "Choose the Tempera as In to record";
-                    return "Press Record, then touch the Tempera";
+                    return (recordSettings != null ? recordSettings.Trigger : RecordTrigger.Either) switch
+                    {
+                        RecordTrigger.Start => "Press Record, then Play",
+                        RecordTrigger.Touch => "Press Record, then touch the Tempera",
+                        RecordTrigger.Now => "Press Record to start recording",
+                        _ => "Press Record, then Play or touch the Tempera"
+                    };
 
                 case AppPage.Sound:
                     return "Values are sent as you move them";

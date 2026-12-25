@@ -21,11 +21,11 @@ MonoBehaviour:
   RedColor: {r: 1, g: 0.25, b: 0, a: 1}
   DimAlphaValue: 0.3
   ColorDimFactor: 0.6
-  OnText: ON
-  OffText: OFF
+  OnText: On
+  OffText: Off
   Play: Play
   Pause: Pause
-  NoDevicesText: Connect Midi Device
-  SelectDeviceText: Select Midi Device
+  NoDevicesText: Connect a device
+  SelectDeviceText: Choose a device
   TempMessageDuration: 4
   TempMessageFadeDuration: 0.5

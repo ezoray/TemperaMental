@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using Melanchall.DryWetMidi.Core;
 using TemperaMental.Frames;
 using TemperaMental.Logs;
+using TemperaMental.Midi.Core;
+using TemperaMental.Midi.Output;
 using TemperaMental.Midi.Transforms;
 using TemperaMental.Utils;
 using UnityEngine;
@@ -16,8 +18,10 @@ namespace TemperaMental.Midi.IO
         [SerializeField] MidiFileService fileService;
         [SerializeField] MidiTransformService transformService;
 
-        const string appendLog = "appended";
-        const string loadLog = "loaded";
+        // what a load did, for its message
+        CanvasManager canvasManager;
+        SoundParameterManager parameterManager;
+        MidiOutputScheduler outputScheduler;
 
         [SerializeField] UnityEvent<int> onBpmLoaded;
         [SerializeField] UnityEvent<List<Frame>, bool> onFramesLoaded;
@@ -29,6 +33,13 @@ namespace TemperaMental.Midi.IO
         [SerializeField] UnityEvent<Vector2Int> onLoopRangeLoaded = new UnityEvent<Vector2Int>();
         [SerializeField] UnityEvent<List<Vector2Int>> onParametersLoaded = new UnityEvent<List<Vector2Int>>();
         [SerializeField] UnityEvent onFramesSaved;
+
+        private void Awake()
+        {
+            canvasManager = FindAnyObjectByType<CanvasManager>();
+            parameterManager = FindAnyObjectByType<SoundParameterManager>();
+            outputScheduler = FindAnyObjectByType<MidiOutputScheduler>();
+        }
 
         // canvas: Program Change 0–127 saved with the frames, or -1 for none
         public void SaveAsMidiFile(IReadOnlyList<Frame> frames, int bpm, int canvas, Vector2Int loopRange = default,
@@ -47,7 +58,7 @@ namespace TemperaMental.Midi.IO
             }
             catch (Exception ex)
             {
-                LogMan.LogError($"Error saving file: {ex}");
+                MidiFileService.ReportFailure("Couldn't save the file", ex.Message, ex);
             }
         }
 
@@ -60,7 +71,7 @@ namespace TemperaMental.Midi.IO
             }
             catch (Exception ex)
             {
-                LogMan.LogError($"Error loading file: {ex}");
+                MidiFileService.ReportFailure("Couldn't load that file", ex.Message, ex);
             }
         }
 
@@ -76,23 +87,41 @@ namespace TemperaMental.Midi.IO
                 return;
             }
 
-            int bpm = MidiUtils.GetBpmFromMidiFile(midiFile);
-
-            LogMan.Log($"File " + (isAppend ? appendLog : loadLog));
-
             onFramesLoaded?.Invoke(frames, isAppend);
 
-            if (!isAppend)
+            // appended frames join the sequence at its own tempo, with its own canvas and Sound values
+            if (isAppend)
             {
-                onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
-                onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
-                onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
-                    ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC, ConfigRegistry.Midi.FrameStartPrefix));
-
-                // last, so that a tempo over Max BPM is what the message line ends on. Appended frames join the sequence at
-                // its own tempo
-                onBpmLoaded?.Invoke(bpm);
+                LogMan.Log($"Appended {Counted(frames.Count, "frame")}");
+                return;
             }
+
+            onCanvasLoaded?.Invoke(MidiUtils.GetProgramFromMidiFile(midiFile));
+            onLoopRangeLoaded?.Invoke(MidiUtils.GetLoopRangeFromMidiFile(midiFile, ConfigRegistry.Midi.LoopRangeMarkerPrefix));
+            onParametersLoaded?.Invoke(MidiUtils.GetParametersFromMidiFile(midiFile, ConfigRegistry.Midi.ActivateCC,
+                ConfigRegistry.Midi.PlaceCC, ConfigRegistry.Midi.RemoveCC, ConfigRegistry.Midi.FrameStartPrefix));
+
+            LogMan.Log($"Loaded {Counted(frames.Count, "frame")}{DescribeSound()}");
+
+            // last, so that a tempo outside the limits is what the message line ends on
+            onBpmLoaded?.Invoke(MidiUtils.GetBpmFromMidiFile(midiFile));
         }
+
+        // "; sent canvas 5 and 12 Sound values", or that they weren't: with Load sends off, or with no Out to send them to
+        private string DescribeSound()
+        {
+            int canvas = canvasManager.Program;
+            int valueCount = parameterManager.GetSetParameters().Count;
+
+            var parts = new List<string>();
+            if (canvas != CanvasManager.None) parts.Add($"canvas {canvas + 1}");
+            if (valueCount > 0) parts.Add(Counted(valueCount, "Sound value"));
+            if (parts.Count == 0) return "";
+
+            string sound = string.Join(" and ", parts);
+            return parameterManager.IsLoadSending && outputScheduler.HasOutput ? $"; sent {sound}" : $"; {sound} not sent";
+        }
+
+        private static string Counted(int count, string name) => $"{count} {name}{(count == 1 ? "" : "s")}";
     }
 }

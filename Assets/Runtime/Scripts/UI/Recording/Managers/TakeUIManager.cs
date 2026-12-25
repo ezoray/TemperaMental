@@ -64,7 +64,7 @@ namespace TemperaMental.UI.Recording
             numberLabel.AddToClassList("take-number");
             row.Add(numberLabel);
 
-            var text = new Label(number == 0 ? "Before recording" : $"Take {number}");
+            var text = new Label(TakeManager.NameOf(number));
             text.AddToClassList("take-text");
             var detail = new Label(takeManager.DescriptionOf(number) ?? "");
             detail.AddToClassList("take-detail");

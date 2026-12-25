@@ -16,8 +16,9 @@ namespace TemperaMental.UI.Frames
         {
             frames = UiRoot.Find<FrameEventController>();
 
-            UiRoot.Bind("Undo", () => frames.OnClickUndo(), "Edit/Undo", tip: "Undo");
-            UiRoot.Bind("Redo", () => frames.OnClickRedo(), "Edit/Redo", tip: "Redo");
+            // with nothing to undo, or while recording, the frame manager says so
+            UiRoot.Bind("Undo", () => frames.OnClickUndo(), "Edit/Undo", tip: "Undo", whenLocked: () => frames.OnClickUndo());
+            UiRoot.Bind("Redo", () => frames.OnClickRedo(), "Edit/Redo", tip: "Redo", whenLocked: () => frames.OnClickRedo());
 
             UiRoot.Bind("New", () => frames.OnClickNewFrame(), "Create/New", tip: "New frame");
             UiRoot.Bind("Duplicate", () => frames.OnClickDuplicateFrame(), "Create/Duplicate", tip: "Duplicate frame");

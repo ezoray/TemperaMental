@@ -191,15 +191,14 @@ namespace TemperaMental.Input
             return null;
         }
 
-        // keys the app or the system keeps: Escape (it cancels), the window's own shortcuts, and any with the modifier that
-        // stops every key (ChordInteraction), which would never fire
+        // keys the system keeps (the window's own shortcuts), and any with the modifier that stops every key
+        // (ChordInteraction), which would never fire. Escape never gets this far: it cancels the capture
         public static bool IsReserved(KeyChord chord, out string reason)
         {
             string key = chord.Path.Substring(chord.Path.LastIndexOf('/') + 1).ToLowerInvariant();
             reason = null;
 
-            if (key == "escape") reason = "Escape cancels, so it can't be a key";
-            else if (chord.Other)
+            if (chord.Other)
                 reason = ChordInteraction.IsMac ? "Keys can't use Ctrl on the Mac (hold Cmd instead)" : "Keys can't use the Windows key (hold Ctrl instead)";
             else if (ChordInteraction.IsMac && chord.Primary && !chord.Shift && !chord.Alt && (key == "q" || key == "h" || key == "m" || key == "tab"))
                 reason = $"{chord} belongs to macOS";

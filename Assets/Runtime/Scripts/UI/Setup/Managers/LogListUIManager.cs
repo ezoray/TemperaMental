@@ -101,7 +101,8 @@ namespace TemperaMental.UI.Setup
             }
 
             GUIUtility.systemCopyBuffer = plain.ToString();
-            LogMan.LogTemp($"Copied {LogMan.History.Count} messages");
+            int count = LogMan.History.Count;
+            LogMan.LogTemp($"Copied {count} message{(count == 1 ? "" : "s")}");
         }
 
         public void OnClickClear()

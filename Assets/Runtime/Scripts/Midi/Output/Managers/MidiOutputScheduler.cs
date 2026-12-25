@@ -153,6 +153,9 @@ namespace TemperaMental.Midi.Output
         // frames hold again to a new one, which has none of them
         public int OutputNumber => Volatile.Read(ref outputNumber);
 
+        // whether there's an Out to send to
+        public bool HasOutput => outputDevice != null;
+
         // called after every message sent (used by the MIDI monitor): on the clock thread, or the main thread for the
         // Note Offs sent when the Out device closes
         public event Action<MidiMessageData> MessageSent;

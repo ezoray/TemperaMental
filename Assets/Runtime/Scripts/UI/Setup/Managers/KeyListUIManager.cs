@@ -11,7 +11,8 @@ namespace TemperaMental.UI.Setup
     // Setup, Keys: every key in three columns of groups, the one place keys are changed. Click a key and it waits
     // ("Press a key…") for the next key, with any modifiers held (Shift, Cmd / Ctrl, Option / Alt); Escape or a click
     // elsewhere cancels. A key another action has shows a line under the row naming it, with Swap and Cancel. A
-    // changed key is amber, with ↺ beside it to put it back; Reset all keys puts every one back.
+    // changed key is amber, with ↺ beside it to put it back; Reset all keys puts every one back. The messages name an
+    // action as its row does, and where that isn't enough on its own, by what it's for (NameOf).
     public class KeyListUIManager : MonoBehaviour
     {
         readonly struct Item
@@ -42,6 +43,8 @@ namespace TemperaMental.UI.Setup
             }
         }
 
+        const string PagesHeading = "Pages";
+
         static Item I(string map, string action, string name) => new Item(map, action, name);
 
         static readonly Group[] Layout =
@@ -50,7 +53,7 @@ namespace TemperaMental.UI.Setup
                 I("Playback", "Reverse", "Direction"), I("Playback", "MinusBpm", "BPM down"), I("Playback", "PlusBpm", "BPM up"),
                 I("Playback", "LoopStart", "Loop start"), I("Playback", "LoopEnd", "Loop end"), I("Playback", "LoopClear", "All frames"),
                 I("Playback", "Tap", "Tap"), I("Playback", "Click", "Click")),
-            new Group(0, "Pages", I("Page", "Compose", "Compose"), I("Page", "Play", "Play"), I("Page", "Transform", "Transform"),
+            new Group(0, PagesHeading, I("Page", "Compose", "Compose"), I("Page", "Play", "Play"), I("Page", "Transform", "Transform"),
                 I("Page", "Record", "Record"), I("Page", "Sound", "Sound"), I("Page", "Setup", "Setup")),
             new Group(0, "Draw", I("Emitter", "Blue", "Blue"), I("Emitter", "Red", "Red"), I("Emitter", "Yellow", "Yellow"), I("Emitter", "Green", "Green")),
 
@@ -225,7 +228,7 @@ namespace TemperaMental.UI.Setup
 
             waitingRow = row;
             Refresh();
-            LogMan.LogTemp($"Press a key for {row.DisplayName}. Escape cancels");
+            LogMan.LogTemp($"Press a key for {NameOf(row)}. Escape cancels");
             keybinds.StartCapture(row.Action, chord => OnCaptured(row, chord), () =>
             {
                 if (waitingRow == row) waitingRow = null;
@@ -248,11 +251,11 @@ namespace TemperaMental.UI.Setup
 
             if (KeybindManager.IsReserved(chord, out string reason))
             {
-                LogMan.Log($"{reason}, so {row.DisplayName} stays {keybinds.GetBindingDisplayString(row.Action)}");
+                LogMan.Log($"{reason}, so {NameOf(row)} stays {keybinds.GetBindingDisplayString(row.Action)}");
             }
             else if (chord.Equals(keybinds.GetChord(row.Action)))
             {
-                LogMan.LogTemp($"{row.DisplayName} is already {chord}");
+                LogMan.LogTemp($"{StartWith(row)} is already {chord}");
             }
             else
             {
@@ -260,7 +263,7 @@ namespace TemperaMental.UI.Setup
                 if (other == null)
                 {
                     keybinds.SetChord(row.Action, chord);
-                    LogMan.Log($"{row.DisplayName} is now {chord}");
+                    LogMan.Log($"{StartWith(row)} is now {chord}");
                 }
                 else
                 {
@@ -283,7 +286,7 @@ namespace TemperaMental.UI.Setup
             string oldKey = keybinds.GetBindingDisplayString(row.Action);
             ClearClash();
             keybinds.Swap(row.Action, chord, other);
-            LogMan.Log($"{row.DisplayName} is now {chord}, and {NameOf(other)} is {oldKey}");
+            LogMan.Log($"{StartWith(row)} is now {chord}, and {NameOf(other)} is {oldKey}");
             Refresh();
         }
 
@@ -305,31 +308,36 @@ namespace TemperaMental.UI.Setup
             {
                 // its own key went to another action since: swap them back
                 keybinds.Swap(row.Action, chord, other);
-                LogMan.Log($"{row.DisplayName} is back to {chord}, and {NameOf(other)} is {keybinds.GetBindingDisplayString(other)}");
+                LogMan.Log($"{StartWith(row)} is back to {chord}, and {NameOf(other)} is {keybinds.GetBindingDisplayString(other)}");
             }
             else
             {
                 keybinds.ResetToDefault(row.Action);
-                LogMan.Log($"{row.DisplayName} is back to {chord}");
+                LogMan.Log($"{StartWith(row)} is back to {chord}");
             }
             Refresh();
         }
 
-        // "Loop", or "Mute Blue" where the name alone is shared
         private string NameOf(InputAction action)
         {
-            Row found = null;
-            int count = 0;
-            foreach (Row row in rows)
-            {
-                if (row.Action == action) found = row;
-            }
-            if (found == null) return action.name;
-            foreach (Row row in rows)
-            {
-                if (row.DisplayName == found.DisplayName) count++;
-            }
-            return count > 1 ? $"{found.GroupName} {found.DisplayName}" : found.DisplayName;
+            Row row = rows.Find(r => r.Action == action);
+            return row != null ? NameOf(row) : action.name;
+        }
+
+        // "Loop", "the Record page" for a page's key, or "Mute Blue" where other groups have the name too
+        private string NameOf(Row row)
+        {
+            if (row.GroupName == PagesHeading) return $"the {row.DisplayName} page";
+
+            bool isShared = rows.Exists(r => r != row && r.GroupName != PagesHeading && r.DisplayName == row.DisplayName);
+            return isShared ? $"{row.GroupName} {row.DisplayName}" : row.DisplayName;
+        }
+
+        // the name to start a message with: "The Record page is now F7"
+        private string StartWith(Row row)
+        {
+            string name = NameOf(row);
+            return char.ToUpperInvariant(name[0]) + name.Substring(1);
         }
 
         public void OnClickResetAll()

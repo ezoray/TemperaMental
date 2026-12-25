@@ -10,8 +10,9 @@ using UnityEngine.UIElements;
 namespace TemperaMental.UI.Settings.App
 {
     // The clock, in the Play page's Clock section: Mode, Clock to (a menu, with a warning in Send while it's None or a
-    // port that isn't connected), Clock from (a menu, dimmed outside Receive) and Start/Stop. Setup › Ports has the same two menus.
-    // ClockTo / ClockFrom (no elements) step through the choices, for the harnesses.
+    // port that isn't connected), Clock from (a menu, dimmed outside Receive) and Start/Stop. Setup › Ports has the same two
+    // menus, with the warning in place of the note under each. ClockTo / ClockFrom (no elements) step through the choices,
+    // for the harnesses.
     public class ClockSettingsUIManager : MonoBehaviour
     {
         ClockMode mode;
@@ -54,13 +55,7 @@ namespace TemperaMental.UI.Settings.App
             if (devices != null) devices.PortsChanged -= ShowPorts;
         }
 
-        // the menus show "Same as In" / "Same as Out" / "None" for the settings' "" / none values
-        private static string FromText(string choice) => string.IsNullOrEmpty(choice) ? ConfigRegistry.UI.SameAsInText : choice;
-
-        private static string ToText(string choice) => string.IsNullOrEmpty(choice) ? ConfigRegistry.UI.SameAsOutText
-            : choice == ConfigRegistry.Midi.ClockToNoneValue ? ConfigRegistry.UI.NoneText
-            : choice;
-
+        // the menus show ClockSettingsManager's texts for the choices, which these turn back
         private static string FromChoice(string text) => text == ConfigRegistry.UI.SameAsInText ? "" : text;
 
         private static string ToChoice(string text) => text == ConfigRegistry.UI.SameAsOutText ? ""
@@ -76,8 +71,10 @@ namespace TemperaMental.UI.Settings.App
         private void ShowMenus()
         {
             if (settings == null) return;
-            Fill("ClockFromMenu", settings.ClockFromChoices.ConvertAll(FromText), FromText(settings.ClockFrom));
-            Fill("ClockToMenu", settings.ClockToChoices.ConvertAll(ToText), ToText(settings.ClockTo));
+            Fill("ClockFromMenu", settings.ClockFromChoices.ConvertAll(ClockSettingsManager.ClockFromText),
+                ClockSettingsManager.ClockFromText(settings.ClockFrom));
+            Fill("ClockToMenu", settings.ClockToChoices.ConvertAll(ClockSettingsManager.ClockToText),
+                ClockSettingsManager.ClockToText(settings.ClockTo));
         }
 
         private static void Fill(string name, List<string> choices, string shown) => UiRoot.ForEach(name, element =>
@@ -118,11 +115,17 @@ namespace TemperaMental.UI.Settings.App
             UiRoot.SetText("ClockToWarning", isMissing
                 ? "! Not connected, so nothing goes out"
                 : "! Nothing goes out until you choose where");
-            UiRoot.SetClass("ClockToWarning", "warning--shown", mode == ClockMode.Send && (isClockToNone || isMissing));
+            SetWarning("ClockTo", mode == ClockMode.Send && (isClockToNone || isMissing));
 
             // and only Receive listens for one
-            UiRoot.SetClass("ClockFromWarning", "warning--shown",
-                mode == ClockMode.Receive && devices != null && devices.IsClockInputMissing);
+            SetWarning("ClockFrom", mode == ClockMode.Receive && devices != null && devices.IsClockInputMissing);
+        }
+
+        // on Setup the warning takes the place of the menu's note
+        private static void SetWarning(string menu, bool isShown)
+        {
+            UiRoot.SetClass(menu + "Warning", "warning--shown", isShown);
+            UiRoot.SetClass(menu + "Note", "setting-note--hidden", isShown);
         }
     }
 }

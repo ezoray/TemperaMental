@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
-using TemperaMental.Logs;
 using TemperaMental.Midi.Devices;
 using UnityEngine;
 using UnityEngine.Events;
@@ -53,6 +52,8 @@ namespace TemperaMental.Settings
 
         public ClockMode ClockMode => clockMode;
 
+        public bool IsStartStopSent => isStartStopSent;
+
         // Send with nowhere to send it
         public bool IsClockToNone => clockTo == clockToNone;
 
@@ -94,6 +95,13 @@ namespace TemperaMental.Settings
         public string ClockFrom => clockFrom;
         public string ClockTo => clockTo;
 
+        // a choice as the menus and messages name it: "Same as In" / "Same as Out" and "None" for "" and the none value
+        public static string ClockFromText(string choice) => string.IsNullOrEmpty(choice) ? ConfigRegistry.UI.SameAsInText : choice;
+
+        public static string ClockToText(string choice) => string.IsNullOrEmpty(choice) ? ConfigRegistry.UI.SameAsOutText
+            : choice == ConfigRegistry.Midi.ClockToNoneValue ? ConfigRegistry.UI.NoneText
+            : choice;
+
         // the menus' choices: "same as In", then each connected input (and a remembered one that isn't connected)
         public List<string> ClockFromChoices
         {
@@ -132,30 +140,26 @@ namespace TemperaMental.Settings
             onClockToChanged?.Invoke(clockTo);
         }
 
-        // steps through "same as In", then each connected input
-        public void StepClockFrom(int directionValue)
+        // the choice so many steps on, through "same as In", then each connected input
+        public string NextClockFrom(int directionValue)
         {
             var choices = new List<string> { "" };
             choices.AddRange(deviceManager.ConnectedInputs);
 
-            clockFrom = Step(choices, clockFrom, directionValue);
-            onClockFromChanged?.Invoke(clockFrom);
+            return Step(choices, clockFrom, directionValue);
         }
 
-        // steps through "same as Out", none, then each connected output
-        public void StepClockTo(int directionValue)
+        // the choice so many steps on, through "same as Out", none, then each connected output
+        public string NextClockTo(int directionValue)
         {
             var choices = new List<string> { "", clockToNone };
             choices.AddRange(deviceManager.ConnectedOutputs);
 
-            clockTo = Step(choices, clockTo, directionValue);
-            onClockToChanged?.Invoke(clockTo);
+            return Step(choices, clockTo, directionValue);
         }
 
         public void SaveClockSettings()
         {
-            LogMan.LogTemp($"Clock {clockMode}, Start/Stop {(isStartStopSent ? ConfigRegistry.UI.OnText : ConfigRegistry.UI.OffText)}");
-
             PlayerPrefs.SetInt(clockModePrefsKey, (int)clockMode);
             PlayerPrefs.SetInt(sendStartStopPrefsKey, isStartStopSent ? 1 : 0);
             PlayerPrefs.SetString(clockFromPrefsKey, clockFrom);

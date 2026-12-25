@@ -57,7 +57,7 @@ namespace TemperaMental.Midi.Core
             sendTime = Time.unscaledTime + sendDelay;
         }
 
-        // from a loaded file: sent straight away, or only shown (Load sends off)
+        // from a loaded file: sent straight away, or only shown (Load sends off). Load's own message names it
         public void SetCanvasFromFile(int fileProgram, bool isSent = true)
         {
             program = fileProgram >= 0 && fileProgram <= 127 ? fileProgram : None;
@@ -65,8 +65,7 @@ namespace TemperaMental.Midi.Core
 
             sendTime = -1;
 
-            if (isSent) Send();
-            else if (program != None) LogMan.LogTemp($"File's canvas is {program + 1}, not sent");
+            if (isSent && program != None) outputScheduler.EnqueueProgramChange(program);
         }
 
         // from Undo or Redo of a load, without a message. Says whether the Tempera was sent it, which brings the canvas's

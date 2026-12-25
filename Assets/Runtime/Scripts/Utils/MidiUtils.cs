@@ -20,8 +20,10 @@ namespace TemperaMental.Utils
             }
             catch (Exception ex)
             {
-                LogMan.LogError($"Unable to get BPM: {ex}");
-                return ConfigRegistry.Midi.DefaultBpm;
+                int bpm = ConfigRegistry.Midi.DefaultBpm;
+                LogMan.LogError($"Couldn't read that file's tempo, so it's set to {bpm}: {ex.Message}");
+                UnityEngine.Debug.Log(ex);
+                return bpm;
             }
         }
 

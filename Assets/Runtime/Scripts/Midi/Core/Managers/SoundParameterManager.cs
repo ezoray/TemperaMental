@@ -292,10 +292,14 @@ namespace TemperaMental.Midi.Core
                 }
 
                 if (!frameManager.RemoveCurrentFrameControl(parameter.ControlNumber))
+                {
                     LogMan.LogTemp($"Frame {currentFrameNumber} doesn't change {parameter.Name}");
-                else
-                    LogMan.LogTemp($"{parameter.Name} unset in frame {currentFrameNumber}");
+                    return;
+                }
 
+                lastChange = "";
+                LogMan.LogTemp($"{parameter.Name} unset in frame {currentFrameNumber}");
+                RaiseSummary();
                 return;
             }
 
@@ -305,6 +309,7 @@ namespace TemperaMental.Midi.Core
 
             values[index] = Unset;
             isSendPending[index] = false;
+            lastChange = "";
             Publish();
             RefreshShown(force: false);
 
@@ -419,7 +424,7 @@ namespace TemperaMental.Midi.Core
                 count++;
             }
 
-            LogMan.LogTemp(count > 0 ? $"Sent {count} sound settings" : "Nothing set to send");
+            LogMan.LogTemp(count > 0 ? $"Sent {count} Sound value{(count == 1 ? "" : "s")}" : "Nothing set to send");
         }
 
         // Unset all, or with Per frame on, Unset frame
@@ -437,9 +442,15 @@ namespace TemperaMental.Midi.Core
                 return;
             }
 
-            LogMan.LogTemp(frameManager.ClearCurrentFrameControls()
-                ? $"Sound changes taken out of frame {currentFrameNumber}"
-                : $"Frame {currentFrameNumber} has no sound changes");
+            if (!frameManager.ClearCurrentFrameControls())
+            {
+                LogMan.LogTemp($"Frame {currentFrameNumber} has no sound changes");
+                return;
+            }
+
+            lastChange = "";
+            LogMan.LogTemp($"Sound changes taken out of frame {currentFrameNumber}");
+            RaiseSummary();
         }
 
         // forgets the sequence's own values without sending anything: the Tempera keeps what it has
@@ -457,7 +468,7 @@ namespace TemperaMental.Midi.Core
             Publish();
             RefreshShown(force: false);
 
-            LogMan.LogTemp("Sound settings unset");
+            LogMan.LogTemp("Sound values unset");
             RaiseSummary();
         }
 
@@ -468,7 +479,7 @@ namespace TemperaMental.Midi.Core
             PlayerPrefs.SetInt(LoadSendsPrefsKey, isLoadSending ? 1 : 0);
             PlayerPrefs.Save();
 
-            LogMan.LogTemp(isLoadSending ? "Loading a file sends its canvas and sound settings" : "Loading a file doesn't send its canvas or sound settings");
+            LogMan.LogTemp(isLoadSending ? "Loading a file sends its canvas and Sound values" : "Loading a file doesn't send its canvas or Sound values");
             onLoadSendsChanged?.Invoke(isLoadSending);
         }
 
@@ -491,7 +502,8 @@ namespace TemperaMental.Midi.Core
         // --- files ---
 
         // a loaded file's own parameters as (CC, value): they replace the set ones; CCs not on the page are ignored.
-        // Comes straight after the file's frames, so with Load sends off nothing from the file is sent
+        // Comes straight after the file's frames, so with Load sends off nothing from the file is sent. Load's own message
+        // counts them
         public void SetFromFile(List<Vector2Int> parameters)
         {
             for (int i = 0; i < values.Length; i++) values[i] = Unset;
@@ -502,13 +514,7 @@ namespace TemperaMental.Midi.Core
                 if (index >= 0) values[index] = Mathf.Clamp(parameter.y, 0, 127);
             }
 
-            int count = 0;
-
-            for (int i = 0; i < values.Length; i++)
-            {
-                isSendPending[i] = isLoadSending && values[i] != Unset;
-                if (values[i] != Unset) count++;
-            }
+            for (int i = 0; i < values.Length; i++) isSendPending[i] = isLoadSending && values[i] != Unset;
 
             if (!isLoadSending) isApplyPending = false;
 
@@ -516,8 +522,6 @@ namespace TemperaMental.Midi.Core
             RefreshShown(force: false);
 
             lastChange = "";
-            if (count > 0) LogMan.LogTemp(isLoadSending ? $"File's sound settings sent ({count})" : $"File has {count} sound settings");
-
             RaiseSummary();
         }
 

@@ -245,12 +245,8 @@ namespace TemperaMental.Recording
         {
             if (source == RecordSource.Transforms)
             {
-                // transform results are only recorded while stopped
-                if (sequencer.State == PlaybackState.Playing)
-                {
-                    LogMan.LogTemp("Stop playback to record transforms");
-                    return;
-                }
+                // transform results are only recorded while stopped (Rec results is locked while playing)
+                if (sequencer.State == PlaybackState.Playing) return;
 
                 frameManager.ToggleRecording();
                 return;
@@ -678,13 +674,12 @@ namespace TemperaMental.Recording
             SetState(RecordState.Idle);
             SetShownBeat(0);
 
-            LogMan.Log(finishedMode == RecordMode.Replace
-                ? $"Recorded {frameCount} frames, {recordedCount} events"
-                : $"Overdubbed {recordedCount} events");
+            // named as a take, in the list and on the message line
+            string events = $"{recordedCount} event{(recordedCount == 1 ? "" : "s")}";
 
             onTakeFinished?.Invoke(finishedMode == RecordMode.Replace
-                ? $"Replace, {frameCount} frame{(frameCount == 1 ? "" : "s")}"
-                : $"Overdub, {recordedCount} event{(recordedCount == 1 ? "" : "s")}");
+                ? $"Replace, {frameCount} frame{(frameCount == 1 ? "" : "s")}, {events}"
+                : $"Overdub, {events}");
         }
 
         // --- placing notes ---
