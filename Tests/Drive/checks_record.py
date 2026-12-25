@@ -36,8 +36,8 @@ def status_ready(app, midi, ev):
     app.choose("InDevice", SENDER)
     shown = wait_title(app, "Ready", 2.0)
     ev.equal(shown, "Ready", "Status shows “Ready”")
-    ev.equal([app.text("CheckInMark"), app.text("CheckInText")], ["✓", "In is set"],
-             "Its first line shows “✓” and “In is set”")
+    ev.equal([app.text("CheckInMark"), app.text("CheckInText")], ["✓", "Listening to TM Sender on Control channel 16"],
+             "Its first line shows “✓” and “Listening to TM Sender on Control channel 16”")
     starts = []
     for _ in range(5):
         app.restart()
@@ -60,20 +60,24 @@ def status_port_gone(app, midi, ev):
 
 
 @check("record-4")
-def status_control_channel(app, midi, ev):
+def status_no_in(app, midi, ev):
     record_page(app)
-    ev.equal([app.text("CheckControlMark"), app.text("CheckControlText")], ["✓", "Listening on Control channel 16"],
-             "Status's second line shows “✓” and “Listening on Control channel 16”")
+    lines = [(app.text(m), app.text(t)) for m, t in (("CheckInMark", "CheckInText"), ("CheckVoiceMark", "CheckVoiceText"))]
+    shown = [e.get("text") for e in app.find(cls="check-text", within={"name": "PageRecord"})]
+    ev.equal(lines, [("!", "Choose the Tempera as In (top right)"), ("!", "No note is playing: the Tempera will be silent")],
+             "“Choose the Tempera as In (top right)” and “No note is playing: the Tempera will be silent”, both with “!”")
+    ev.equal(shown, [t for _, t in lines], "Status has two lines, one about In and one about notes")
 
 
 @check("record-5")
 def status_control_follows(app, midi, ev):
+    ports(app)
     setup_settings(app)
     app.click(name="ControlMinus")
     app.wait(frames=3)
     record_page(app)
-    ev.equal(app.text("CheckControlText"), "Listening on Control channel 15",
-             "Status's second line reads “Listening on Control channel 15”")
+    ev.equal(app.text("CheckInText"), "Listening to TM Sender on Control channel 15",
+             "Status's first line reads “Listening to TM Sender on Control channel 15”")
 
 
 def voice_line(app):

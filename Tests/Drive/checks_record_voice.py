@@ -271,10 +271,11 @@ def receive_stop_ends(app, midi, ev):
 
 @check("record-174")
 def receive_no_count_in(app, midi, ev):
-    receive(app)
     record_page(app)
     trigger(app, "Start")
-    count_in(app, "1 bar")
+    count_in(app, "1 bar")    # before Receive, which dims it
+    receive(app)
+    record_page(app)
     key(app, "y")
     t0 = now_ns() + 500_000_000
     try:
@@ -291,14 +292,15 @@ def receive_no_count_in(app, midi, ev):
 
 @check("record-175")
 def receive_now_no_count_in(app, midi, ev):
+    record_page(app)
+    trigger(app, "Now")
+    count_in(app, "1 bar")    # before Receive, which dims it
     receive(app)
+    record_page(app)
     t0 = now_ns() + 50_000_000
     try:
         midi.clock(SENDER, 120, beats=24, start=t0)
-        record_page(app)
-        trigger(app, "Now")
-        count_in(app, "1 bar")
-        app.wait(seconds=0.3)
+        app.wait(seconds=0.6)
         names = ("RecordStatusTitle", BEAT_READOUT)
         first = app.key("y", watch=list(names), watchFrames=8)["watched"]    # to 8 frames after the press
         rest = rh.shown_until(app, now_ns() + 1_000_000_000, names)
@@ -405,7 +407,7 @@ def hold_on(app, midi, ev):
     hold(app, True)
     app.wait(seconds=0.2)
     ev.equal(midi.texts(m), ["Note On 60 (C4) v100 ch1"], "The monitor gets Note On 60 (C4) velocity 100 on channel 1")
-    ev.equal(app.status(), "Holding note C4", "The message line shows “Holding note C4”")
+    ev.equal(app.status(), "Hold: On (C4)", "The message line shows “Hold: On (C4)”")
 
 
 @check("record-180")
@@ -418,7 +420,7 @@ def hold_off(app, midi, ev):
     hold(app, False)
     app.wait(seconds=0.2)
     ev.equal(midi.texts(m), ["Note Off 60 (C4) ch1"], "The monitor gets Note Off 60 (C4) on channel 1")
-    ev.equal(app.status(), "Hold off", "… and the message line shows “Hold off”")
+    ev.equal(app.status(), "Hold: Off", "… and the message line shows “Hold: Off”")
 
 
 @check("record-181")
@@ -446,7 +448,7 @@ def note_up(app, midi, ev):
     app.click(name="HoldNoteUp")
     app.wait(frames=3)
     ev.equal(app.text("HoldNoteValue"), "C#4", "Note shows C#4")
-    ev.equal(app.status(), "Hold note C#4", "… and the message line “Hold note C#4”")
+    ev.equal(app.status(), "Hold note: C#4", "… and the message line “Hold note: C#4”")
 
 
 @check("record-184")
@@ -846,7 +848,7 @@ def keys_as_in(app, midi, ev):
     shown = app.one(name="KeysFrom").get("text")
     lines = log_texts(app)
     ev.equal(shown, "None", "Voice › Keys from shows None")
-    ev.expect("Keys from is now none: TM Keys is In" in lines, "… and the log has “Keys from is now none: TM Keys is In”",
+    ev.expect("Keys from: None, as TM Keys is In" in lines, "… and the log has “Keys from: None, as TM Keys is In”",
               repr(lines[-6:]))
 
 

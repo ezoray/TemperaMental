@@ -73,7 +73,7 @@ def setup_81(app, midi, ev):
         afresh(app, midi)
         ev.equal(shown_value(app, "OutDevice", "Header"), "Tempera", "the header's Out shows “Tempera”")
         h = texts_of(history(app))
-        ev.expect("Output 'Tempera' selected" in h, "the Log has “Output 'Tempera' selected”", repr(h))
+        ev.expect("Out: Tempera" in h, "the Log has “Out: Tempera”", repr(h))
     finally:
         pair.close()
 
@@ -85,7 +85,7 @@ def setup_82(app, midi, ev):
         afresh(app, midi)
         ev.equal(shown_value(app, "InDevice", "Header"), "Tempera", "the header's In shows “Tempera”")
         h = texts_of(history(app))
-        ev.expect("Input 'Tempera' selected" in h, "the Log has “Input 'Tempera' selected”", repr(h))
+        ev.expect("In: Tempera" in h, "the Log has “In: Tempera”", repr(h))
     finally:
         pair.close()
 
@@ -102,13 +102,13 @@ def setup_83(app, midi, ev):
     ev.expect(first is not None and shown_value(app, "OutDevice", "Header") == first,
               "Out shows the first port in the list", "list %r, Out shows %r" % (items, shown_value(app, "OutDevice", "Header")))
     h = texts_of(history(app))
-    ev.expect("Output '%s' selected" % first in h, "the Log has “Output '<that port>' selected”", repr(h))
+    ev.expect("Out: %s" % first in h, "the Log has “Out: <that port>”", repr(h))
 
     before = len(h)
     midi.remove(first)
     wait_entry(app, "Device disconnected: " + first, after=before)
     midi.output(first)
-    wait_entry(app, "Output '%s' selected" % first, after=before)
+    wait_entry(app, "Out: %s" % first, after=before)
     ev.equal(shown_value(app, "OutDevice", "Header"), first, "it goes and comes back, and is Out again")
 
     app.stop()
@@ -141,11 +141,11 @@ def setup_85(app, midi, ev):
     h = texts_of(history(app))
     names = sorted({name for _, name in midi.ports()})
     ev.note("ports on the Mac: %r" % names)
-    selected = next((i for i, t in enumerate(h) if t.startswith("Output '") and t.endswith("' selected")), len(h))
+    selected = next((i for i, t in enumerate(h) if t.startswith("Out: ")), len(h))
     lines = [(i, t) for i, t in enumerate(h) if t.startswith("MIDI ports: ")]
     listed = lines[0][1][len("MIDI ports: "):].split(", ") if lines else []
     ev.expect(len(lines) == 1 and sorted(listed) == names and lines[0][0] < selected,
-              "one “MIDI ports: …” entry with every MIDI port's name in it once, before “Output '…' selected”",
+              "one “MIDI ports: …” entry with every MIDI port's name in it once, before “Out: …”",
               "listed %r; entries %r" % (listed, h[:selected + 1]))
     ev.expect(not any(t.startswith("Device connected") for t in h), "no entry says “Device connected”", repr(h))
     shown = [text for _, text, _, _ in log_shown(app)]
@@ -155,16 +155,16 @@ def setup_85(app, midi, ev):
 @check("setup-86")
 def setup_86(app, midi, ev):
     afresh(app, midi, remove=(MONITOR, SENDER, KEYS))
-    others = [p for p in midi.ports() if p[0] == "dst"]
-    ev.note("ports left on the Mac: %r" % (midi.ports(),))
-    ev.expect(not others, "(the Mac has no MIDI output)", repr(others))
+    others = midi.ports()
+    ev.expect(not others, "(the Mac has no MIDI port)", repr(others))
     seen_status = app.status()
     h = texts_of(history(app))
     ev.expect(seen_status == "No MIDI devices detected", "the status line reads “No MIDI devices detected”",
               "the status line reads %r; the Log: %r" % (seen_status, h))
     out = menu_index_any(app, "OutDevice", "Header")
-    ev.expect(out.get("text") == NONE_THERE and not out["enabled"], "Out shows “Connect a device” and is dimmed",
-              "Out shows %r, enabled %r" % (out.get("text"), out["enabled"]))
+    into = menu_index_any(app, "InDevice", "Header")
+    ev.expect(all(m.get("text") == NONE_THERE and not m["enabled"] for m in (into, out)), "In and Out show “Connect a device” and are dimmed",
+              "In shows %r, enabled %r; Out shows %r, enabled %r" % (into.get("text"), into["enabled"], out.get("text"), out["enabled"]))
     t = transport_state(app)
     ev.expect(not t["PlayPause"]["enabled"] and not t["Hold"]["enabled"], "Play and Hold are dimmed",
               "Play enabled %r, Hold enabled %r" % (t["PlayPause"]["enabled"], t["Hold"]["enabled"]))
@@ -183,7 +183,7 @@ def menu_index_any(app, menu, where):
 def setup_87(app, midi, ev):
     with_monitor2(app, midi)
     r = pick(app, "OutDevice", MONITOR2, "Header", watch=["Message"])
-    want = "Output 'TM Monitor 2' selected"
+    want = "Out: TM Monitor 2"
     ev.expect(want in watched(r) and app.status() == want, "the status line reads “%s”" % want,
               "shown %r, now %r" % (watched(r), app.status()))
 
@@ -271,7 +271,7 @@ def setup_91(app, midi, ev):
 @check("setup-92")
 def setup_92(app, midi, ev):
     r = pick(app, "InDevice", SENDER, "Header", watch=["Message"])
-    want = "Input 'TM Sender' selected"
+    want = "In: TM Sender"
     ev.expect(want in watched(r) and app.status() == want, "the status line reads “%s”" % want,
               "shown %r, now %r" % (watched(r), app.status()))
 
@@ -358,11 +358,11 @@ def setup_96(app, midi, ev):
     time.sleep(1.0)
     before = len(history(app))
     midi.output(MONITOR2)
-    wait_entry(app, "Output 'TM Monitor 2' selected", after=before)
+    wait_entry(app, "Out: TM Monitor 2", after=before)
     app.wait(frames=3)
     h = texts_of(history(app))
-    ev.expect(ends_with(h, ["Device connected: TM Monitor 2", "Output 'TM Monitor 2' selected"]),
-              "the Log's newest entries are “Device connected: TM Monitor 2” then “Output 'TM Monitor 2' selected”", repr(h[-3:]))
+    ev.expect(ends_with(h, ["Device connected: TM Monitor 2", "Out: TM Monitor 2"]),
+              "the Log's newest entries are “Device connected: TM Monitor 2” then “Out: TM Monitor 2”", repr(h[-3:]))
     t = transport_state(app)
     ev.expect(shown_value(app, "OutDevice", "Header") == MONITOR2 and t["PlayPause"]["enabled"] and t["Hold"]["enabled"],
               "Out shows “TM Monitor 2”; Play and Hold can be used",
@@ -410,8 +410,8 @@ def setup_98(app, midi, ev):
         app.wait(seconds=0.5)
         h = texts_of(history(app))[before:]
         ports = shown_value(app, "OutDevice", "Header"), shown_value(app, "InDevice", "Header")
-        ev.expect(ports == ("Tempera", "Tempera") and "Output 'Tempera' selected" in h and "Input 'Tempera' selected" in h,
-                  "Out and In show “Tempera” and the Log has “Output 'Tempera' selected” and “Input 'Tempera' selected”",
+        ev.expect(ports == ("Tempera", "Tempera") and "Out: Tempera" in h and "In: Tempera" in h,
+                  "Out and In show “Tempera” and the Log has “Out: Tempera” and “In: Tempera”",
                   "Out and In show %r (Out showed %r before Tempera came back); new Log entries %r" % (ports, start_out, h))
         # a port chosen by hand is never replaced
         header_out(app, MONITOR)
@@ -444,12 +444,12 @@ def setup_100(app, midi, ev):
     time.sleep(1.0)
     before = len(history(app))
     midi.input(SENDER)
-    h = wait_entry(app, "Input 'TM Sender' selected", after=before)
+    h = wait_entry(app, "In: TM Sender", after=before)
     app.wait(seconds=0.3)
     tempera_note(midi, 14)
     app.wait(seconds=0.6)
-    ev.expect(shown_value(app, "InDevice", "Header") == SENDER and "Input 'TM Sender' selected" in h,
-              "In shows “TM Sender” and the Log has “Input 'TM Sender' selected”",
+    ev.expect(shown_value(app, "InDevice", "Header") == SENDER and "In: TM Sender" in h,
+              "In shows “TM Sender” and the Log has “In: TM Sender”",
               "In %r; new Log entries %r" % (shown_value(app, "InDevice", "Header"), h))
     ev.equal(colour_at(app, 2, 3), "Blue", "a Blue emitter appears at column 2, row 3")
 
@@ -701,6 +701,6 @@ def setup_112(app, midi, ev):
     seen = watched(r) + [app.status()]
     fail = next((s for s in seen if s and s.startswith("Failed to open input TM Keys: ")), None)
     ev.expect(fail is not None, "the status line reads “Failed to open input TM Keys: …”", repr(seen))
-    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "In shows “Choose a device”")
+    ev.equal(shown_value(app, "InDevice", "Header"), SELECT, "In still shows “Choose a device”")
     text, red, cls, colour = in_red(app, "Failed to open input TM Keys: ")
     ev.expect(text is not None and red, "the Log has it in red", "%r, %s, %s" % (text, cls, colour))

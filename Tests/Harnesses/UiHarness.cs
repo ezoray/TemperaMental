@@ -225,10 +225,6 @@ public static class UiHarness
         string page = pages.Page.ToString();
         sb.AppendLine("page " + page);
 
-        // Play, Transform and Record have no row: their settings are switches in their sections
-        var row = Root.Q("Row" + page);
-        sb.AppendLine("row: " + (row == null ? "none" : string.Join(" | ", row.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name)).Select(Describe))));
-
         var body = Root.Q("Page" + page);
         var buttons = body.Query<Button>().ToList().Where(b => !string.IsNullOrEmpty(b.name) && b.resolvedStyle.display != DisplayStyle.None && b.layout.width > 0);
         sb.AppendLine("page: " + string.Join(" | ", buttons.Take(40).Select(Describe)));
@@ -242,7 +238,9 @@ public static class UiHarness
         var menus = body.Query<DropdownField>().ToList().Where(m => !string.IsNullOrEmpty(m.name) && m.layout.width > 0);
         sb.AppendLine("menus: " + string.Join(" | ", menus.Select(m => m.name + "=" + m.value + (m.enabledInHierarchy ? "" : " (locked)"))));
 
-        sb.AppendLine("readouts: " + string.Join(" | ", Enumerable.Range(0, 4).Select(i => Text("ReadoutLabel" + i) + " " + Text("ReadoutValue" + i))));
+        // LAST names what its value is of, beside its label
+        sb.AppendLine("readouts: " + string.Join(" | ", Enumerable.Range(0, 4).Select(i => string.Join(" ",
+            new[] { "ReadoutLabel", "ReadoutName", "ReadoutValue" }.Select(n => Text(n + i)).Where(t => t != "")))));
         sb.AppendLine("transport: " + string.Join(" | ", new[] { "PlayPause", "Stop", "RecordTransport", "Hold" }.Select(n => Describe(Root.Q(n)))));
         sb.AppendLine("status: [" + Text("ClockStatus") + "] [" + Text("SoundStatus") + "] [" + Text("RecordStatus") + "]  message: " + Text("Message"));
         return sb.ToString();

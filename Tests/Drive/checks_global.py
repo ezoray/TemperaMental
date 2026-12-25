@@ -312,7 +312,7 @@ def tempera_note(midi, note, on=True):
 
 
 def frames_for_play(app, count=2, loop=True):
-    """A sequence that keeps playing: `count` frames (New), back to frame 1, Loop on (Compose › Audition)."""
+    """A sequence that keeps playing: `count` frames (New), back to frame 1, Loop on (Compose › Playback)."""
     for _ in range(count - 1):
         app.click(name="New")
         app.wait(frames=2)
@@ -331,7 +331,7 @@ def state(app):
 
 CONTROL_TYPES = {"Button", "DropdownField", "SliderInt", "Slider", "Toggle", "TextField", "ScrollView"}
 CONTROL_CLASSES = {"seg", "valbox", "readout-value", "readout-label", "cell", "emitter", "sound-value", "key"}
-PANELS = ("Header", "GridPanel", "FrameBar", "Readouts", "RowPanel", "PagePanel", "Transport")
+PANELS = ("Header", "GridPanel", "FrameBar", "Readouts", "PagePanel", "Transport")
 
 
 def _scrolled(e):
@@ -470,8 +470,8 @@ def global_2(app, midi, ev):
 def global_3(app, midi, ev):
     ev.equal(tabs_lit(app), ["Compose"], "The Compose tab is lit")
     ev.equal(pages_shown(app), ["Compose"], "the Compose page is shown")
-    row = [e.get("text") for e in app.tree(within={"name": "RowPanel"}) if e["type"] == "Button"]
-    ev.equal(row, ["Load…", "Append…", "Save…"], "The row under the display shows Load…, Append… and Save…")
+    ev.equal([e.get("text") for e in file_buttons(app)], ["Load…", "Append…", "Save…"],
+             "Load…, Append… and Save… show in Compose › Frames")
 
 
 @check("global-5")
@@ -702,8 +702,8 @@ def global_23(app, midi, ev):
 # mac-global-header
 
 PAGE_CAPS = {
-    "Compose": ["FRAMES", "DRAWING", "TEMPO", "AUDITION", "CANVAS", "SEQUENCE"],
-    "Play": ["PLAYBACK", "CLOCK", "TEMPO", "MUTE", "CANVAS", "SEQUENCE"],
+    "Compose": ["FRAMES", "DRAWING", "TEMPO", "PLAYBACK", "CANVAS", "SEQUENCE"],
+    "Play": ["MUTE", "CLOCK", "TEMPO", "PLAYBACK", "CANVAS", "SEQUENCE"],
     "Transform": ["TRANSFORM", "COLOURS TAKING PART", "SETTINGS", "TEMPO", "DIRECTION", "RANDOM COUNT"],
     "Record": ["STATUS", "RECORDING", "TIMING", "TEMPO", "VOICE", "TAKES"],
 }
@@ -985,8 +985,8 @@ def global_51(app, midi, ev):
     texts = [t for t, _ in items]
     inputs = system_ports()["sources"]
     app.key("esc")
-    ev.expect(texts[:1] == ["Choose a device"] and sorted(texts[1:]) == sorted(inputs) and SENDER in texts and KEYS in texts,
-              "The list starts with “Choose a device”, then every connected input port, the sender (TM Sender) and "
+    ev.expect(texts[:2] == ["Choose a device", "None"] and sorted(texts[2:]) == sorted(inputs) and SENDER in texts and KEYS in texts,
+              "The list starts with “Choose a device” and “None”, then every connected input port, the sender (TM Sender) and "
               "the keyboard (TM Keys) among them", "list %s; the Mac's inputs %s" % (texts, inputs))
 
 
@@ -1006,9 +1006,9 @@ def global_52(app, midi, ev):
 @check("global-53")
 def global_53(app, midi, ev):
     app.choose("InDevice", SENDER)
-    seen = message_seen(app, "Input 'TM Sender' selected", timeout=1.0)
+    seen = message_seen(app, "In: TM Sender", timeout=1.0)
     ev.equal(app.text("InDevice"), SENDER, "The header's IN shows “TM Sender”")
-    ev.equal(seen, "Input 'TM Sender' selected", "The message line says “Input 'TM Sender' selected”")
+    ev.equal(seen, "In: TM Sender", "The message line says “In: TM Sender”")
 
 
 @check("global-54")
@@ -1016,7 +1016,8 @@ def global_54(app, midi, ev):
     choose_in(app)
     texts = [t for t, _ in open_menu(app, "InDevice")]
     app.key("esc")
-    ev.expect("Choose a device" not in texts, "“Choose a device” is no longer in the list", texts)
+    ev.expect("Choose a device" not in texts and texts[:1] == ["None"],
+              "“Choose a device” is no longer in the list: it starts with “None”", texts)
 
 
 @check("global-55")
@@ -1037,11 +1038,11 @@ def global_56(app, midi, ev):
     before = app.text("OutDevice")
     ev.note("Out before: %r; (plan correction) chose %s, a port other than the one already chosen" % (before, MONITOR2))
     app.choose("OutDevice", MONITOR2, index=1)    # the second OutDevice: Setup › Settings › Ports › Out
-    seen = message_seen(app, "Output '%s' selected" % MONITOR2, timeout=1.0)
+    seen = message_seen(app, "Out: %s" % MONITOR2, timeout=1.0)
     header = app.find(name="OutDevice", within={"name": "Header"})
     ev.equal(header[0].get("text") if header else None, MONITOR2, "The header's OUT shows the monitor")
-    ev.equal(seen, "Output '%s' selected" % MONITOR2,
-             "The message line says “Output '<the monitor>' selected”, with the monitor's port name")
+    ev.equal(seen, "Out: %s" % MONITOR2,
+             "The message line says “Out: <the monitor>”, with the monitor's port name")
 
 
 @check("global-57")
@@ -1067,35 +1068,63 @@ def global_57(app, midi, ev):
 # ---------------------------------------------------------------------------------------------------------------------
 # mac-global-pages
 
-def row_buttons(app):
-    if "row-panel--hidden" in app.one(name="RowPanel", hidden=True)["cls"].split():
-        return None
-    return [e.get("text") for e in app.tree(within={"name": "RowPanel"}) if e["type"] == "Button"]
+def file_buttons(app):
+    """Load…, Append… and Save… as they lie in Compose › Frames, left to right."""
+    x, y, w, h = section_rect(app, "Compose", "FRAMES")
+    return sorted((e for n in ("Load", "Append", "Save") for e in app.find(name=n, within={"name": "PageCompose"})
+                   if x <= e["rect"][0] and e["rect"][0] + e["rect"][2] <= x + w and y <= e["rect"][1] and e["rect"][1] + e["rect"][3] <= y + h),
+                  key=lambda e: e["rect"][0])
 
 
 @check("global-59")
 def global_59(app, midi, ev):
-    ev.equal(row_buttons(app), ["Load…", "Append…", "Save…"], "The row under the display holds Load…, Append… and Save…")
+    files = file_buttons(app)
+    ev.equal([e.get("text") for e in files], ["Load…", "Append…", "Save…"], "Load…, Append… and Save… are in Compose › Frames")
+    x, y, w, h = section_rect(app, "Compose", "FRAMES")
+    buttons = [e for e in app.tree(within={"name": "PageCompose"}) if e["type"] == "Button"
+               and x <= e["rect"][0] <= x + w and y <= e["rect"][1] <= y + h]
+    line = {round(e["rect"][1], 1) for e in files}
+    ev.expect(len(line) == 1 and max(round(e["rect"][1], 1) for e in buttons) == max(line), "… they are its last line",
+              "tops %s; the section's buttons: %s" % (sorted(line), sorted((round(e["rect"][1], 1), e.get("text")) for e in buttons)))
+    widths = [round(e["rect"][2], 1) for e in files]
+    left, right = files[0]["rect"][0] - x, x + w - (files[-1]["rect"][0] + files[-1]["rect"][2])
+    ev.expect(max(widths) - min(widths) <= 1 and abs(left - right) <= 2.5, "… sharing its width equally",
+              "widths %s; %.1f from the section's left edge, %.1f from its right" % (widths, left, right))
+    display, page = app.one(name="Readouts")["rect"], app.one(name="PagePanel")["rect"]
+    between = [e.get("text") for e in app.tree(all=True) if e["type"] == "Button" and e["shown"] and e["rect"][0] >= page[0]
+               and display[1] + display[3] <= e["rect"][1] < page[1]]
+    ev.expect(not between and page[1] - display[1] - display[3] <= 8.5, "no row of buttons lies between the display and the page",
+              "between them: %s; %.1f apart" % (between, page[1] - display[1] - display[3]))
 
 
 @check("global-60")
 def global_60(app, midi, ev):
     app.page("Sound")
-    ev.equal(row_buttons(app), ["Send all", "Unset all"], "The row under the display holds Send all and Unset all")
+    names = ["SoundSectionSeg", "SendAll", "UnsetAll", "PerFrameSeg"]
+    rects = [app.one(name=n)["rect"] for n in names]
+    middles = [round(r[1] + r[3] / 2, 1) for r in rects]
+    first = min(e["rect"][1] for e in app.tree(within={"name": "PageSound"}) if e["type"] == "Button" or "seg" in e["cls"].split())
+    ev.expect([r[0] for r in rects] == sorted(r[0] for r in rects) and first >= min(r[1] for r in rects) - 0.5,
+              "One line at the top of the page holds the section switch, Send all, Unset all, then Per frame Off / On",
+              "left edges %s; the page's first control at %.1f" % (dict(zip(names, (round(r[0], 1) for r in rects))), first))
+    ev.expect(max(middles) - min(middles) <= 0.6, "… their middles in line", dict(zip(names, middles)))
+    ev.equal([app.text("SendAll"), app.text("UnsetAll")], ["Send all", "Unset all"], "(their names)")
 
 
 @check("global-61")
 def global_61(app, midi, ev):
-    seen = {}
-    for page in ("Play", "Transform", "Record", "Setup"):
+    tops, gaps = {}, {}
+    for page in PAGES:
         app.page(page)
-        readouts = app.one(name="Readouts")["rect"]
-        panel = app.one(name="PagePanel")["rect"]
-        seen[page] = (row_buttons(app), round(panel[1] - (readouts[1] + readouts[3]), 1))
-    gaps = {p: g for p, (_, g) in seen.items()}
-    ev.expect(all(r is None for r, _ in seen.values()) and len(set(gaps.values())) == 1,
-              "None of the four shows the row: the page begins straight under the display",
-              "row: %s; gap from the display to the page: %s" % ({p: r for p, (r, _) in seen.items()}, gaps))
+        if page in ("Sound", "Setup"):
+            tops[page] = round(app.one(name=page + "SectionSeg")["rect"][1], 1)
+        else:
+            tops[page] = round(min(e["rect"][1] for e in app.find(cls="section", within={"name": "Page" + page})), 1)
+        display, panel = app.one(name="Readouts")["rect"], app.one(name="PagePanel")["rect"]
+        gaps[page] = round(panel[1] - display[1] - display[3], 1)
+    ev.expect(max(tops.values()) - min(tops.values()) <= 0.6, "On all six pages it starts at the same height", tops)
+    ev.expect(len(set(gaps.values())) == 1 and max(gaps.values()) <= 8.5, "… straight under the display",
+              "from the display to the page's panel: %s" % gaps)
 
 
 TRANSPORT = ["PlayPause", "Stop", "RecordTransport", "Hold"]
@@ -1122,46 +1151,40 @@ def global_62(app, midi, ev):
 @check("global-63")
 def global_63(app, midi, ev):
     rects = {}
-    for page in ("Play", "Transform", "Record"):
+    for page in ("Compose", "Play", "Transform", "Record"):
         app.page(page)
         rects[page] = tuple(round(v, 1) for v in section_rect(app, page, "TEMPO"))
-    ev.expect(len(set(rects.values())) == 1, "The three are identical: same top-left corner, width and height", rects)
+    ev.expect(len(set(rects.values())) == 1, "The four are identical: same top-left corner, width and height", rects)
 
 
 @check("global-64")
 def global_64(app, midi, ev):
-    compose = section_rect(app, "Compose", "TEMPO")
-    row = app.one(name="RowPanel")["rect"]
-    panel_compose = app.one(name="PagePanel")["rect"]
-    app.page("Play")
-    play = section_rect(app, "Play", "TEMPO")
-    panel_play = app.one(name="PagePanel")["rect"]
-    lower = compose[1] - play[1]
-    ev.expect(abs(compose[0] - play[0]) < 0.5 and abs(compose[2] - play[2]) < 0.5 and abs(compose[3] - play[3]) < 0.5,
-              "Both have the same left edge, width and height",
-              "Compose %s, Play %s" % ([round(v, 1) for v in compose], [round(v, 1) for v in play]))
-    ev.expect(abs(lower - (panel_compose[1] - panel_play[1])) < 0.5,
-              "Compose's is lower only by the height of the row under the display (Load…, Append…, Save…)",
-              "lower by %.1f; the row is %.1f tall, and the page starts %.1f lower on Compose (the row and the %.1f gap under it)"
-              % (lower, row[3], panel_compose[1] - panel_play[1], panel_compose[1] - (row[1] + row[3])))
+    names = ("TEMPO", "PLAYBACK", "CANVAS")
+    rects, feet = {}, {}
+    for page, beside in (("Compose", "DRAWING"), ("Play", "CLOCK")):
+        app.page(page)
+        rects[page] = {n: [round(v, 1) for v in section_rect(app, page, n)] for n in names}
+        b = section_rect(app, page, beside)
+        feet[page] = (round(rects[page]["CANVAS"][1] + rects[page]["CANVAS"][3], 1), round(b[1] + b[3], 1))
+    compose, play = rects["Compose"], rects["Play"]
+    ev.expect(all(abs(compose[n][i] - play[n][i]) <= 0.6 for n in names for i in range(3)),
+              "Each has the same left edge, width and top on both pages", rects)
+    ev.expect(all(abs(compose[n][3] - play[n][3]) <= 0.6 for n in names[:2]), "… and TEMPO and PLAYBACK the same height",
+              {n: (compose[n][3], play[n][3]) for n in names[:2]})
+    ev.expect(all(r["TEMPO"][1] < r["PLAYBACK"][1] < r["CANVAS"][1] for r in rects.values())
+              and all(abs(a - b) <= 0.6 for a, b in feet.values()),
+              "CANVAS is the last of the three and ends in line with the column beside it",
+              "the feet of CANVAS and of the section beside it: %s" % feet)
 
 
 @check("global-65")
 def global_65(app, midi, ev):
     app.page("Sound")
     sound = app.one(name="SoundSectionSeg")["rect"]
-    row = app.one(name="RowPanel")["rect"]
-    panel_sound = app.one(name="PagePanel")["rect"]
     app.page("Setup")
     setup = app.one(name="SetupSectionSeg")["rect"]
-    panel_setup = app.one(name="PagePanel")["rect"]
-    lower = sound[1] - setup[1]
-    ev.expect(abs(sound[0] - setup[0]) < 0.5 and abs(sound[2] - setup[2]) < 0.5, "Both have the same left edge and width",
+    ev.expect(all(abs(a - b) < 0.5 for a, b in zip(sound, setup)), "Both have the same left edge, top, width and height",
               "Sound %s, Setup %s" % (sound, setup))
-    ev.expect(abs(lower - (panel_sound[1] - panel_setup[1])) < 0.5,
-              "Sound's is lower only by the height of its row under the display (Send all, Unset all)",
-              "lower by %.1f; the row is %.1f tall, and the page starts %.1f lower on Sound (the row and the %.1f gap under it)"
-              % (lower, row[3], panel_sound[1] - panel_setup[1], panel_sound[1] - (row[1] + row[3])))
 
 
 LEAD_TINT = "#7c9bc6ff"
@@ -1439,7 +1462,7 @@ def global_85(app, midi, ev):
     value = app.one(type="SliderInt", within={"name": "Sound%d" % FILTER_CUTOFF}).get("value")
     ev.note("the slider's value: %s" % value)
     ev.equal(readout(app, "SET"), "1 / 101", "SET shows “1 / 101”")
-    ev.equal(readout(app, "LAST"), "Cutoff 64", "LAST shows “Cutoff 64”")
+    ev.equal(app.last(), ("Filter cutoff", "64"), "LAST shows “Filter cutoff” and, under it, “64”")
 
 
 @check("global-86")
@@ -1448,7 +1471,7 @@ def global_86(app, midi, ev):
     app.seg("SoundSectionSeg", "Effects")
     app.click(text="On", within={"name": "Sound%d" % DAMPER})
     app.wait(frames=3)
-    ev.equal(readout(app, "LAST"), "Damper on", "LAST shows “Damper on”")
+    ev.equal(app.last(), ("Damper", "On"), "LAST shows “Damper” and, under it, “On”")
 
 
 @check("global-87")
@@ -1777,7 +1800,7 @@ def message_over(app, seconds):
     return out
 
 
-ERASE_ON, ERASE_OFF = "Erase on: click or drag to remove", "Erase off"
+ERASE_ON, ERASE_OFF = "Tool: Erase", "Tool: Draw"
 
 
 @check("global-119")
@@ -1791,7 +1814,7 @@ def global_119(app, midi, ev):
     fading = [s for s in shown if s[2] < 1.0]
     after = [s for s in seen if s[1] == HINTS["Compose"]]
     ev.note("message line (seconds, text, opacity), first 6 and last 3: %s … %s" % (seen[:6], seen[-3:]))
-    ev.expect(full and fading and 3.8 <= fading[0][0] <= 4.3, "It says “Erase on: click or drag to remove” for four seconds",
+    ev.expect(full and fading and 3.8 <= fading[0][0] <= 4.3, "It says “Tool: Erase” for four seconds",
               "full strength from %s s, fading from %s s" % (full[0][0] if full else None, fading[0][0] if fading else None))
     ev.expect(fading and after and 0.35 <= after[0][0] - fading[0][0] <= 0.7, "fades out over half a second",
               "fading from %s s, the hint back at %s s" % (fading[0][0] if fading else None, after[0][0] if after else None))
@@ -1806,7 +1829,7 @@ def global_120(app, midi, ev):
     app.seg("ToolSeg", "Draw")
     app.wait(seconds=3.0)
     e = app.one(name="Message")
-    ev.expect(e.get("text") == ERASE_OFF and e["opacity"] == 1.0, "It still says “Erase off”, at full strength",
+    ev.expect(e.get("text") == ERASE_OFF and e["opacity"] == 1.0, "It still says “Tool: Draw”, at full strength",
               (e.get("text"), e["opacity"]))
 
 
@@ -1827,7 +1850,7 @@ def global_122(app, midi, ev):
     app.seg("ToolSeg", "Erase")
     open_log(app)
     entries = log_texts(app)
-    ev.expect(ERASE_ON in entries, "The log has “Erase on: click or drag to remove”", entries)
+    ev.expect(ERASE_ON in entries, "The log has “Tool: Erase”", entries)
 
 
 @check("global-123")

@@ -281,7 +281,8 @@ def transform_93(app, midi, ev):
     kind(app, "Swap")
     ev.equal(setting_value(app, "Mode"), "Simple", "Mode shows Simple")
     seg = app.one(name="TransformModeSeg")
-    ev.equal(seg["enabled"], False, "Mode is dimmed")
+    label = app.one(text="Mode", within={"name": "TransformModeField"})
+    ev.equal((seg["enabled"], label["enabled"]), (False, False), "Mode is dimmed with its label")
     app.click(text="Individual", within={"name": "TransformModeSeg"})
     app.wait(frames=3)
     ev.equal(setting_value(app, "Mode"), "Simple", "neither option can be pressed (Individual clicked: Mode still Simple)")
@@ -862,10 +863,10 @@ def transform_134(app, midi, ev):
 @evidence
 def transform_135(app, midi, ev):
     app.page("Transform")
+    setting(app, "Wrap", "On")    # with Shift: the other types dim it
     kind(app, "Flip")
     setting(app, "Mode", "Individual")
     setting(app, "Rate", "4")
-    setting(app, "Wrap", "On")
     app.restart()
     app.page("Transform")
     ev.equal(setting_value(app, "Transform"), "Shift", "Transform shows Shift")
@@ -913,7 +914,8 @@ def transform_139(app, midi, ev):
     app.page("Transform")
     setting(app, "Wrap", "On")
     kind(app, "Flip")
-    ev.equal(setting_value(app, "Wrap"), "On", "Wrap still shows On")
+    ev.equal((setting_value(app, "Wrap"), app.one(name="WrapSeg")["enabled"]), ("On", False),
+             "Wrap still shows On, and it's dimmed: only Shift wraps")
 
 
 def reset_all(app, watch_message=False):

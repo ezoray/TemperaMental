@@ -553,8 +553,8 @@ def compose_34(app, midi, ev):
 def compose_36(app, midi, ev):
     app.seg("ToolSeg", "Erase")
     ev.equal(app.seg_value("ToolSeg"), "Erase", "Erase is lit and Draw isn't")
-    ev.equal(said(app, "Erase on: click or drag to remove"), "Erase on: click or drag to remove",
-             "the message line shows “Erase on: click or drag to remove”")
+    ev.equal(said(app, "Tool: Erase"), "Tool: Erase",
+             "the message line shows “Tool: Erase”")
 
 
 @check("compose-37")
@@ -580,7 +580,7 @@ def compose_41(app, midi, ev):
     keys(app, "o")
     keys(app, "o")
     ev.equal(app.seg_value("ToolSeg"), "Draw", "Compose › Drawing › Tool › Draw is lit")
-    ev.equal(said(app, "Erase off"), "Erase off", "the message line shows “Erase off”")
+    ev.equal(said(app, "Tool: Draw"), "Tool: Draw", "the message line shows “Tool: Draw”")
 
 
 @check("compose-42")
@@ -844,7 +844,7 @@ def compose_75(app, midi, ev):
     state = record_now(app)
     ev.equal(state, "Recording", "(step 4) recording starts")
     got = locked(app, ["Load", "Append", "Save"])
-    ev.expect(all(got.values()), "Load…, Append… and Save… in Compose's row are locked", repr(got))
+    ev.expect(all(got.values()), "Compose › Frames › Load…, Append… and Save… are locked", repr(got))
     ev.equal(not app.one(name="FollowSeg")["enabled"], True, "Compose › Drawing › Follow Tempera is locked")
 
 

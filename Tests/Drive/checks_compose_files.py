@@ -28,7 +28,7 @@ def follow_value(app):
 
 
 def loop_on(app):
-    """Compose › Audition › Loop › On."""
+    """Compose › Playback › Loop › On."""
     app.click(text="On", within={"name": "LoopSeg", "within": {"name": "PageCompose"}})
     app.wait(frames=2)
 
@@ -957,7 +957,7 @@ def compose_273(app, midi, ev):
     app.wait(seconds=1.0)
     ev.note("playback a second after Space: %s" % playing(app))
     got = locked(app, ["Load", "Append", "Save"])
-    ev.expect(all(got.values()), "Load…, Append… and Save… in Compose's row are locked", repr(got))
+    ev.expect(all(got.values()), "Compose › Frames › Load…, Append… and Save… are locked", repr(got))
 
 
 @check("compose-274")
@@ -972,7 +972,7 @@ def compose_274(app, midi, ev):
     app.wait(seconds=0.5)
     ev.note("playback after the second Space: %s" % playing(app))
     got = locked(app, ["Load", "Append", "Save"])
-    ev.expect(all(got.values()), "Load…, Append… and Save… in Compose's row are locked", repr(got))
+    ev.expect(all(got.values()), "Compose › Frames › Load…, Append… and Save… are locked", repr(got))
 
 
 @check("compose-275")

@@ -1552,7 +1552,7 @@ def play_76(app, midi, ev):
         seen[page] = (app.seg_value("ClickSeg"), on["bg"])
     ev.equal(seen, {p: ("On", AMBER) for p in ("Compose", "Play", "Transform", "Record")},
              "Click › On is lit amber on every Tempo section (Compose, Play, Transform, Record)")
-    ev.expect("Click on" in r["watched"]["Message"], "the message line says “Click on”", r["watched"]["Message"])
+    ev.expect("Click: On" in r["watched"]["Message"], "the message line says “Click: On”", r["watched"]["Message"])
 
 
 @check("play-77")
@@ -1562,7 +1562,7 @@ def play_77(app, midi, ev):
     app.seg("ClickSeg", "On")
     r = app.click(text="Off", within={"name": "ClickSeg"}, watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("ClickSeg"), "Off", "Click › Off is lit")
-    ev.expect("Click off" in r["watched"]["Message"], "the message line says “Click off”", r["watched"]["Message"])
+    ev.expect("Click: Off" in r["watched"]["Message"], "the message line says “Click: Off”", r["watched"]["Message"])
 
 
 @check("play-78")
@@ -1570,7 +1570,7 @@ def play_78(app, midi, ev):
     out_monitor(app)
     r = app.key("shift+p", watch=["Message"], watchFrames=10)
     ev.equal(app.seg_value("ClickSeg"), "On", "Tempo › Click shows On")
-    ev.expect("Click on" in r["watched"]["Message"], "the message line says “Click on”", r["watched"]["Message"])
+    ev.expect("Click: On" in r["watched"]["Message"], "the message line says “Click: On”", r["watched"]["Message"])
 
 
 @check("play-79")

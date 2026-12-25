@@ -146,8 +146,8 @@ def setup_162(app, midi, ev):
     app.restart()
     restart_log(app, ev)
     h = texts_of(history(app))
-    ev.expect(shown_value(app, "InDevice", "PageSetup") == KEYS and "Input 'TM Keys' selected" in h,
-              "In shows “TM Keys”, and the Log has “Input 'TM Keys' selected”",
+    ev.expect(shown_value(app, "InDevice", "PageSetup") == KEYS and "In: TM Keys" in h,
+              "In shows “TM Keys”, and the Log has “In: TM Keys”",
               "In %r; Log %r" % (shown_value(app, "InDevice", "PageSetup"), h))
 
 

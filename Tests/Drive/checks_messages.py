@@ -263,10 +263,11 @@ def messages_18(app, midi, ev):
 def messages_19(app, midi, ev):
     sound_page(app)
     drag_slider(app, BLUE_VOLUME, 100)
-    ev.equal(readout(app, "LAST"), "Blue vol 100", "(LAST shows “Blue vol 100”)")
+    ev.equal(app.last(), ("Blue volume", "100"), "(LAST shows “Blue volume” and, under it, “100”)")
     app.click(name="Sound%d" % BLUE_VOLUME, button="right")
     app.wait(frames=4)
-    ev.equal((value_text(app, BLUE_VOLUME), readout(app, "LAST")), ("-", "-"), "Blue's Volume reads “-” and LAST shows “-”")
+    ev.equal((value_text(app, BLUE_VOLUME), app.last()), ("-", ("", "-")),
+             "Blue's Volume reads “-” and LAST shows “-” with no name beside it")
 
 
 def warned_in_place(app, ev, menu, note, want):

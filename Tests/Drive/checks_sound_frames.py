@@ -77,7 +77,7 @@ def sound_131(app, midi, ev):
               "lit: %r, its tint %s" % (app.seg_value("PerFrameSeg"), on["tint"]))
     ev.expect("Per frame: changes go into frame 1" in watched(r),
               "The message line says “Per frame: changes go into frame 1”", watched(r))
-    ev.equal(app.text("UnsetAll"), "Unset frame", "The row's second button reads “Unset frame”")
+    ev.equal(app.text("UnsetAll"), "Unset frame", "The button beside Send all reads “Unset frame”")
     ev.equal(help_text(app), PER_FRAME_HELP % 1, "The help line says “%s”" % (PER_FRAME_HELP % 1))
 
 
@@ -88,7 +88,7 @@ def sound_132(app, midi, ev):
     r = app.click(text="Off", within={"name": "PerFrameSeg"}, watch=["Message"], watchFrames=10)
     ev.expect("Changes are the whole sequence's own" in watched(r),
               "The message line says “Changes are the whole sequence's own”", watched(r))
-    ev.equal(app.text("UnsetAll"), "Unset all", "The row's second button reads “Unset all”")
+    ev.equal(app.text("UnsetAll"), "Unset all", "The button beside Send all reads “Unset all”")
     ev.equal(help_text(app), EMITTERS_HELP, "The help line is the Emitters one again (“Values are sent as you move them …”)")
 
 
@@ -119,8 +119,8 @@ def sound_134(app, midi, ev):
               "Blue's Volume reads 60 on an amber background (set in this frame)",
               "reads %r, highlighted %r, background %s" % (value_text(app, BLUE_VOLUME), is_highlighted(app, BLUE_VOLUME),
                                                           amber(app, BLUE_VOLUME)))
-    ev.equal((readout(app, "SET"), readout(app, "LAST")), ("0 / 101", "Blue vol 60"),
-             "SET still shows “0 / 101”; LAST shows “Blue vol 60”")
+    ev.equal((readout(app, "SET"), app.last()), ("0 / 101", ("Blue volume", "60")),
+             "SET still shows “0 / 101”; LAST shows “Blue volume” and, under it, “60”")
 
 
 def reads_plain(ev, app, index, value, what):
@@ -753,7 +753,7 @@ def sound_172(app, midi, ev):
     r = app.click(name="HoldNoteUp", watch=["Message"], watchFrames=20)
     app.wait(seconds=0.5)
     ev.equal(hold_note(app), "C#4", "Note reads C#4")
-    ev.expect("Hold note C#4" in watched(r), "The message line says “Hold note C#4”", watched(r))
+    ev.expect("Hold note: C#4" in watched(r), "The message line says “Hold note: C#4”", watched(r))
     ev.equal(midi.texts(m), [], "Nothing arrives at the monitor")
 
 
@@ -761,7 +761,7 @@ def sound_172(app, midi, ev):
 def sound_173(app, midi, ev):
     tracks(app)
     r = app.click(name="HoldNoteDown", watch=["Message"], watchFrames=20)
-    ev.expect(hold_note(app) == "B3" and "Hold note B3" in watched(r), "Note reads B3 and the message line says “Hold note B3”",
+    ev.expect(hold_note(app) == "B3" and "Hold note: B3" in watched(r), "Note reads B3 and the message line says “Hold note: B3”",
               "reads %r; message line %r" % (hold_note(app), watched(r)))
 
 
@@ -774,7 +774,7 @@ def sound_174(app, midi, ev):
     r = app.click(name="VelocityUp", watch=["Message"], watchFrames=20)
     app.wait(seconds=0.5)
     ev.equal(hold_velocity(app), "101", "Velocity reads 101")
-    ev.expect("Hold velocity 101" in watched(r), "The message line says “Hold velocity 101”", watched(r))
+    ev.expect("Hold velocity: 101" in watched(r), "The message line says “Hold velocity: 101”", watched(r))
     ev.equal(midi.texts(m), [], "Nothing arrives at the monitor")
 
 
@@ -823,7 +823,7 @@ def sound_177(app, midi, ev):
     r = app.click(name="Hold", watch=["Message"], watchFrames=20)
     got = wait_quiet(midi, m)
     ev.expect("Note On 62 (D4) v100 ch1" in got, "Note On 62 (D4) velocity 100 arrives on channel 1", short(got))
-    ev.expect("Holding note D4" in watched(r), "The message line says “Holding note D4”", watched(r))
+    ev.expect("Hold: On (D4)" in watched(r), "The message line says “Hold: On (D4)”", watched(r))
 
 
 @check("sound-178")
@@ -1167,7 +1167,7 @@ def sound_202(app, midi, ev):
     out_monitor(app)
     sound_page(app)
     drag_slider(app, BLUE_VOLUME, 70)
-    ev.equal(readout(app, "LAST"), "Blue vol 70", "(step 2: LAST shows “Blue vol 70”)")
+    ev.equal(app.last(), ("Blue volume", "70"), "(step 2: LAST shows “Blue volume” and, under it, “70”)")
     load(app, app.stage("Pattern.mid"))
     sound_page(app)
-    ev.equal((readout(app, "LAST"), readout(app, "SET")), ("-", "3 / 101"), "LAST shows “-” and SET “3 / 101”")
+    ev.equal((app.last(), readout(app, "SET")), (("", "-"), "3 / 101"), "LAST shows “-” with no name beside it, and SET “3 / 101”")

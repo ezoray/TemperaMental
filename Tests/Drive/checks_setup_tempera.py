@@ -224,10 +224,12 @@ def setup_50(app, midi, ev):
 
 @check("setup-51")
 def setup_51(app, midi, ev):
+    app.choose("InDevice", SENDER)
     open_settings(app)
     press(app, "ControlMinus")
     app.page("Record")
-    ev.equal(app.text("CheckControlText"), "Listening on Control channel 15", "Status lists “Listening on Control channel 15”")
+    ev.equal(app.text("CheckInText"), "Listening to TM Sender on Control channel 15",
+             "Status's first line reads “Listening to TM Sender on Control channel 15”")
 
 
 # ---- 2-Lane ----
@@ -365,7 +367,7 @@ def setup_61(app, midi, ev):
     help_lines(app, ev, "TEMPERA", {
         "MIDI channel": "The Tempera listens on it for the app's CCs and notes.",
         "Control channel": "The Tempera sends its emitter placements on it (its Control MIDI channel).",
-        "2-Lane": "Light a colour as on the Tempera: its two columns all become that colour.",
+        "2-Lane": "Light a colour as on the Tempera: emitters placed or moved into its two columns become that colour.",
     })
 
 

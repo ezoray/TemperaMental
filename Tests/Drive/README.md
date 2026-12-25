@@ -14,7 +14,7 @@ with virtual MIDI ports in place of the Tempera and a monitor.
   (the app's Out), "TM Sender" (the app's In: the Tempera's notes, clock) and "TM Keys" (Keys from). It reports what
   arrives with times, and sends at set moments (clock pulses with a spin for the last 1.5 ms).
 - **`drive.py`**: `TemperaMental` (start / stop the build, click, drag, keys, read elements, menus, switches, pages,
-  cells, readouts, pictures, dialogs) and `Midi` (ports, sending, what arrived, `wait_for`).
+  cells, readouts and Sound's `last()`, pictures, dialogs) and `Midi` (ports, sending, what arrived, `wait_for`).
 - **`plan.py`, `run.py`, `common.py`, `*_helpers.py`, `checks_*.py`**: the checks as scripts, each marked with the plan
   draft's id (`@check("compose-12")`, which `Docs/test-plan/sources.json` maps to its number, M408).
 - **`Tests/Files/`**: the files the checks load, made by `make.py` there. It copies two demos from the author's folder, of

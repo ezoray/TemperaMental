@@ -12,6 +12,7 @@ A slider is set as a user does: the knob dragged from where it sits to the place
 import re
 import time
 
+from checks_global import resize
 from common import out_monitor, message_seen
 from drive import MONITOR, SENDER, now_ns
 from plan import check
@@ -464,94 +465,94 @@ def sound_17(app, midi, ev):
 
 # ---- one check per slider: the CC it sends, what it reads, LAST ----
 
-# (draft id, the parameter, the CC the plan says, the value dragged to, LAST)
+# (draft id, the parameter, the CC the plan says, the value dragged to)
 SLIDERS = [
-    ("sound-18", "Blue Volume", 40, 100, "Blue vol 100"),
-    ("sound-19", "Blue Length cell", 41, 127, "Blue len cell 127"),
-    ("sound-20", "Blue Length note", 42, 90, "Blue len note 90"),
-    ("sound-21", "Blue Density", 43, 100, "Blue dens 100"),
-    ("sound-22", "Blue Shape", 44, 100, "Blue shape 100"),
-    ("sound-23", "Blue Shape attack", 45, 127, "Blue attack 127"),
-    ("sound-24", "Blue Pan", 46, 100, "Blue pan 100"),
-    ("sound-25", "Blue Tune spread", 47, 64, "Blue spread 64"),
-    ("sound-26", "Blue Octave", 48, 100, "Blue oct 100"),
-    ("sound-27", "Blue Relative X", 49, 100, "Blue rel X 100"),
-    ("sound-28", "Blue Relative Y", 50, 90, "Blue rel Y 90"),
-    ("sound-29", "Blue Spray X", 51, 64, "Blue spray X 64"),
-    ("sound-30", "Blue Spray Y", 52, 100, "Blue spray Y 100"),
-    ("sound-31", "Blue Tone width", 53, 127, "Blue tone W 127"),
-    ("sound-32", "Blue Tone centre", 54, 90, "Blue tone C 90"),
-    ("sound-33", "Blue FX send", 55, 100, "Blue send 100"),
-    ("sound-34", "Red Volume", 56, 100, "Red vol 100"),
-    ("sound-35", "Red Length cell", 57, 90, "Red len cell 90"),
-    ("sound-36", "Red Length note", 58, 64, "Red len note 64"),
-    ("sound-37", "Red Density", 59, 100, "Red dens 100"),
-    ("sound-38", "Red Shape", 60, 127, "Red shape 127"),
-    ("sound-39", "Red Shape attack", 61, 90, "Red attack 90"),
-    ("sound-40", "Red Pan", 62, 100, "Red pan 100"),
-    ("sound-41", "Red Tune spread", 63, 100, "Red spread 100"),
-    ("sound-42", "Red Octave", 65, 127, "Red oct 127"),
-    ("sound-43", "Red Relative X", 67, 100, "Red rel X 100"),
-    ("sound-44", "Red Relative Y", 68, 64, "Red rel Y 64"),
-    ("sound-45", "Red Spray X", 69, 100, "Red spray X 100"),
-    ("sound-46", "Red Spray Y", 70, 100, "Red spray Y 100"),
-    ("sound-47", "Red Tone width", 72, 90, "Red tone W 90"),
-    ("sound-48", "Red Tone centre", 73, 64, "Red tone C 64"),
-    ("sound-49", "Red FX send", 75, 100, "Red send 100"),
-    ("sound-50", "Yellow Volume", 76, 100, "Yellow vol 100"),
-    ("sound-51", "Yellow Length cell", 77, 64, "Yellow len cell 64"),
-    ("sound-52", "Yellow Length note", 78, 100, "Yellow len note 100"),
-    ("sound-53", "Yellow Density", 79, 100, "Yellow dens 100"),
-    ("sound-54", "Yellow Shape", 80, 90, "Yellow shape 90"),
-    ("sound-55", "Yellow Shape attack", 81, 64, "Yellow attack 64"),
-    ("sound-56", "Yellow Pan", 82, 100, "Yellow pan 100"),
-    ("sound-57", "Yellow Tune spread", 83, 127, "Yellow spread 127"),
-    ("sound-58", "Yellow Octave", 84, 90, "Yellow oct 90"),
-    ("sound-59", "Yellow Relative X", 85, 100, "Yellow rel X 100"),
-    ("sound-60", "Yellow Relative Y", 86, 100, "Yellow rel Y 100"),
-    ("sound-61", "Yellow Spray X", 87, 127, "Yellow spray X 127"),
-    ("sound-62", "Yellow Spray Y", 88, 100, "Yellow spray Y 100"),
-    ("sound-63", "Yellow Tone width", 89, 64, "Yellow tone W 64"),
-    ("sound-64", "Yellow Tone centre", 90, 100, "Yellow tone C 100"),
-    ("sound-65", "Yellow FX send", 91, 100, "Yellow send 100"),
-    ("sound-66", "Green Volume", 92, 100, "Green vol 100"),
-    ("sound-67", "Green Length cell", 93, 100, "Green len cell 100"),
-    ("sound-68", "Green Length note", 94, 127, "Green len note 127"),
-    ("sound-69", "Green Density", 95, 100, "Green dens 100"),
-    ("sound-70", "Green Shape", 96, 64, "Green shape 64"),
-    ("sound-71", "Green Shape attack", 97, 100, "Green attack 100"),
-    ("sound-72", "Green Pan", 98, 100, "Green pan 100"),
-    ("sound-73", "Green Tune spread", 99, 90, "Green spread 90"),
-    ("sound-74", "Green Octave", 102, 64, "Green oct 64"),
-    ("sound-75", "Green Relative X", 103, 100, "Green rel X 100"),
-    ("sound-76", "Green Relative Y", 104, 127, "Green rel Y 127"),
-    ("sound-77", "Green Spray X", 105, 90, "Green spray X 90"),
-    ("sound-78", "Green Spray Y", 106, 100, "Green spray Y 100"),
-    ("sound-79", "Green Tone width", 107, 100, "Green tone W 100"),
-    ("sound-80", "Green Tone centre", 108, 127, "Green tone C 127"),
-    ("sound-81", "Green FX send", 109, 100, "Green send 100"),
-    ("sound-82", "Filter cutoff", 24, 100, "Cutoff 100"),
-    ("sound-83", "Filter resonance", 25, 127, "Res 127"),
-    ("sound-84", "Reverb size", 17, 90, "Rev size 90"),
-    ("sound-85", "Reverb colour", 18, 64, "Rev col 64"),
-    ("sound-86", "Reverb mix", 19, 100, "Rev mix 100"),
-    ("sound-87", "Delay feedback", 20, 127, "Dly fb 127"),
-    ("sound-88", "Delay time", 21, 90, "Dly time 90"),
-    ("sound-89", "Delay colour", 22, 64, "Dly col 64"),
-    ("sound-90", "Delay mix", 23, 100, "Dly mix 100"),
-    ("sound-91", "Chorus depth", 26, 127, "Cho depth 127"),
-    ("sound-92", "Chorus speed", 27, 90, "Cho speed 90"),
-    ("sound-93", "Chorus flange", 28, 64, "Flange 64"),
-    ("sound-94", "Chorus mix", 29, 100, "Cho mix 100"),
-    ("sound-95", "Attack", 13, 127, "Attack 127"),
-    ("sound-96", "Decay", 14, 90, "Decay 90"),
-    ("sound-97", "Sustain", 15, 64, "Sustain 64"),
-    ("sound-98", "Release", 16, 100, "Release 100"),
-    ("sound-99", "Mod wheel", 1, 127, "Mod wheel 127"),
-] + [("sound-%d" % (100 + t), "Track %d volume" % t, cc, v, "Trk %d vol %d" % (t, v))
+    ("sound-18", "Blue Volume", 40, 100),
+    ("sound-19", "Blue Length cell", 41, 127),
+    ("sound-20", "Blue Length note", 42, 90),
+    ("sound-21", "Blue Density", 43, 100),
+    ("sound-22", "Blue Shape", 44, 100),
+    ("sound-23", "Blue Shape attack", 45, 127),
+    ("sound-24", "Blue Pan", 46, 100),
+    ("sound-25", "Blue Tune spread", 47, 64),
+    ("sound-26", "Blue Octave", 48, 100),
+    ("sound-27", "Blue Relative X", 49, 100),
+    ("sound-28", "Blue Relative Y", 50, 90),
+    ("sound-29", "Blue Spray X", 51, 64),
+    ("sound-30", "Blue Spray Y", 52, 100),
+    ("sound-31", "Blue Tone width", 53, 127),
+    ("sound-32", "Blue Tone centre", 54, 90),
+    ("sound-33", "Blue FX send", 55, 100),
+    ("sound-34", "Red Volume", 56, 100),
+    ("sound-35", "Red Length cell", 57, 90),
+    ("sound-36", "Red Length note", 58, 64),
+    ("sound-37", "Red Density", 59, 100),
+    ("sound-38", "Red Shape", 60, 127),
+    ("sound-39", "Red Shape attack", 61, 90),
+    ("sound-40", "Red Pan", 62, 100),
+    ("sound-41", "Red Tune spread", 63, 100),
+    ("sound-42", "Red Octave", 65, 127),
+    ("sound-43", "Red Relative X", 67, 100),
+    ("sound-44", "Red Relative Y", 68, 64),
+    ("sound-45", "Red Spray X", 69, 100),
+    ("sound-46", "Red Spray Y", 70, 100),
+    ("sound-47", "Red Tone width", 72, 90),
+    ("sound-48", "Red Tone centre", 73, 64),
+    ("sound-49", "Red FX send", 75, 100),
+    ("sound-50", "Yellow Volume", 76, 100),
+    ("sound-51", "Yellow Length cell", 77, 64),
+    ("sound-52", "Yellow Length note", 78, 100),
+    ("sound-53", "Yellow Density", 79, 100),
+    ("sound-54", "Yellow Shape", 80, 90),
+    ("sound-55", "Yellow Shape attack", 81, 64),
+    ("sound-56", "Yellow Pan", 82, 100),
+    ("sound-57", "Yellow Tune spread", 83, 127),
+    ("sound-58", "Yellow Octave", 84, 90),
+    ("sound-59", "Yellow Relative X", 85, 100),
+    ("sound-60", "Yellow Relative Y", 86, 100),
+    ("sound-61", "Yellow Spray X", 87, 127),
+    ("sound-62", "Yellow Spray Y", 88, 100),
+    ("sound-63", "Yellow Tone width", 89, 64),
+    ("sound-64", "Yellow Tone centre", 90, 100),
+    ("sound-65", "Yellow FX send", 91, 100),
+    ("sound-66", "Green Volume", 92, 100),
+    ("sound-67", "Green Length cell", 93, 100),
+    ("sound-68", "Green Length note", 94, 127),
+    ("sound-69", "Green Density", 95, 100),
+    ("sound-70", "Green Shape", 96, 64),
+    ("sound-71", "Green Shape attack", 97, 100),
+    ("sound-72", "Green Pan", 98, 100),
+    ("sound-73", "Green Tune spread", 99, 90),
+    ("sound-74", "Green Octave", 102, 64),
+    ("sound-75", "Green Relative X", 103, 100),
+    ("sound-76", "Green Relative Y", 104, 127),
+    ("sound-77", "Green Spray X", 105, 90),
+    ("sound-78", "Green Spray Y", 106, 100),
+    ("sound-79", "Green Tone width", 107, 100),
+    ("sound-80", "Green Tone centre", 108, 127),
+    ("sound-81", "Green FX send", 109, 100),
+    ("sound-82", "Filter cutoff", 24, 100),
+    ("sound-83", "Filter resonance", 25, 127),
+    ("sound-84", "Reverb size", 17, 90),
+    ("sound-85", "Reverb colour", 18, 64),
+    ("sound-86", "Reverb mix", 19, 100),
+    ("sound-87", "Delay feedback", 20, 127),
+    ("sound-88", "Delay time", 21, 90),
+    ("sound-89", "Delay colour", 22, 64),
+    ("sound-90", "Delay mix", 23, 100),
+    ("sound-91", "Chorus depth", 26, 127),
+    ("sound-92", "Chorus speed", 27, 90),
+    ("sound-93", "Chorus flange", 28, 64),
+    ("sound-94", "Chorus mix", 29, 100),
+    ("sound-95", "Attack", 13, 127),
+    ("sound-96", "Decay", 14, 90),
+    ("sound-97", "Sustain", 15, 64),
+    ("sound-98", "Release", 16, 100),
+    ("sound-99", "Mod wheel", 1, 127),
+] + [("sound-%d" % (100 + t), "Track %d volume" % t, cc, v)
      for t, cc, v in [(1, 30, 100), (2, 31, 127), (3, 33, 90), (4, 34, 64), (5, 35, 100), (6, 36, 127), (7, 37, 90),
                       (8, 39, 64)]] \
-  + [("sound-%d" % (108 + m), "Modulator %d size" % m, 109 + m, v, "Mod %d %d" % (m, v))
+  + [("sound-%d" % (108 + m), "Modulator %d size" % m, 109 + m, v)
      for m, v in [(1, 100), (2, 127), (3, 90), (4, 64), (5, 100), (6, 127), (7, 90), (8, 64), (9, 100), (10, 127)]]
 
 
@@ -563,7 +564,20 @@ def label_of(name):
     return name
 
 
-def slider_check(app, midi, ev, name, cc, value, last):
+def last_name(name):
+    """How LAST and the messages name a slider: "Blue shape attack", "Blue relative X", "Blue FX send", "Filter cutoff"."""
+    for colour in COLOURS:
+        if name.startswith(colour + " "):
+            row = name[len(colour) + 1:]
+            return "%s %s" % (colour, row if row[1].isupper() else row[0].lower() + row[1:])
+    return name
+
+
+def last_shows(app, ev, name, value, note="LAST shows “%s” and, under it, “%s”"):
+    ev.equal(app.last(), (name, str(value)), note % (name, value))
+
+
+def slider_check(app, midi, ev, name, cc, value):
     out_monitor(app)
     sound_page(app)
     index = index_of(name)
@@ -575,15 +589,15 @@ def slider_check(app, midi, ev, name, cc, value, last):
     got = wait_quiet(midi, m)
     expect_drag_ccs(ev, got, cc, value)
     ev.equal(value_text(app, index), str(value), "%s reads %d" % (label_of(name), value))
-    ev.equal(readout(app, "LAST"), last, "LAST shows “%s”" % last)
+    last_shows(app, ev, last_name(name), value)
 
 
-def _slider(name, cc, value, last):
-    return lambda app, midi, ev: slider_check(app, midi, ev, name, cc, value, last)
+def _slider(name, cc, value):
+    return lambda app, midi, ev: slider_check(app, midi, ev, name, cc, value)
 
 
-for _draft, _name, _cc, _value, _last in SLIDERS:
-    check(_draft)(_slider(_name, _cc, _value, _last))
+for _draft, _name, _cc, _value in SLIDERS:
+    check(_draft)(_slider(_name, _cc, _value))
 
 
 # ---- Damper ----
@@ -602,7 +616,7 @@ def sound_100(app, midi, ev):
     ev.expect(damper_lit(app) == "On" and on["tint"] == "#f0a330ff", "On is lit (amber)",
               "lit: %r, its tint %s" % (damper_lit(app), on["tint"]))
     ev.equal(value_text(app, DAMPER), "On", "the Damper's value reads “On”")
-    ev.equal(readout(app, "LAST"), "Damper on", "LAST shows “Damper on”")
+    last_shows(app, ev, "Damper", "On")
 
 
 @check("sound-119")
@@ -617,7 +631,7 @@ def sound_119(app, midi, ev):
     ev.expect(cc_text(64, 0) in got, "CC 64 = 0 arrives on channel 1", short(got))
     ev.equal(damper_lit(app), "Off", "Off is lit")
     ev.equal(value_text(app, DAMPER), "Off", "the Damper's value reads “Off”")
-    ev.equal(readout(app, "LAST"), "Damper off", "LAST shows “Damper off”")
+    last_shows(app, ev, "Damper", "Off")
 
 
 @check("sound-120")
@@ -752,7 +766,7 @@ def sound_127(app, midi, ev):
     ev.equal(midi.texts(m), [], "Nothing arrives at the monitor")
     ev.expect("Sound values unset" in r["watched"]["Message"], "The message line says “Sound values unset”",
               r["watched"]["Message"])
-    ev.equal((readout(app, "SET"), readout(app, "LAST")), ("0 / 101", "-"), "SET shows “0 / 101” and LAST “-”")
+    ev.equal((readout(app, "SET"), app.last()), ("0 / 101", ("", "-")), "SET shows “0 / 101” and LAST “-”, with no name beside it")
 
 
 @check("sound-128")
@@ -827,3 +841,16 @@ def sound_204(app, midi, ev):
     app.wait(frames=3)
     sound_page(app)
     ev.equal(readout(app, "CANVAS"), "2", "CANVAS shows 2")
+
+
+@check("sound-205")
+def sound_205(app, midi, ev):
+    out_monitor(app)
+    resize(app, 1024, 768)
+    sound_page(app)
+    set_slider(app, "Yellow Shape attack", 127)
+    app.wait(frames=4)
+    ev.equal(app.last(), ("Yellow shape attack", "127"), "LAST shows “Yellow shape attack” and, under it, “127”")
+    cut = [n for n in ("ReadoutName2", "ReadoutValue2") if app.one(name=n).get("elided")]
+    ev.equal(cut, [], "… neither cut off with “…”")
+    ev.shot("narrowest")

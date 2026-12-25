@@ -195,7 +195,7 @@ public static class ThirdRoundHarness
         var numbers = all.Select(p => p.ControlNumber).ToList();
         sb.Append(Check(numbers.Distinct().Count() == numbers.Count, "every CC once"));
         sb.Append(Check(!numbers.Any(n => n == 10 || n == 11 || n == 12 || n > 119), "none of the emitter CCs 10-12, none past 119"));
-        sb.Append(Check(all[0].Name == "Blue volume" && all[0].ControlNumber == 40 && all[63].Name == "Green fx send" && all[63].ControlNumber == 109,
+        sb.Append(Check(all[0].Name == "Blue volume" && all[0].ControlNumber == 40 && all[63].Name == "Green FX send" && all[63].ControlNumber == 109,
             "emitters row by row: " + all[0].Name + " " + all[63].Name));
         sb.Append(Check(all[SoundParameterManager.IndexOf(65)].Name == "Red octave" && all[SoundParameterManager.IndexOf(102)].Name == "Green octave",
             "Red and Green skip CCs as the manual does"));
@@ -784,9 +784,9 @@ public static class ThirdRoundHarness
         frames.GoToSelectedFrame(3);
 
         LogMan.ClearHistory();
-        LogMan.Log("Output 'Tempera' selected");
-        LogMan.Log("Input 'Tempera' selected");
-        LogMan.LogTemp("Holding note C4");
+        LogMan.Log("Out: Tempera");
+        LogMan.Log("In: Tempera");
+        LogMan.LogTemp("Hold: On (C4)");
         LogMan.LogWarning("No MIDI clock");
         LogMan.Log("Recording armed (Touch, Replace)");
         LogMan.Log("Recording");

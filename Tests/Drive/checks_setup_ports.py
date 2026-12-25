@@ -111,8 +111,8 @@ def system_ports(midi, kind):
     return [name for k, name in midi.ports() if k == kind]
 
 
-def ports_listed(items, placeholders=("Choose a device", "Connect a device")):
-    return [l for l, _ in items if l not in placeholders]
+def ports_listed(items, others=("Choose a device", "Connect a device", "None")):
+    return [l for l, _ in items if l not in others]
 
 
 @check("setup-11")
@@ -121,8 +121,9 @@ def setup_11(app, midi, ev):
     items = menu_list(app, "InDevice", "PageSetup")
     listed = ports_listed(items)
     inputs = system_ports(midi, "src")
-    ev.expect(sorted(listed) == sorted(set(inputs)) and len(listed) == len(set(listed)) and SENDER in listed and KEYS in listed,
-              "the list holds TM Sender, TM Keys and every other MIDI input on the Mac, each once",
+    ev.expect(sorted(listed) == sorted(set(inputs)) and len(listed) == len(set(listed)) and SENDER in listed and KEYS in listed
+              and [l for l, _ in items].count("None") == 1,
+              "the list holds “None”, TM Sender, TM Keys and every other MIDI input on the Mac, each once",
               "list %r; the Mac's inputs %r" % ([l for l, _ in items], inputs))
 
 
@@ -176,8 +177,8 @@ def setup_16(app, midi, ev):
     close_menu(app)
     labels = [l for l, _ in items]
     chosen = [l for l, c in items if c]
-    ev.expect("Choose a device" not in labels and chosen == [SENDER],
-              "“Choose a device” is no longer in the list; TM Sender is shown as chosen",
+    ev.expect("Choose a device" not in labels and labels[:1] == ["None"] and chosen == [SENDER],
+              "“Choose a device” is no longer in the list, which starts with “None”; TM Sender is shown as chosen",
               "list %r, ticked %r" % (labels, chosen))
 
 
@@ -426,7 +427,7 @@ def setup_32(app, midi, ev):
     pick(app, "InDevice", KEYS, "PageSetup")
     app.wait(frames=3)
     h = texts_of(history(app))
-    ev.expect("Keys from is now none: TM Keys is In" in h[-4:], "the Log's newest entries include “Keys from is now none: TM Keys is In”",
+    ev.expect("Keys from: None, as TM Keys is In" in h[-4:], "the Log's newest entries include “Keys from: None, as TM Keys is In”",
               repr(h[-4:]))
     ev.equal(shown_value(app, "KeysFrom", "PageSetup"), "None", "Ports › Keys from shows “None”")
 

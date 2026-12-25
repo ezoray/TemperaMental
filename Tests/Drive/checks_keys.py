@@ -71,7 +71,7 @@ def keys_4(app, midi, ev):
     press(app, "n")
     on = option(app, "LoopSeg", "On")
     ok = app.seg_value("LoopSeg") == "On" and "seg-opt--yes" in on["cls"].split() and on.get("tint", "").startswith("#f0a330")
-    ev.expect(ok, "Compose › Audition › Loop shows On, lit amber",
+    ev.expect(ok, "Compose › Playback › Loop shows On, lit amber",
               "lit option %r, its tint %s" % (app.seg_value("LoopSeg"), on.get("tint")))
 
 
@@ -106,7 +106,7 @@ def keys_8(app, midi, ev):
     app.page("Setup")
     seen = press(app, ",")
     ev.equal(loop_box(app), "Loop 2 – 4 of 4", "the box under the grid shows “Loop 2 – 4 of 4”")
-    says(ev, seen, "Loop range 2 to 4")
+    says(ev, seen, "Loop range: 2 to 4")
 
 
 @check("keys-9")
@@ -118,7 +118,7 @@ def keys_9(app, midi, ev):
     app.page("Sound")
     seen = press(app, ".")
     ev.equal(loop_box(app), "Loop 1 – 3 of 4", "the box under the grid shows “Loop 1 – 3 of 4”")
-    says(ev, seen, "Loop range 1 to 3")
+    says(ev, seen, "Loop range: 1 to 3")
 
 
 @check("keys-10")
@@ -169,7 +169,7 @@ def keys_12(app, midi, ev):
 @check("keys-13")
 def keys_13(app, midi, ev):
     app.page("Setup")
-    says(ev, press(app, "shift+p"), "Click on")
+    says(ev, press(app, "shift+p"), "Click: On")
 
 
 def page_key(app, ev, key, start, want):
@@ -389,7 +389,7 @@ def keys_38(app, midi, ev):
 @check("keys-39")
 def keys_39(app, midi, ev):
     app.page("Play")
-    says(ev, press(app, "o"), "Erase on: click or drag to remove")
+    says(ev, press(app, "o"), "Tool: Erase")
 
 
 @check("keys-40")
@@ -711,7 +711,7 @@ def keys_73(app, midi, ev):
     seen = recording(app, ev, "shift+p")
     if seen is None:
         return
-    says(ev, seen, "Click on")
+    says(ev, seen, "Click: On")
 
 
 @check("keys-74")
@@ -883,7 +883,7 @@ def keys_93(app, midi, ev):
     draw = option(app, "ToolSeg", "Draw")
     ev.expect(app.seg_value("ToolSeg") == "Draw" and not draw["enabled"], "Compose › Drawing › Tool still shows Draw, dimmed",
               "lit %r, enabled %s" % (app.seg_value("ToolSeg"), draw["enabled"]))
-    not_said(ev, seen, "Erase on", "no “Erase on” message appeared")
+    not_said(ev, seen, "Tool: Erase", "no “Tool: Erase” message appeared")
 
 
 @check("keys-94")
@@ -1198,7 +1198,7 @@ def keys_127(app, midi, ev):
 @check("keys-128")
 def keys_128(app, midi, ev):
     seen = press(app, "shift+p")
-    says(ev, seen, "Click on")
+    says(ev, seen, "Click: On")
     not_said(ev, seen, "Tap again to set the BPM", "not “Tap again to set the BPM”")
 
 

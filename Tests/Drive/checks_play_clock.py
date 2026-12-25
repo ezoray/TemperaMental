@@ -969,7 +969,7 @@ def play_217(app, midi, ev):
              "The status line still starts with “External clock”")
     log = setup_log(app)
     new = history(app)[n:]
-    ev.expect("Input 'TM Sender' selected" in log, "Setup › Log lists “Input 'TM Sender' selected”", log[-6:])
+    ev.expect("In: TM Sender" in log, "Setup › Log lists “In: TM Sender”", log[-6:])
     ev.expect("No MIDI clock" not in new, "and no “No MIDI clock”", new)
     midi.cancel(SENDER)
 

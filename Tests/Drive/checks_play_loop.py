@@ -111,12 +111,13 @@ def play_84(app, midi, ev):
     app.page("Play")
     app.seg("LoopSeg", "On")
     seen = {}
-    for page, where in (("Play", "Playback"), ("Compose", "Audition"), ("Record", "Recording")):
+    places = (("Play", "Play › Playback"), ("Compose", "Compose › Playback"), ("Record", "Record › Recording"))
+    for page, where in places:
         app.page(page)
         on = app.one(text="On", within={"name": "LoopSeg"})
         seen[where] = (app.seg_value("LoopSeg"), on["bg"])
-    ev.equal(seen, {w: ("On", AMBER) for w in ("Playback", "Audition", "Recording")},
-             "Loop › On is lit amber here, in Compose › Audition and in Record › Recording")
+    ev.equal(seen, {w: ("On", AMBER) for _, w in places},
+             "Loop › On is lit amber here, in Compose › Playback and in Record › Recording")
 
 
 @check("play-85")
@@ -388,7 +389,7 @@ def play_105(app, midi, ev):
     go_to_frame(app, 2)
     r = app.click(name="LoopStart", watch=["Message"], watchFrames=10)
     ev.equal(range_box(app), "Loop 2 – 4 of 4", "The frame bar's range box reads “Loop 2 – 4 of 4”")
-    ev.expect("Loop range 2 to 4" in r["watched"]["Message"], "The message line says “Loop range 2 to 4”",
+    ev.expect("Loop range: 2 to 4" in r["watched"]["Message"], "The message line says “Loop range: 2 to 4”",
               r["watched"]["Message"])
 
 
@@ -399,7 +400,7 @@ def play_106(app, midi, ev):
     go_to_frame(app, 3)
     r = app.click(name="LoopEnd", watch=["Message"], watchFrames=10)
     ev.equal(range_box(app), "Loop 1 – 3 of 4", "The range box reads “Loop 1 – 3 of 4”")
-    ev.expect("Loop range 1 to 3" in r["watched"]["Message"], "the message line says “Loop range 1 to 3”",
+    ev.expect("Loop range: 1 to 3" in r["watched"]["Message"], "the message line says “Loop range: 1 to 3”",
               r["watched"]["Message"])
 
 
@@ -949,7 +950,7 @@ def play_148(app, midi, ev):
     app.wait(seconds=0.3)
     ev.equal(midi.texts(m), ["Note On 60 (C4) v100 ch1"], "The monitor gets Note On 60 (C4) velocity 100 on channel 1")
     ev.expect("btn--on" in app.one(name="Hold")["cls"].split(), "Hold is lit amber", app.one(name="Hold")["cls"])
-    ev.expect("Holding note C4" in r["watched"]["Message"], "the message line says “Holding note C4”",
+    ev.expect("Hold: On (C4)" in r["watched"]["Message"], "the message line says “Hold: On (C4)”",
               r["watched"]["Message"])
 
 
@@ -963,7 +964,7 @@ def play_149(app, midi, ev):
     ev.equal(midi.texts(m), ["Note Off 60 (C4) ch1"], "After the second press the monitor gets Note Off 60 (C4) on "
                                                      "channel 1")
     ev.expect("btn--on" not in app.one(name="Hold")["cls"].split(), "Hold isn't lit", app.one(name="Hold")["bg"])
-    ev.expect("Hold off" in r["watched"]["Message"], "the message line says “Hold off”", r["watched"]["Message"])
+    ev.expect("Hold: Off" in r["watched"]["Message"], "the message line says “Hold: Off”", r["watched"]["Message"])
 
 
 @check("play-150")
@@ -1011,7 +1012,7 @@ def play_153(app, midi, ev):
     app.wait(seconds=0.3)
     ev.equal(notes(midi, m), ["Note Off 60 (C4) ch1", "Note On 61 (C#4) v100 ch1"],
              "The monitor gets Note Off 60 (C4), then Note On 61 (C#4) velocity 100, on channel 1")
-    ev.expect("Hold note C#4" in r["watched"]["Message"], "The message line says “Hold note C#4”",
+    ev.expect("Hold note: C#4" in r["watched"]["Message"], "The message line says “Hold note: C#4”",
               r["watched"]["Message"])
 
 

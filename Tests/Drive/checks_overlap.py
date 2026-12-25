@@ -519,9 +519,9 @@ def overlap_32(app, midi, ev):
 
 # ---- mac-overlap-switch ----
 
-SAYS = {DELETE: "Overlap Delete: an emitter that lands on another is deleted",
-        UNDER: "Overlap Under: an emitter that lands on another goes under it",
-        OVER: "Overlap Over: an emitter that lands on another goes over it"}
+SAYS = {DELETE: "Overlap: Delete",
+        UNDER: "Overlap: Under",
+        OVER: "Overlap: Over"}
 
 
 def option_says(option, first=None):

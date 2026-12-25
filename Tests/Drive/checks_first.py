@@ -82,8 +82,8 @@ def compose_40(app, midi, ev):
     app.key("o")
     app.wait(frames=2)
     ev.equal(app.seg_value("ToolSeg"), "Erase", "Tool › Erase is lit")
-    ev.equal(message_seen(app, "Erase on: click or drag to remove"), "Erase on: click or drag to remove",
-             "the message line shows “Erase on: click or drag to remove”")
+    ev.equal(message_seen(app, "Tool: Erase"), "Tool: Erase",
+             "the message line shows “Tool: Erase”")
 
 
 @check("compose-51")

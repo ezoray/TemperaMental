@@ -393,7 +393,7 @@ def keys_177(app, midi, ev):
     ev.expect(key_text(app, LOOP) == "P", "(step) Loop's key is P", key_state(app, LOOP))
     app.page("Compose")
     press(app, "p")
-    ev.equal(app.seg_value("LoopSeg"), "On", "Compose › Audition › Loop shows On")
+    ev.equal(app.seg_value("LoopSeg"), "On", "Compose › Playback › Loop shows On")
 
 
 @check("keys-178")

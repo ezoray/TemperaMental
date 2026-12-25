@@ -570,3 +570,8 @@ class TemperaMental:
         # in one command: one each took 350 ms in all, and the four could be from different moments
         shown = {e["name"]: e.get("text") for e in self.tree(within={"name": "Readouts"}, all=True)}
         return {shown.get("ReadoutLabel%d" % i): shown.get("ReadoutValue%d" % i) for i in range(4)}
+
+    def last(self):
+        """Sound's LAST: the name beside its label and what's under it, ("Filter cutoff", "64"); ("", "-") with none to show."""
+        shown = {e["name"]: e.get("text") or "" for e in self.tree(within={"name": "Readouts"}, all=True)}
+        return shown.get("ReadoutName2", ""), shown.get("ReadoutValue2", "")
