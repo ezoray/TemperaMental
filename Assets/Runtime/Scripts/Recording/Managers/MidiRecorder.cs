@@ -33,6 +33,7 @@ namespace TemperaMental.Recording
     // held when a recording starts are recorded as starting there, and notes still on when it ends are ended there.
     // A note played (not Hold's) counts as a touch, like a placement. With Touch starts On the beat, a touch starts the
     // recording on the beat nearest it, in time with the click; a later beat is waited for.
+    // While a take runs, the grid shows what the Tempera shows, whatever else draws the frame (RaiseView).
     //
     // With Source set to Transforms, the Record button toggles FrameManager's recording of transform results instead.
     [DefaultExecutionOrder(-10)] // before the sequencer's Update, so a recorded frame exists when playback moves to it
@@ -148,16 +149,37 @@ namespace TemperaMental.Recording
         int lastSelected;
         int recordedCount;
 
-        // what to show on the grid after recording something
+        // the grid isn't showing what the Tempera shows, as something has been played or the frame has been drawn; while
+        // frames are being written, that waits until they all are
         bool isViewChanged;
-        int viewFrame;
-        ulong[] viewGroups;
+        bool isWriting;
+
+        // Overdub: placements and removals that Quantise has recorded further on in their beat than now
+        readonly List<PlayedEvent> recordedAhead = new List<PlayedEvent>();
+
+        // the Overdub take that ended last: what was played shows until the beat it ended in is over
+        RecordingSession finishedOverdub;
+
+        // whether the sequencer has been told of something played ahead (ShareAhead)
+        bool isAheadShared;
 
         private void Awake()
         {
             ticksPerBeat = ConfigRegistry.Midi.TicksPerBeat;
             emitterCount = ConfigRegistry.Grid.EmitterCount;
             pendingTimeoutTicks = (long)(Stopwatch.Frequency * PendingTimeoutSeconds);
+        }
+
+        private void OnEnable()
+        {
+            frameManager.FrameDrawn += ActionOnFrameDrawn;
+            sequencer.EventsDrawn += ActionOnFrameDrawn;
+        }
+
+        private void OnDisable()
+        {
+            frameManager.FrameDrawn -= ActionOnFrameDrawn;
+            sequencer.EventsDrawn -= ActionOnFrameDrawn;
         }
 
         // --- settings (the Record page row; the source comes from which Record button is pressed) ---
@@ -322,6 +344,7 @@ namespace TemperaMental.Recording
             isStartWaiting = false;
             touchTimestamp = long.MaxValue;
             outputScheduler.AreEditsHeld = false;
+            ShareAhead(armedEvents, touchTimestamp);
 
             // the current frame goes back on the Tempera
             if (isStartStateSent && sequencer.State != PlaybackState.Playing)
@@ -391,6 +414,7 @@ namespace TemperaMental.Recording
                 armedEvents.Add(input);
 
                 if (isTouch) Touch(controlEvent.Timestamp);
+                if (isStartWaiting) ShareAhead(armedEvents, touchTimestamp);
             }
             else if (state == RecordState.Recording)
             {
@@ -484,14 +508,65 @@ namespace TemperaMental.Recording
         private void AddPending(InputEvent input)
         {
             pending.Add(input);
+            isViewChanged = true;
+            WriteFrames();
+        }
+
+        // records what's been played, as far as it can be placed yet, then shows what the Tempera shows
+        private void WriteFrames()
+        {
+            isWriting = true;
+
             ProcessPending();
+            DropPassed();
+            ShareAhead(pending, long.MinValue);
+
+            if (session.Mode == RecordMode.Replace)
+                AdvanceReplaceFrames();
+
             FlushFrames();
+
+            isWriting = false;
             RaiseView();
+        }
+
+        // what Quantise recorded further on, and has come round since
+        private void DropPassed()
+        {
+            if (recordedAhead.Count == 0 || !clockEngine.TryGetTickAt(Stopwatch.GetTimestamp(), out _, out long now)) return;
+
+            for (int i = recordedAhead.Count - 1; i >= 0; i--)
+            {
+                if (recordedAhead[i].Tick < now) recordedAhead.RemoveAt(i);
+            }
+        }
+
+        // tells the sequencer which placements and removals are on the Tempera already though they're recorded later than
+        // now, so that it leaves them there: those waiting for their beat, from this moment on, and those recorded ahead
+        private void ShareAhead(List<InputEvent> waiting, long from)
+        {
+            List<PlayedEvent> ahead = recordedAhead.Count > 0 ? new List<PlayedEvent>(recordedAhead) : null;
+
+            foreach (InputEvent input in waiting)
+            {
+                if (input.Timestamp < from || !input.Event.IsCellChange) continue;
+
+                ahead ??= new List<PlayedEvent>();
+                ahead.Add(new PlayedEvent(long.MaxValue, input.Event));
+            }
+
+            if (ahead == null && !isAheadShared) return;
+
+            isAheadShared = ahead != null;
+            sequencer.SetPlayedAhead(ahead?.ToArray());
         }
 
         // a touch, or Now: the sequencer starts playback (or punches in) with the recording beginning at this moment
         private void StartAt(long timestamp)
         {
+            // from stopped, the frame is sent as the take begins
+            if (sequencer.State != PlaybackState.Playing) ShareAhead(armedEvents, System.Math.Min(timestamp, touchTimestamp));
+
             RecordingSession started = sequencer.StartRecordingAt(mode, lengthBeats, timestamp, frameManager.GetCurrentFrameNumber());
 
             // the beat that moment is in is only now due, so Update tries again once it has played
@@ -525,6 +600,7 @@ namespace TemperaMental.Recording
             {
                 isStartWaiting = false;
                 touchTimestamp = long.MaxValue;
+                ShareAhead(armedEvents, touchTimestamp);
             }
 
             if (!isStartWaiting) FollowShown();
@@ -542,13 +618,7 @@ namespace TemperaMental.Recording
             if (published != null && published.Id == session.Id && published.IsEnded)
                 session = published;
 
-            ProcessPending();
-
-            if (session.Mode == RecordMode.Replace)
-                AdvanceReplaceFrames();
-
-            FlushFrames();
-            RaiseView();
+            WriteFrames();
             RaiseBeat();
 
             if (session.IsEnded) FinishSession();
@@ -563,7 +633,9 @@ namespace TemperaMental.Recording
             for (int i = 0; i < noteOnTicks.Length; i++) noteOnTicks[i] = noteOffTicks[i] = -1;
             lastSelected = -1;
             recordedCount = 0;
+            finishedOverdub = null;
             recorded.Clear();
+            recordedAhead.Clear();
             pending.Clear();
 
             // what was played on the Tempera before the trigger is where the recording starts from; the trigger and
@@ -614,9 +686,8 @@ namespace TemperaMental.Recording
             SetState(RecordState.Recording);
             LogMan.Log("Recording");
 
-            ProcessPending();
-            FlushFrames();
-            RaiseView();
+            isViewChanged = true;
+            WriteFrames();
         }
 
         // the first frame: punched in, it keeps what it held before the punch-in; otherwise it starts from what the
@@ -645,7 +716,6 @@ namespace TemperaMental.Recording
             }
 
             recorded.Add(first);
-            ShowLiveState();
         }
 
         private void AddMuted(ulong[] groups, ulong[] frameGroups)
@@ -661,15 +731,21 @@ namespace TemperaMental.Recording
 
         private void FinishSession()
         {
+            isWriting = true;
             EndOpenNotes();
             FlushFrames();
+            isWriting = false;
+            RaiseView();
 
             int frameCount = recorded.Count;
             RecordMode finishedMode = session.Mode;
 
+            finishedOverdub = finishedMode == RecordMode.Overdub ? session : null;
             session = null;
             pending.Clear();
             recorded.Clear();
+            recordedAhead.Clear();
+            ShareAhead(pending, long.MinValue);
 
             SetState(RecordState.Idle);
             SetShownBeat(0);
@@ -865,8 +941,6 @@ namespace TemperaMental.Recording
             }
 
             recordedCount++;
-            ShowLiveState();
-
             return Outcome.Recorded;
         }
 
@@ -884,16 +958,12 @@ namespace TemperaMental.Recording
 
             if (frame == null) return Outcome.Ignored;
 
-            var events = new List<FrameEvent>(frame.Events);
-
-            if (!IsNew(frameEvent, StateAt(frame.StartGroups, events, frameEvent.Tick))) return Outcome.Ignored;
+            if (!IsNew(frameEvent, StateAt(frame.StartGroups, frame.Events, frameEvent.Tick))) return Outcome.Ignored;
 
             frameManager.AddRecordedEvent(frameNumber, frameEvent);
 
-            Insert(events, frameEvent);
+            recordedAhead.Add(new PlayedEvent(beat * ticksPerBeat + frameEvent.Tick, frameEvent));
             recordedCount++;
-
-            ShowView(frameNumber, StateAt(frame.StartGroups, events, frameEvent.Tick));
 
             return Outcome.Recorded;
         }
@@ -951,11 +1021,7 @@ namespace TemperaMental.Recording
 
             if (session.LengthBeats > 0) frameIndex = Mathf.Min(frameIndex, session.LengthBeats - 1);
 
-            if (frameIndex >= recorded.Count)
-            {
-                EnsureFrames(frameIndex);
-                ShowLiveState();
-            }
+            EnsureFrames(frameIndex);
         }
 
         private void EnsureFrames(int frameIndex)
@@ -993,31 +1059,92 @@ namespace TemperaMental.Recording
             }
         }
 
-        // Replace: the grid shows the end of the newest frame, which is what the Tempera shows
-        private void ShowLiveState()
+        // the grid has been drawn with the frame as it starts (a new beat, something written into the frame), or with the
+        // frame's own events so far: neither has what's being played
+        private void ActionOnFrameDrawn()
         {
-            if (recorded.Count == 0) return;
-
-            ShowView(session.StartFrame + recorded.Count - 1, EndOf(recorded[recorded.Count - 1]));
-        }
-
-        private void ShowView(int frameNumber, ulong[] groups)
-        {
-            viewFrame = frameNumber;
-            viewGroups = groups;
             isViewChanged = true;
+
+            if (!isWriting) RaiseView();
         }
 
-        // after any frames have been written, which redraw the grid with the frame's start
+        // draws what the Tempera shows on the grid, while a take runs
         private void RaiseView()
         {
             if (!isViewChanged) return;
 
             isViewChanged = false;
 
-            if (frameManager.GetCurrentFrameNumber() != viewFrame) return;
+            int frameNumber = frameManager.GetCurrentFrameNumber();
 
-            onRecordingEmittersChanged?.Invoke(new FrameDetail(viewFrame, frameManager.GetFrames().Count, viewGroups));
+            if (TryGetShown(frameNumber, out ulong[] groups, out CoveredEmitters covered))
+                onRecordingEmittersChanged?.Invoke(new FrameDetail(frameNumber, frameManager.GetFrames().Count, groups, covered));
+        }
+
+        // What the Tempera shows now, if a take is running in this frame. Paused or stopped, the frame as it starts is
+        // what's shown, and sent
+        private bool TryGetShown(int frameNumber, out ulong[] groups, out CoveredEmitters covered)
+        {
+            groups = null;
+            covered = null;
+
+            RecordingSession take = session ?? finishedOverdub;
+
+            if (take == null || sequencer.State != PlaybackState.Playing) return false;
+
+            // following clock, the take may still be waiting for the pulse it starts on
+            bool isStarted = clockEngine.TryGetTickAt(Stopwatch.GetTimestamp(), out long epoch, out long tick) && epoch >= take.Epoch;
+
+            if (!isStarted) tick = take.StartPosition(ticksPerBeat);
+
+            long beat = tick / ticksPerBeat;
+
+            // its end is known here before Update has seen it; what's played goes on showing until that beat is over
+            RecordingSession published = sequencer.RecordingSession;
+            long endTick = published != null && published.Id == take.Id ? published.EndTick : take.EndTick;
+
+            if (isStarted && (epoch > take.Epoch || beat > (endTick - 1) / ticksPerBeat)) return false;
+
+            ulong[] start;
+
+            if (take.Mode == RecordMode.Replace)
+            {
+                if (frameNumber < take.StartFrame || frameNumber >= take.StartFrame + recorded.Count) return false;
+
+                // the frame being recorded, or the next one if Quantise has moved something there already
+                RecordedFrame last = recorded[recorded.Count - 1];
+
+                start = last.Start;
+                covered = last.Covered;
+                groups = EndOf(last);
+            }
+            else
+            {
+                int playingFrame = take.StartFrame;
+
+                // a beat that's due but hasn't been played is drawn when it is
+                if (isStarted && !sequencer.TryGetFrameAtBeat(epoch, beat, out playingFrame)) return false;
+
+                FrameSnapshot frame = playingFrame == frameNumber ? frameManager.GetFrameSnapshot(frameNumber) : null;
+
+                if (frame == null) return false;
+
+                start = frame.StartGroups;
+                covered = frame.Covered;
+                groups = StateAt(start, frame.Events, (int)(tick - beat * ticksPerBeat));
+
+                foreach (PlayedEvent played in recordedAhead)
+                {
+                    if (played.Tick > tick) played.Event.ApplyTo(groups);
+                }
+            }
+
+            // played, but waiting for the beat it goes in
+            foreach (InputEvent input in pending)
+                input.Event.ApplyTo(groups);
+
+            covered = covered.Without(EmitterUtils.GetChangedCells(start, groups), groups);
+            return true;
         }
 
         private void RaiseBeat()
@@ -1063,7 +1190,7 @@ namespace TemperaMental.Recording
             return groups;
         }
 
-        private static ulong[] StateAt(ulong[] start, List<FrameEvent> events, int tick)
+        private static ulong[] StateAt(ulong[] start, IReadOnlyList<FrameEvent> events, int tick)
         {
             ulong[] groups = (ulong[])start.Clone();
 

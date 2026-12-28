@@ -111,6 +111,13 @@ namespace TemperaMental.Midi.Playbacks
         volatile PlaybackView pendingView;
         PlaybackView raisedView;
 
+        // the frame playing has just been drawn with its events so far (onPlaybackEmittersChanged), as FrameManager.FrameDrawn
+        public event Action EventsDrawn;
+
+        // what's on the Tempera already though a take records it later than now, from the recorder; null for nothing (under
+        // playbackStateLock)
+        PlayedEvent[] playedAhead;
+
         // recording, under playbackStateLock
         bool isArmedForStart;
         RecordMode armedMode;
@@ -225,6 +232,7 @@ namespace TemperaMental.Midi.Playbacks
                 if (playbackState == PlaybackState.Playing && view.FrameNumber == playFrame)
                 {
                     onPlaybackEmittersChanged?.Invoke(new FrameDetail(view.FrameNumber, FrameCount, view.Groups, view.Covered));
+                    EventsDrawn?.Invoke();
                 }
             }
 
@@ -783,6 +791,43 @@ namespace TemperaMental.Midi.Playbacks
             }
         }
 
+        // What's been played on the Tempera and is recorded later than now (null for nothing). A beat's frame is sent with
+        // it, and the frame's own events before it, in the same cell, aren't sent: either would take it off the Tempera
+        public void SetPlayedAhead(PlayedEvent[] events)
+        {
+            lock (playbackStateLock)
+            {
+                playedAhead = events;
+            }
+        }
+
+        private ulong[] WithPlayedAhead(ulong[] startGroups, long frameTick)
+        {
+            if (playedAhead == null) return startGroups;
+
+            ulong[] groups = (ulong[])startGroups.Clone();
+
+            foreach (PlayedEvent played in playedAhead)
+            {
+                if (played.Tick >= frameTick) played.Event.ApplyTo(groups);
+            }
+
+            return groups;
+        }
+
+        // an event of the frame's own that comes before one played in the same cell already
+        private bool IsPlayedOver(FrameEvent frameEvent)
+        {
+            if (playedAhead == null || !frameEvent.IsCellChange) return false;
+
+            foreach (PlayedEvent played in playedAhead)
+            {
+                if (played.Event.Cell == frameEvent.Cell && played.Tick >= playingFrameTick + frameEvent.Tick) return true;
+            }
+
+            return false;
+        }
+
         // the frame a recent beat of an epoch played
         public bool TryGetFrameAtBeat(long epoch, long beat, out int frame)
         {
@@ -840,6 +885,9 @@ namespace TemperaMental.Midi.Playbacks
 
             isRecording = false;
             recordingSession = recordingSession.Ended(endTick);
+
+            // nothing's waiting for its beat any more: the next frame is sent as it is
+            playedAhead = null;
         }
 
         private void RememberBeat(long beat, int frame)
@@ -883,8 +931,9 @@ namespace TemperaMental.Midi.Playbacks
             FrameSnapshot[] sequence = frameManager.PublishedSequence;
             int index = Mathf.Clamp(playFrame, 1, sequence.Length) - 1;
             FrameSnapshot frame = sequence[index];
+            ulong[] startGroups = WithPlayedAhead(frame.StartGroups, frameTick);
 
-            outputScheduler.EnqueueFrame(frame.StartGroups);
+            outputScheduler.EnqueueFrame(startGroups);
             CorrectSoundingNotes(sequence, index);
             CorrectSound(sequence, index);
 
@@ -892,7 +941,7 @@ namespace TemperaMental.Midi.Playbacks
 
             if (!frame.HasEvents) return;
 
-            playingGroups = (ulong[])frame.StartGroups.Clone();
+            playingGroups = (ulong[])startGroups.Clone();
             PlayDueEvents(0);
         }
 
@@ -908,6 +957,8 @@ namespace TemperaMental.Midi.Playbacks
             while (nextEventIndex < events.Length && events[nextEventIndex].Tick <= tickInFrame)
             {
                 FrameEvent frameEvent = events[nextEventIndex++];
+
+                if (IsPlayedOver(frameEvent)) continue;
 
                 SendEvent(frameEvent);
                 frameEvent.ApplyTo(playingGroups);

@@ -41,6 +41,10 @@ namespace TemperaMental.Frames
         // Undo, Redo or a take has put other frames in place
         public event Action FramesRestored;
 
+        // the current frame has just been drawn as it starts (onFrameChanged): during a take, the recorder draws what the
+        // Tempera shows over that
+        public event Action FrameDrawn;
+
         // Rec results turned on or off
         public event Action<bool> TransformRecordingChanged;
 
@@ -956,6 +960,7 @@ namespace TemperaMental.Frames
             PublishSequence();
 
             onFrameChanged?.Invoke(GetFrameDetail(currentFrame));
+            FrameDrawn?.Invoke();
         }
     }
 }

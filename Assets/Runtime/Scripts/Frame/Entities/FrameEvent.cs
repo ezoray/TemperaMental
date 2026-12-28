@@ -26,6 +26,9 @@ namespace TemperaMental.Frames
             Value = value;
         }
 
+        // a placement or a removal: changes what one cell shows
+        public bool IsCellChange => Type == FrameEventType.Place || Type == FrameEventType.Remove;
+
         public bool IsNote => Type == FrameEventType.NoteOn || Type == FrameEventType.NoteOff;
 
         public bool IsControl => Type == FrameEventType.Control;
