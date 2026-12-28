@@ -53,6 +53,9 @@ Stopped and not recording for steps 1–5: Follow Tempera mirrors each change on
 **Optional**, if those pass:
 - Overdub with Loop on: play over a looping recording. Your additions should come back on the next pass, and the app's
   own playback shouldn't be recorded twice.
+- Overdub on a few empty frames, Trigger **Touch**, Loop off, 40 BPM, Click on: press **● Record**, then place one emitter
+  between two clicks. It should stay on the Tempera while the first beat plays and go as the second begins, and the app's
+  grid should show the same.
 - Trigger **Start** with a DAW sending clock and Start to the app (Clock **Receive**). Recording should begin on the
   DAW's first beat *(9, 12)*.
 - Control channel on the **same** channel as the main channel: does anything clash? *(8)*
