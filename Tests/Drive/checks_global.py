@@ -23,6 +23,8 @@ PAGES = ["Compose", "Play", "Transform", "Record", "Sound", "Setup"]
 TITLE_BAR = 28          # points: the window's title bar on the Mac
 DEFAULT = (1440, 900)   # points: the app's default window content
 MINIMUM = (640, 400)
+DOCK = 2                # points: the Dock resizes its icons to fit as apps come and go, the build's own included, so a
+                        # moment after the app read the screen's visible frame it can be a point or so taller or shorter
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -97,17 +99,32 @@ def screen_of(info, frame):
     return info["screens"][0]
 
 
-def inside(frame, area, slack=0.5):
+def inside(frame, area, slack=0.5, foot=None):
+    """`foot`: the slack at the bottom edge, where it's another (a window's, over the Dock)."""
     x, y, w, h = frame
     ax, ay, aw, ah = area
-    return x >= ax - slack and y >= ay - slack and x + w <= ax + aw + slack and y + h <= ay + ah + slack
+    return x >= ax - slack and y >= ay - slack and x + w <= ax + aw + slack and \
+        y + h <= ay + ah + (slack if foot is None else foot)
 
 
-def fitted_default(info):
+def work_area(app, screen):
+    """The screen's visible frame, (width, height) in whole points, as the app read it when it started (its log's “Work
+    area” line), so that its window is held against what it had to fit; a reading more than the Dock's own changes away
+    from the frame as it is now is wrong, and then it's the frame as it is now."""
+    vx, vy, vw, vh = screen["visibleTL"]
+    found = next((m for m in (re.match(r"Work area (\d+) × (\d+) points$", l) for l in player_log(app)) if m), None)
+    if found:
+        w, h = int(found.group(1)), int(found.group(2))
+        if abs(w - vw) <= DOCK and abs(h - vh) <= DOCK:
+            return w, h
+    return int(vw), int(vh)
+
+
+def fitted_default(app, info):
     """What a first start should give on the main screen: 1440 × 900 points, or less to fit its visible frame (the
     content as tall as the visible frame less the title bar, as wide as it at most)."""
-    vx, vy, vw, vh = info["screens"][0]["visibleTL"]
-    return min(DEFAULT[0], int(vw)), min(DEFAULT[1], int(vh) - TITLE_BAR)
+    w, h = work_area(app, info["screens"][0])
+    return min(DEFAULT[0], w), min(DEFAULT[1], h - TITLE_BAR)
 
 
 def resize(app, width, height, settle=1.0):
@@ -423,18 +440,6 @@ def layout(app):
 # ---------------------------------------------------------------------------------------------------------------------
 # mac-global-window
 
-def first_start_size(app, ev, what):
-    """A first start's size on this screen, against 1440 × 900 or (a short screen) what fits."""
-    info = screens()
-    main = info["screens"][0]
-    vx, vy, vw, vh = main["visibleTL"]
-    got = content(app)
-    ev.note("screen %s: %g pixels a point, visible frame %d × %d points" % (main["name"], main["scale"], vw, vh))
-    ev.expect(got != (720, 450), "not 720 × 450", "%d × %d points" % got)
-    ev.equal(got, fitted_default(info), what)
-    return info, got
-
-
 @check("global-1")
 def global_1(app, midi, ev):
     app.wait(seconds=0.6)
@@ -442,7 +447,9 @@ def global_1(app, midi, ev):
     main = info["screens"][0]
     vx, vy, vw, vh = main["visibleTL"]
     got = content(app)
-    ev.note("screen %s: %g pixels a point, visible frame %d × %d points" % (main["name"], main["scale"], vw, vh))
+    height = work_area(app, main)[1]
+    ev.note("screen %s: %g pixels a point, visible frame %d × %d points, %d tall when the app read it" % (
+        main["name"], main["scale"], vw, vh, height))
     ev.expect(got != (720, 450), "not 720 × 450", "%d × %d points" % got)
     ev.equal(got[0], 1440, "the content is 1440 points wide")
     ev.equal(pixels(app), (got[0] * 2, got[1] * 2), "its pixels are twice its points (2 pixels a point)")
@@ -450,7 +457,7 @@ def global_1(app, midi, ev):
         ev.equal(got, (1440, 900), "The content is 1440 × 900 points")
         ev.equal(pixels(app), (2880, 1800), "(2880 × 1800 pixels)")
     else:
-        ev.equal(got[1], int(vh) - TITLE_BAR, "(this screen: as tall as the visible frame less 28 points)")
+        ev.equal(got[1], height - TITLE_BAR, "(this screen: as tall as the visible frame less 28 points)")
         ev.person("on a screen with at least 928 points clear of the menu bar and the Dock, that a first start's content "
                   "is 1440 × 900 points (2880 × 1800 pixels): this Mac's visible frame is %d points tall, under the "
                   "check's 928, so its first step can't be met here" % vh)
@@ -462,7 +469,8 @@ def global_2(app, midi, ev):
     info = screens()
     frame = window_frame(app)
     s = screen_of(info, frame)
-    ev.expect(inside(frame, s["visibleTL"]), "The whole window, title bar included, lies inside the visible frame",
+    ev.expect(inside(frame, s["visibleTL"], foot=DOCK),
+              "The whole window, title bar included, lies inside the visible frame",
               "window %s, visible frame %s (points from the top left)" % (list(frame), list(s["visibleTL"])))
 
 
@@ -485,9 +493,9 @@ def global_5(app, midi, ev):
     s = screen_of(info, frame)
     got = content(app)
     ev.note("visible frame %d × %d points" % tuple(s["visibleTL"][2:]))
-    ev.equal(got, fitted_default(info), "The content is 1440 × 900 points (on a screen with less than 928 points clear: "
-                                        "1440 wide and as tall as the visible frame less 28)")
-    ev.expect(inside(frame, s["visibleTL"]), "inside the visible frame of the screen it opened on",
+    ev.equal(got, fitted_default(app, info), "The content is 1440 × 900 points (on a screen with less than 928 points "
+                                             "clear: 1440 wide and as tall as the visible frame less 28)")
+    ev.expect(inside(frame, s["visibleTL"], foot=DOCK), "inside the visible frame of the screen it opened on",
               "window %s, visible frame %s" % (list(frame), list(s["visibleTL"])))
 
 
@@ -505,7 +513,7 @@ def global_7(app, midi, ev):
     start_again(app, [("Screenmanager Resolution Width", 1100), ("Screenmanager Resolution Height", 700)])
     opened = next((l for l in player_log(app) if l.startswith("Window ") and "a point" in l), "")
     ev.expect(opened.startswith("Window 1100 × 700 pixels"), "(it started from the remembered 1100 × 700 pixels)", opened)
-    ev.equal(content(app), fitted_default(screens()),
+    ev.equal(content(app), fitted_default(app, screens()),
              "The content is 1440 × 900 points (on a screen with less than 928 points clear: 1440 wide and as tall as "
              "the visible frame less 28)")
 
@@ -515,7 +523,7 @@ def global_8(app, midi, ev):
     resize(app, 720, 450)
     ev.note("before quitting: %d × %d points" % content(app))
     relaunch(app)
-    ev.equal(content(app), fitted_default(screens()),
+    ev.equal(content(app), fitted_default(app, screens()),
              "The content is 1440 × 900 points (on a screen with less than 928 points clear: 1440 wide and as tall as "
              "the visible frame less 28)")
 
@@ -655,8 +663,10 @@ def global_19(app, midi, ev):
     frame = window_frame(app)
     s = screen_of(info, frame)
     vx, vy, vw, vh = s["visibleTL"]
-    want = (int(min(1600, vw)), int(min(1000, vh - TITLE_BAR)))
-    ev.note("visible frame %d × %d points; %s" % (vw, vh, "; ".join(l for l in player_log(app) if l.startswith("Window"))))
+    aw, ah = work_area(app, s)
+    want = (min(1600, aw), min(1000, ah - TITLE_BAR))
+    ev.note("visible frame %d × %d points, %d × %d when the app read it; %s" % (
+        vw, vh, aw, ah, "; ".join(l for l in player_log(app) if l.startswith("Window"))))
     ev.equal(content(app), want, "The content is 1600 points wide and 1000 points tall, or less to fit: no wider than "
                                  "the screen's visible frame and no taller than it less 28 points")
     sx, sy, sw, sh = s["frameTL"]
@@ -683,7 +693,7 @@ def global_23(app, midi, ev):
     lines = player_log(app)
     info = screens()
     vh = info["screens"][0]["visibleTL"][3]
-    w, h = fitted_default(info)
+    w, h = fitted_default(app, info)
     opened = [l for l in lines if l.startswith("Window ") and "a point" in l]
     work = [l for l in lines if l.startswith("Work area ")]
     resized = [l for l in lines if l.startswith("Window resized to ")]
@@ -1860,16 +1870,17 @@ def global_123(app, midi, ev):
     midi.note_on(SENDER, 60, 100, channel=1)
     seen = message_over(app, 5.0)
     want = "In: Note On C4, velocity 100, channel 1"
-    line = next((s for s in seen if s[1].startswith("In: ")), None)
+    # not every “In: …” is incoming MIDI: “In: TM Sender” says what was chosen, rests on the line and is in the log
+    line = next((s for s in seen if s[1].startswith("In: Note")), None)
     ev.note("message line: %s" % seen)
-    gone = next((s for s in seen if line and s[0] > line[0] and not s[1].startswith("In: ")), None)
+    gone = next((s for s in seen if line and s[0] > line[0] and not s[1].startswith("In: Note")), None)
     ev.expect(line and line[1] == want, "The message line shows “%s”" % want, line)
     ev.expect(line and gone and 3.5 <= gone[0] - line[0] <= 5.0, "for about four seconds",
               "shown at %s s, gone at %s s" % (line[0] if line else None, gone[0] if gone else None))
     midi.note_off(SENDER, 60, channel=1)
     open_log(app)
     entries = log_texts(app)
-    ev.expect(not any(t.startswith("In: ") or "Note O" in t for t in entries), "Setup › Log has no entry for it", entries)
+    ev.expect(not any("Note O" in t for t in entries), "Setup › Log has no entry for it", entries)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

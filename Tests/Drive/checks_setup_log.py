@@ -115,8 +115,8 @@ def setup_116(app, midi, ev):
     midi.send(SENDER, 0x8F, 14, 0)
     app.wait(seconds=0.6)
     after = entries(app)
-    ev.expect(len(after) == len(before) and not any((text or "").startswith("In: ") for _, text in after),
-              "the Log has no new entry: nothing starting “In: ” is in the list",
+    ev.expect(len(after) == len(before) and not any((text or "").startswith("In: Tempera") for _, text in after),
+              "the Log has no new entry: nothing starting “In: Tempera” is in the list",
               "%d entries before, %d after; new %r" % (len(before), len(after), after[len(before):]))
 
 

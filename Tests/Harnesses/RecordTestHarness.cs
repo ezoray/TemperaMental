@@ -1120,6 +1120,263 @@ public static class RecordTestHarness
         return sb.ToString();
     }
 
+    // --- while a take runs, the grid shows what the Tempera shows ---
+
+    // what the Tempera shows: what the app has sent it, and what's been played on it
+    static readonly ulong[] tempera = new ulong[4];
+    static int temperaColour;
+
+    static void SetTempera(int colour, int cell)
+    {
+        for (int i = 0; i < 4; i++) tempera[i] &= ~(1UL << cell);
+        if (colour >= 0) tempera[colour] |= 1UL << cell;
+    }
+
+    static void FollowTempera()
+    {
+        while (Captured.TryDequeue(out var m))
+        {
+            if (m.Kind != MidiMessageKind.ControlChange) continue;
+
+            if (m.Data1 == 10) temperaColour = m.Data2;
+            else if (m.Data1 == 11) SetTempera(temperaColour, m.Data2);
+            else if (m.Data1 == 12 && m.Data2 < 64) SetTempera(-1, m.Data2);
+            else if (m.Data1 == 12) Array.Clear(tempera, 0, 4);
+        }
+    }
+
+    // places Blue by hand on the Tempera
+    static void Touch(int cell)
+    {
+        FollowTempera();
+        SetTempera(0, cell);
+        Note(true, EmitterUtils.IndexToControlNote(cell));
+    }
+
+    static ulong[] OnGrid()
+    {
+        var colours = (int[])typeof(TemperaMental.Grid.GridManager).GetField("cellColours", BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(Find<TemperaMental.Grid.GridManager>());
+        var groups = new ulong[4];
+        for (int i = 0; i < 64; i++) if (colours[i] >= 0) groups[colours[i]] |= 1UL << i;
+        return groups;
+    }
+
+    // the grid and the Tempera both show these emitters and no others
+    static string Shown(string when, params (int, int)[] cells)
+    {
+        FollowTempera();
+        string wanted = Describe(Groups(cells)), grid = Describe(OnGrid()), device = Describe(tempera);
+        return Check(grid == wanted && device == wanted, $"{when}: {wanted}" + (grid == wanted ? "" : $", but the grid shows {grid}") + (device == wanted ? "" : $", but the Tempera shows {device}"));
+    }
+
+    static void WaitUntil(long time)
+    {
+        while (Stopwatch.GetTimestamp() < time)
+        {
+            Thread.Sleep(5);
+            PumpOnce();
+        }
+    }
+
+    // frames 1 to 6, each with an emitter of its own, (colour, cell): Red@18, Yellow@40, Green@50, Red@60, Yellow@2, Green@4
+    static readonly (int, int)[] own = { (1, 18), (2, 40), (3, 50), (1, 60), (2, 2), (3, 4) };
+
+    // records with frame 1 showing; eventTick gives frame 2 an event of its own, Yellow@41
+    static void ArmTake(RecordMode mode, RecordTrigger trigger, bool isOnBeat, int eventTick = -1, bool isPressed = true)
+    {
+        SetFrames(own.Select((o, i) => new FrameSnapshot(Groups(o), i == 1 && eventTick >= 0 ? new[] { FrameEvent.Place(eventTick, 2, 41) } : null)).ToArray());
+        SetRecorder(mode, trigger, RecordStartState.Clear, 0, isOnBeat);
+        Wait(60);
+        if (isPressed) Find<MidiRecorder>().ToggleRecord();
+        if (trigger != RecordTrigger.Now) Wait(60);
+    }
+
+    static void EndTake()
+    {
+        if (Find<MidiRecorder>().State != RecordState.Idle) Find<MidiRecorder>().ToggleRecord();
+        Wait(20);
+        StopAll();
+    }
+
+    // whatever redraws the frame during a take (a beat, a note written into it, the frame's own events) leaves what's been
+    // played on the Tempera on the grid, and the app leaves a touch on the Tempera for the beat it's recorded in
+    public static string GridWhileRecording()
+    {
+        var sb = new StringBuilder();
+        var recorder = Find<MidiRecorder>();
+        var sequencer = Find<FrameSequenceManager>();
+        var frames = Find<FrameManager>();
+
+        recorder.SetCountIn(0);
+        Array.Clear(tempera, 0, 4);
+        Drain();
+        Find<MidiOutputScheduler>().EnqueueClearAll();
+        Note(true, 96);
+
+        foreach (RecordMode mode in new[] { RecordMode.Replace, RecordMode.Overdub })
+        {
+            bool isReplace = mode == RecordMode.Replace;
+
+            // what shows in frame n (1-based) with these touches: Overdub plays the frame's own emitter too
+            (int, int)[] With(int n, params int[] touched) =>
+                touched.Select(c => (0, c)).Concat(isReplace ? new (int, int)[0] : new[] { own[n - 1] }).ToArray();
+
+            // the touch begins the take where it's pressed
+            ArmTake(mode, RecordTrigger.Touch, false);
+            Touch(10);
+            Wait(40);
+            sb.Append(Shown($"{mode}, begun by a touch, 40 ms after it", With(1, 10)));
+            Wait(350);
+            sb.Append(Shown("  at the end of its beat", With(1, 10)));
+            Wait(200);
+            sb.Append(Shown("  in the next beat", isReplace ? With(2, 10) : With(2)));
+            string first = Describe(frames.GetFrameSnapshot(1));
+            sb.Append(Check(first.Contains("Blue@10"), "  recorded in frame 1: " + first));
+            EndTake();
+            sb.Append(Shown("  stopped: frame 1 as it starts", isReplace ? new (int, int)[0] : new[] { own[0] }));
+
+            // the touch waits for the next beat
+            ArmTake(mode, RecordTrigger.Touch, true);
+            long beat = NextBeat();
+            WaitUntil(beat + Ticks(350));
+            Touch(10);
+            WaitUntil(beat + Ticks(560));
+            sb.Append(Shown($"{mode}, begun on the beat after the touch, 60 ms into it", With(1, 10)));
+            WaitUntil(beat + Ticks(900));
+            sb.Append(Shown("  at the end of that beat", With(1, 10)));
+            EndTake();
+
+            // a touch 2 ms after a beat of a take that's running, before the app has drawn that beat's frame
+            ArmTake(mode, RecordTrigger.Now, false);
+            Wait(200);
+            beat = NextBeat();
+            WaitUntil(beat - Ticks(10));
+            while (Stopwatch.GetTimestamp() < beat + Ticks(2)) Thread.SpinWait(10);
+            Touch(11);
+            PumpOnce();
+            sb.Append(Shown($"{mode}, touched 2 ms after a beat, at once", With(2, 11)));
+            WaitUntil(beat + Ticks(400));
+            sb.Append(Shown("  at the end of that beat", With(2, 11)));
+
+            // a note played after a touch, and let go
+            beat += Ticks(500);
+            WaitUntil(beat + Ticks(100));
+            Touch(12);
+            WaitUntil(beat + Ticks(200));
+            Played(true, 1, 60);
+            Wait(40);
+            sb.Append(Shown($"{mode}, a note played after a touch", isReplace ? With(3, 11, 12) : With(3, 12)));
+            Played(false, 1, 60);
+            Wait(40);
+            sb.Append(Shown("  and let go", isReplace ? With(3, 11, 12) : With(3, 12)));
+            EndTake();
+
+            // Quantise moves a touch to the next beat: it's on the grid at once, and stays on the Tempera over that beat
+            ArmTake(mode, RecordTrigger.Now, false);
+            recorder.SetQuantise(48);
+            Wait(200);
+            beat = NextBeat();
+            WaitUntil(beat + Ticks(430));
+            Touch(13);
+            PumpOnce();
+            sb.Append(Shown($"{mode}, a touch that Quantise moves to the next beat, at once", With(2, 13)));
+            WaitUntil(beat + Ticks(560));
+            sb.Append(Shown("  60 ms into that beat", With(3, 13)));
+            WaitUntil(beat + Ticks(900));
+            sb.Append(Shown("  at its end", With(3, 13)));
+            string third = Describe(frames.GetFrameSnapshot(3));
+            sb.Append(Check(isReplace ? third.Contains("Blue@13") : third == "[Green@50] {" + FrameEvent.Place(0, 0, 13) + "}", "  recorded in frame 3: " + third));
+            WaitUntil(beat + Ticks(1060));
+            sb.Append(Shown("  in the beat after it", isReplace ? With(4, 13) : With(4)));
+            EndTake();
+
+            // another frame chosen while a touch waits for the beat Quantise moves it to: the take ends, and that frame plays
+            // as it is
+            ArmTake(mode, RecordTrigger.Now, false);
+            recorder.SetQuantise(48);
+            Wait(200);
+            beat = NextBeat();
+            WaitUntil(beat + Ticks(430));
+            Touch(13);
+            PumpOnce();
+            sequencer.SeekToFrame(4);
+            Wait(60);
+            sb.Append(Shown($"{mode}, another frame chosen while a touch waits for its beat", own[3]));
+            sb.Append(Check(recorder.State == RecordState.Idle, "  which ends the take: " + recorder.State));
+            EndTake();
+
+            // stopped by Record with a note held: what's played shows until the next frame plays
+            ArmTake(mode, RecordTrigger.Now, false, isReplace ? -1 : 72);
+            Wait(200);
+            beat = NextBeat();
+            WaitUntil(beat + Ticks(100));
+            Touch(14);
+            Played(true, 1, 62);
+            WaitUntil(beat + Ticks(250));
+            recorder.ToggleRecord();
+            Wait(40);
+            sb.Append(Shown($"{mode}, Record pressed with a note held", With(2, 14)));
+            WaitUntil(beat + Ticks(440));
+            sb.Append(Shown("  at the end of that beat" + (isReplace ? "" : ", its own event played"), isReplace ? With(2, 14) : With(2, 14).Append((2, 41)).ToArray()));
+            WaitUntil(beat + Ticks(560));
+            sb.Append(Shown("  in the next beat, which plays as usual", own[2]));
+            Played(false, 1, 62);
+            EndTake();
+
+            // punched in on the beat after the touch, while playing
+            ArmTake(mode, RecordTrigger.Touch, true, -1, false);
+            sequencer.TogglePlayPause(1);
+            Wait(100);
+            recorder.ToggleRecord();
+            beat = NextBeat();
+            WaitUntil(beat + Ticks(350));
+            Touch(15);
+            WaitUntil(beat + Ticks(560));
+            sb.Append(Shown($"{mode}, punched in on the beat after the touch, 60 ms into it", (0, 15), own[2]));
+            WaitUntil(beat + Ticks(900));
+            sb.Append(Shown("  at the end of that beat", (0, 15), own[2]));
+            EndTake();
+        }
+
+        // Overdub: a frame's own event after a touch
+        ArmTake(RecordMode.Overdub, RecordTrigger.Now, false, 48);
+        Wait(200);
+        long second = NextBeat();
+        WaitUntil(second + Ticks(100));
+        Touch(16);
+        WaitUntil(second + Ticks(200));
+        sb.Append(Shown("Overdub, a touch before the frame's own event", (0, 16), own[1]));
+        WaitUntil(second + Ticks(320));
+        sb.Append(Shown("  and once that has played", (0, 16), own[1], (2, 41)));
+        EndTake();
+
+        // and in its own event's cell: Quantise records the touch after that event, which so isn't played over it, half way
+        // through the beat or as it begins
+        foreach (int tick in new[] { 48, 0 })
+        {
+            ArmTake(RecordMode.Overdub, RecordTrigger.Now, false, tick);
+            recorder.SetQuantise(48);
+            Wait(200);
+            second = NextBeat();
+            WaitUntil(second + Ticks(tick * 500 / 96 - 50));
+            Touch(41);
+            WaitUntil(second + Ticks(tick * 500 / 96 + 60));
+            sb.Append(Shown($"Overdub, a touch that Quantise moves onto the frame's own event at tick {tick} in that cell, 60 ms after it", (0, 41), own[1]));
+            WaitUntil(second + Ticks(450));
+            sb.Append(Shown("  at the end of that beat", (0, 41), own[1]));
+            string recorded = Describe(frames.GetFrameSnapshot(2));
+            sb.Append(Check(recorded.EndsWith("{" + FrameEvent.Place(tick, 2, 41) + ", " + FrameEvent.Place(tick, 0, 41) + "}"), "  recorded after it: " + recorded));
+            EndTake();
+        }
+
+        SetRecorder(RecordMode.Replace, RecordTrigger.Touch, RecordStartState.Clear, 0, false);
+        SetFrames(new FrameSnapshot(Groups(), null));
+        Wait(50);
+        Drain();
+        return sb.ToString();
+    }
+
     const string UndoResult = "tm_rec_undo";
 
     // a take is one undo step, whatever is pressed while it runs (keys, the mouse, Record to stop it). Runs over a few

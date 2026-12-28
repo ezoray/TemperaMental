@@ -208,10 +208,14 @@ def armed_count_in(app, midi, ev):
     record_page(app)
     trigger(app, "Now")
     count_in(app, "1 bar")
-    app.key("y")
-    seen = watch(app, lambda: (readout(app, "BEAT"), title(app)), 1.6)
-    during = [t for b, t in seen if b and b.startswith("In ")]
-    ev.expect(during and all(t == "Armed" for t in during), "During the count-in Status shows “Armed”", repr(seen))
+    beat = 60 / 128     # seconds, at a fresh start's tempo
+    name = "RecordStatusTitle"
+    seen = app.key("y", watch=[name], watchFrames=2)["watched"][name]
+    seen += app.send("wait", seconds=4.6 * beat, watch=[name], watchFrames=1, _timeout=40)["watched"][name]
+    ev.note("titles: %r" % seen)
+    counted = [t for i, t in enumerate(seen) if t not in ("Ready", "Armed", "Recording") and (i == 0 or t != seen[i - 1])]
+    ev.equal(counted[:5], ["Counting in: 4", "Counting in: 3", "Counting in: 2", "Counting in: 1", "Recording beat 1"],
+             "During the count-in Status shows “Counting in: 4” to “Counting in: 1”, then “Recording beat 1”")
 
 
 def title_times(app, seconds):
@@ -552,9 +556,11 @@ def locks_come_off(app, midi, ev):
 def armed_no_follow(app, midi, ev):
     ports(app)
     record_page(app)
+    trigger(app, "Start")     # with Either, a fresh start's, the touch begins the take, and the grid shows what's recorded
     app.key("y")
     app.wait(frames=3)
     tempera_place(midi, 1, 1)
-    app.wait(seconds=0.3)
+    app.wait(seconds=0.6)     # over a beat: longer than a touch can wait to begin a take
+    ev.equal(title(app), "Armed: waiting for Play", "(still armed)")
     ev.equal(colour_at(app, 1, 1), None, "Nothing appears on the grid at column 1, row 1")
     ev.equal(emitters(app), {}, "(the frame isn't changed while armed)")

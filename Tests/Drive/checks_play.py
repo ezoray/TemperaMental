@@ -580,14 +580,6 @@ import subprocess as _subprocess
 import tempfile as _tempfile
 
 
-def readouts_now(app):
-    """The four readouts in one read (one frame): {label: value}."""
-    es = app.tree(within={"name": "Readouts"})
-    labels = [e.get("text", "") for e in es if "readout-label" in e["cls"].split()]
-    values = [e.get("text", "") for e in es if "readout-value" in e["cls"].split()]
-    return dict(zip(labels, values))
-
-
 def strip_places(app, page="PagePlay"):
     """The strip's seven places on a page: number shown, ringed, empty, enabled, rects."""
     els = app.tree(within={"name": page}, all=True)
@@ -694,7 +686,7 @@ def strip_pictures(app, ev, label, page="PagePlay"):
 def play_25(app, midi, ev):
     out_monitor(app)
     app.page("Play")
-    r = readouts_now(app)
+    r = app.readouts()
     ev.equal(list(r.keys()), ["FRAME", "BEAT", "EMITTERS", "NOTES"],
              "the four readouts are headed “FRAME”, “BEAT”, “EMITTERS” and “NOTES”")
     ev.equal(list(r.values()), ["1 / 1", "-", "0", "0"], "showing “1 / 1”, “-”, “0” and “0”")
@@ -717,11 +709,11 @@ def play_27(app, midi, ev):
     loop_on(app)
     app.click(name="PlayPause")
     app.wait(seconds=2 * BEAT_MS / 1000)
-    before = readouts_now(app).get("BEAT")
+    before = app.readouts().get("BEAT")
     app.click(name="PlayPause")
     app.wait(frames=5)
     ev.note("Beat before Pause: %r" % before)
-    ev.equal(readouts_now(app).get("BEAT"), "-", "the Beat readout shows “-”")
+    ev.equal(app.readouts().get("BEAT"), "-", "the Beat readout shows “-”")
 
 
 @check("play-28")
@@ -733,7 +725,7 @@ def play_28(app, midi, ev):
     until = time.time() + 3
     seen = None
     while time.time() < until:
-        seen = readouts_now(app).get("BEAT")
+        seen = app.readouts().get("BEAT")
         if seen == "1.3":
             break
         time.sleep(0.02)
@@ -757,7 +749,7 @@ def play_29(app, midi, ev):
     seen = {}
     until = time.time() + 4 * BEAT_MS / 1000 + 0.3
     while time.time() < until:
-        r = readouts_now(app)
+        r = app.readouts()
         f = r.get("FRAME", "")
         if "/" in f:
             seen.setdefault(int(f.split("/")[0]), set()).add(r.get("EMITTERS"))
@@ -1208,7 +1200,7 @@ def play_53(app, midi, ev):
     load_pattern(app)
     app.page("Play")
     go_to_frame(app, 5)
-    ev.equal(readouts_now(app).get("NOTES"), "1", "the Notes readout shows 1")
+    ev.equal(app.readouts().get("NOTES"), "1", "the Notes readout shows 1")
 
 
 # ======================================================================================================================
