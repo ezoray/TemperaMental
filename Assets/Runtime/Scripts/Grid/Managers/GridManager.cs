@@ -124,9 +124,14 @@ namespace TemperaMental.Grid
             VisualElement colours = root.Q("DrawColours");
             if (float.IsNaN(gridPanel.contentRect.height) || gridPanel.contentRect.height <= 0) return;
 
+            // in a wide window the room down is exactly a whole number of cells, and in a squarish one so is the room across.
+            // But every spacing is rounded to whole pixels on its own, so the room is measured a little more or less than
+            // that, and the grid would come out a size smaller in about half of all window sizes. So there are 4 to spare:
+            // down, out of the panel's padding, and across, in the right column's least width (Studio.uss)
+            const float spare = 4f;
             const float panelPadding = 16f * 2f + 2f;
             VisualElement left = root.Q("Left");
-            float roomDown = gridPanel.contentRect.height - colours.layout.height - 6f;
+            float roomDown = gridPanel.contentRect.height - colours.layout.height - 6f + spare;
             float roomAcross = left.parent.contentRect.width - left.resolvedStyle.marginRight - panelPadding
                                - root.Q("Right").resolvedStyle.minWidth.value;
             cellSize = Mathf.Max(MinCell, Mathf.FloorToInt(Mathf.Min(roomDown / height, roomAcross / width)));

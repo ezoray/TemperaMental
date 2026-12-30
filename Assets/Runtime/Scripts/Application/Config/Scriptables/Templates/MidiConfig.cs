@@ -41,6 +41,7 @@ namespace TemperaMental.Applications.Config
         public float ExternalClockTimeout = 0.5f; // seconds without a pulse before the clock counts as lost
         public int TempoMeasurePulses = 24; // pulses averaged for the measured tempo
         public float TempoDisplayHysteresis = 0.6f; // BPM change needed before the displayed tempo updates
+        public float TempoDisplayAverageTime = 0.5f; // seconds the measured tempo is averaged over to check the number displayed
 
         // midi view settings
         public int DefaultMidiChannel = 1;

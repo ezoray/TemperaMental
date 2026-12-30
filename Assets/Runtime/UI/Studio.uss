@@ -72,8 +72,9 @@
 /* ---------- body: the grid's column on the left, everything else on the right ---------- */
 .body { flex-grow: 1; flex-direction: row; padding: 4px 8px 8px 4px; }
 .left { flex-direction: column; flex-shrink: 0; margin-right: 8px; }
-/* the grid grows with the window's height, but never leaves less than this width (GridManager reads it) */
-.right { flex-grow: 1; flex-direction: column; min-width: 770px; }
+/* the grid grows with the window's height, but never leaves less than this width (GridManager reads it). It's 4 less than
+   the 770 beside the largest grid, so that rounding to whole pixels never makes the grid a size smaller */
+.right { flex-grow: 1; flex-direction: column; min-width: 766px; }
 
 /* ---------- panels: the window's slate, each with its own blocks and a raised edge (UiRoot adds both) ---------- */
 .panel { background-color: var(--slate); }

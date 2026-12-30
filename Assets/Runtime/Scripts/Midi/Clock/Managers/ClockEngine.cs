@@ -57,6 +57,7 @@ namespace TemperaMental.Midi.Clock
         long clockTimeoutTicks;
         double timestampFrequency;
         float tempoHysteresis;
+        double tempoAverageTicks;
 
         // written by the main thread, read by the clock thread
         volatile int requestedBpm;
@@ -129,8 +130,11 @@ namespace TemperaMental.Midi.Clock
 
         // main thread
         bool wasExternalClockPresent;
-        float displayedTempo;
+        double displayedTempo;      // the measured tempo when it was last raised
+        int displayedBpm;           // and the whole number raised for it
         int bpmAfterExternal;       // the app's BPM once that tempo had been raised
+        double averageTempo;        // the measured tempo's running average
+        long averageTime;
 
         Thread clockThread;
         AutoResetEvent wakeSignal;
@@ -194,6 +198,7 @@ namespace TemperaMental.Midi.Clock
             lateThresholdTicks = Stopwatch.Frequency / 1000;
             clockTimeoutTicks = (long)(Stopwatch.Frequency * ConfigRegistry.Midi.ExternalClockTimeout);
             tempoHysteresis = ConfigRegistry.Midi.TempoDisplayHysteresis;
+            tempoAverageTicks = Stopwatch.Frequency * (double)ConfigRegistry.Midi.TempoDisplayAverageTime;
 
             pulseIntervals = new double[Math.Max(1, ConfigRegistry.Midi.TempoMeasurePulses)];
 
@@ -435,12 +440,26 @@ namespace TemperaMental.Midi.Clock
             double tempo = MeasuredTempo;
             if (!isPresent || tempo <= 0) return;
 
+            long now = Stopwatch.GetTimestamp();
+            averageTempo += (tempo - averageTempo) * Math.Min(1.0, (now - averageTime) / tempoAverageTicks);
+            averageTime = now;
+
+            // a change of tempo is raised at once, while the measured tempo is still on its way to the new one, so the
+            // number can come out one too high or too low. The average shows that once the tempo has settled, and the
+            // right number is raised. A tempo midway between two whole numbers is near enough to both, so it doesn't make
+            // the number flicker
+            bool isChange = Math.Abs(tempo - displayedTempo) >= tempoHysteresis;
+            if (isChange) averageTempo = tempo;
+
+            bool isNumberOff = Math.Abs(averageTempo - displayedBpm) >= tempoHysteresis;
+
             // raised again when something else has changed the app's BPM since: a loaded file, or the app's own tempo
             // before Receive was chosen again
-            if (Math.Abs(tempo - displayedTempo) >= tempoHysteresis || requestedBpm != bpmAfterExternal)
+            if (isChange || isNumberOff || requestedBpm != bpmAfterExternal)
             {
-                displayedTempo = (float)tempo;
-                onExternalTempoChanged?.Invoke((int)Math.Round(tempo));
+                displayedTempo = averageTempo;
+                displayedBpm = (int)Math.Round(averageTempo);
+                onExternalTempoChanged?.Invoke(displayedBpm);
                 bpmAfterExternal = requestedBpm;
             }
         }
