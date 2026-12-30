@@ -6,14 +6,15 @@ They were used to test the MIDI clock, input and recording redesign (see `Docs/M
 no domain reload.
 
 Each harness swaps the MIDI output for a fake device that records everything the app sends, with timestamps from the
-clock thread. External clock and Tempera notes are simulated. No MIDI ports are opened.
+clock thread. External clock and Tempera notes are simulated. No MIDI ports are opened: `play.sh` starts play mode with none
+in the app (`Assets/Runtime/Scripts/Midi/Devices/Services/MidiPorts.cs`), so gear that's connected gets nothing.
 
 ## Running
 
 Needs the Unity CLI (`unity`), the project open in the Editor with the `com.unity.pipeline` package, and play mode.
 
 ```bash
-unity command editor.playmode start --project-path="$PWD"
+./Tests/Harnesses/play.sh
 ./Tests/Harnesses/run.sh EventsTestHarness Setup
 ./Tests/Harnesses/run.sh EventsTestHarness Play internal
 ./Tests/Harnesses/run.sh EventsTestHarness Cleanup
@@ -34,8 +35,9 @@ once it had had its time counts as failed. A pause (`~~~`) doesn't: it says that
 
 - **Never create a DryWetMIDI `VirtualDevice` or open MIDI inputs from harness code.** A virtual device can outlive a
   domain reload and crash the Editor from the MIDI thread.
-- Keep the Tempera and other MIDI devices disconnected unless testing hardware on purpose: the app opens the
-  "Tempera" ports and the last-used ones when play mode starts.
+- **Start play mode with `play.sh`**, not with the Editor's Play button, which gives the app every MIDI port: it then opens
+  the last-used ones, or a Tempera's, and sends to them until a harness's `Setup` has put the fake output in place, and after
+  its `Cleanup`. `run-all.sh` stops if a session has ports.
 - **Don't refresh assets in play mode with script changes pending.** `AssetDatabase.Refresh`/`DeleteAsset`, or a
   `game_view --save_path` screenshot, makes Unity recompile mid-play, which the app doesn't survive. Leave play mode
   first.
@@ -44,7 +46,7 @@ once it had had its time counts as failed. A pause (`~~~`) doesn't: it says that
   been modified externally" (Ignore / Reload), and every command waits behind the dialog until someone answers it.
 - Settings buttons save as soon as they're pressed, and so do page tabs (`AppPage`). Run `UiHarness Prefs` first and
   hand its output to `UiHarness RestorePrefs` afterwards; also delete device names a session saved
-  (`MidiOutputDevice`, `MidiInputDevice`, `MidiOutputStandIn`).
+  (`MidiOutputDevice`, `MidiInputDevice`).
 - Don't press Load, Append or Save: the native file dialog blocks the Editor until a person closes it.
 
 ## How they work
@@ -77,7 +79,7 @@ once it had had its time counts as failed. A pause (`~~~`) doesn't: it says that
 | `OpenPointsHarness` | What was settled after the test plan's review (2026-12-23): Direction and Clock › Mode go straight to the option picked, a file slower than 10 BPM, Play after moving from a pause, what's locked while armed, takes with Undo and past the twentieth, a key set with Ctrl on the Mac, the Random count slider with Rec results on, quitting while playing, clearing what's empty, one Stop, Undo of a load, of a deletion's loop range and of Sound values, a latched run as one undo step, a file's canvas with Load sends off, a slider moved while playing. Written to compile against the code before too (prints PASS / FAIL) | `Setup`, `Straight`, `SlowFile`, `Resume`, `Locked`, `TakesUndo`, `TakesKept`, `OtherModifier`, `DragStart` then `DragPoll` (a simulated mouse, a few seconds; leave the real one alone meanwhile), `Quit`, `Empty`, `StopOnce`, `LoadUndone`, `SoundUndone`, `LatchedRun`, `CanvasHeld`, `LiveSlider`, `Cleanup` |
 | `VoiceHarness` | Record › Voice: its switches, the Status voice check, Keys from notes passed on, Hold kept in the take, the click while armed (after `RecordTestHarness Setup`) | `Switches`, `KeyOn`, `KeyOff`, `HoldOff`, `Check` (Unity must run before it), `Arm`, `Beats`, `Disarm` |
 | `CaptureHarness` | Not a test: stages the app for pictures (README, mock-up boards, before / after sheets) | `Stage <file.mid>` (loads a file as Load does, without the dialog; a silent output readies the transport; In / Out labelled "Tempera"), `Goto <n>` (frame n) |
-| `SuiteHarness` | Not a test: keeps the Editor running for `run-all.sh`, which calls it at the start of each play session | `Watch <file>` (until play mode ends, resumes the Editor whenever it's paused, and adds a line to the file saying why) |
+| `SuiteHarness` | Not a test: keeps the Editor running for `run-all.sh`, which calls it at the start of each play session | `Watch <file>` (throws if the app has MIDI ports; until play mode ends, resumes the Editor whenever it's paused, and adds a line to the file saying why) |
 
 In `TemperaTestHarness`, `play` reaches the frame manager through `Update`, so put `play` and the next step in
 separate runs.

@@ -176,22 +176,30 @@ class Midi:
         self.close()
 
     # ports
-    def output(self, name):
-        """A port the app sees as an output: everything sent to it is kept (since, messages)."""
-        return self.cmd("dst " + name)
+    def output(self, name, gear=False):
+        """A port the app sees as an output: everything sent to it is kept (since, messages). gear: one that looks like real
+        gear's, which the drive build is to leave alone."""
+        return self.cmd(("gear " if gear else "") + "dst " + name)
 
-    def input(self, name):
+    def input(self, name, gear=False):
         """A port the app sees as an input, which the tests send from."""
-        return self.cmd("src " + name)
+        return self.cmd(("gear " if gear else "") + "src " + name)
 
     def remove(self, name):
         return self.cmd("del " + name)
 
+    def _listed(self, mark):
+        line = self.cmd("ports")
+        lines = line[1] if isinstance(line, tuple) else []
+        return [tuple(l.split(" ", 2)[1:]) for l in lines if l.startswith(mark + " ")]
+
     def ports(self):
-        line, lines = self.cmd("ports"), []
-        if isinstance(line, tuple):
-            lines = line[1]
-        return [tuple(l.split(" ", 2)[1:]) for l in lines]
+        """The virtual ports on this Mac, which are all that the drive build sees: [("src" or "dst", name)]."""
+        return self._listed("P")
+
+    def gear(self):
+        """The ports of real gear, which it doesn't."""
+        return self._listed("G")
 
     # sending to the app
     def send(self, port, *data):
@@ -252,10 +260,13 @@ class Midi:
 # ---- the app ----
 
 class TemperaMental:
-    def __init__(self, build=BUILD, work=WORK, fresh=True, args=(), timeout=60, background=True):
+    def __init__(self, build=BUILD, work=WORK, fresh=True, args=(), timeout=60, background=True, out=MONITOR):
         self.build = build
         self.work = work
         self.fresh = fresh
+        # the port a fresh start has as Out, saved as if it had been chosen before (the plan's "Start afresh"). None
+        # leaves that out, as on a true first start, where Out stays empty unless there's a Tempera
+        self.out = out
         self.args = list(args)
         self.timeout = timeout
         self.background = background
@@ -306,6 +317,8 @@ class TemperaMental:
                     os.rename(self.home, os.path.join(trash, "home-%d" % time.time_ns()))
             # its settings, kept by macOS under the drive build's own identity (never the user's com.ezoray.TemperaMental)
             subprocess.run(["defaults", "delete", DOMAIN], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if self.out:
+                subprocess.run(["defaults", "write", DOMAIN, "MidiOutputDevice", "-string", self.out], check=True)
         os.makedirs(os.path.join(self.home, "Library", "Preferences"), exist_ok=True)
         if os.path.isdir(self.channel):
             shutil.rmtree(self.channel)

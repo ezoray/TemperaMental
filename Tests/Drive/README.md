@@ -10,6 +10,8 @@ with virtual MIDI ports in place of the Tempera and a monitor.
   commands as JSON files from `<folder>/in` and writes answers to `<folder>/out`. It adds a virtual mouse and keyboard to
   the Input System and turns the real ones off, so the user's own mouse and keys can't disturb a run. It also answers the
   file dialogs (`MidiFileService.StandIn`) with paths it was given.
+- **`Assets/Runtime/Scripts/Midi/Devices/Services/MidiPorts.cs`**: with `TM_DRIVE` the app has only virtual MIDI ports.
+  Real gear can stay connected: the build doesn't list it, open it or send to it. `python3 gear_test.py` checks that (10 s).
 - **`midi/tmmidi.c`**: a CoreMIDI helper (`midi/make.sh` builds `Builds/Drive/tmmidi`). It makes the ports "TM Monitor"
   (the app's Out), "TM Sender" (the app's In: the Tempera's notes, clock) and "TM Keys" (Keys from). It reports what
   arrives with times, and sends at set moments (clock pulses with a spin for the last 1.5 ms).
@@ -31,7 +33,7 @@ python3 run.py M397 compose-12 play-8    # checks by number or draft id
 python3 run.py mac-compose-drawing       # a section's scripted checks
 ```
 
-Each check starts the build afresh with no settings (about 5 s, playing ones about 9 s). Results go to
+Each check starts the build afresh, with no settings but TM Monitor as Out (about 5 s, playing ones about 9 s). Results go to
 `Builds/Drive/results/<number>.json`, with any pictures beside them. The verdicts are pass, fail, partial (a part left to
 a person, named), manual and error (the script couldn't finish).
 

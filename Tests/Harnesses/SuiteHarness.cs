@@ -1,10 +1,13 @@
 using System;
 using System.IO;
+using System.Linq;
+using TemperaMental.Midi.Devices;
 using UnityEditor;
 using UnityEngine;
 
 // Not a test: run-all.sh calls Watch at the start of each play session. An error logged in play mode pauses the Editor
 // (the Console's Error Pause), Unity's own errors included, and whatever waits for Unity's frames then never finishes.
+// It also sees that the session has no MIDI ports, as play.sh starts it: what the harnesses do must never reach real gear.
 public static class SuiteHarness
 {
     static string path, reason;
@@ -15,6 +18,12 @@ public static class SuiteHarness
     // purpose resumes the Editor itself before the next update, so it leaves no line
     public static string Watch(string file)
     {
+        var devices = UnityEngine.Object.FindAnyObjectByType<DeviceManager>();
+        if (devices == null || !EditorApplication.isPlaying) throw new InvalidOperationException("The app isn't in play mode");
+
+        string ports = string.Join(", ", devices.ConnectedOutputs.Union(devices.ConnectedInputs));
+        if (ports != "") throw new InvalidOperationException("The app has MIDI ports (" + ports + "): start play mode with play.sh");
+
         path = file;
         if (EditorApplication.isPaused) Heard("something before this began to watch, see the Editor's log", null, LogType.Error);
         Application.logMessageReceivedThreaded += Heard;

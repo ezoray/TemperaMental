@@ -5,7 +5,8 @@
 # play mode when done. Most entries print measurements to read, not PASS / FAIL: compare with the last good run.
 # The log ends with the counts, which are printed too, after the lines behind them; the exit status is 1 if anything failed.
 #   FAIL   a check that failed, or an entry that never finished or said nothing
-#   !!!    an entry that didn't run or threw
+#   !!!    an entry that didn't run or threw. A session that has MIDI ports is one too, and ends the run there: what the
+#          harnesses do must never reach anyone's gear
 #   ~~~    the Editor was paused, by an error of the app's or of Unity's own, and SuiteHarness resumed it
 cd "$(dirname "$0")/../.."
 P=--project-path=$PWD
@@ -17,10 +18,18 @@ mkdir -p "$(dirname "$LOG")"
 
 fresh() {
   notes
-  unity command editor.playmode stop $P --result-only >/dev/null 2>&1; sleep 2
-  unity command editor.playmode start $P --result-only >/dev/null 2>&1; sleep 6
-  local said
-  said=$($R SuiteHarness Watch "$NOTES" 2>&1) || echo "!!! run failed: SuiteHarness Watch: $said" >> $LOG
+  local said try
+  if said=$(./Tests/Harnesses/play.sh 2>&1); then
+    sleep 6
+    # on a busy Mac play mode can take longer than that to start
+    for try in {1..5}; do
+      said=$($R SuiteHarness Watch "$NOTES" 2>&1) && return
+      [[ $said == *"MIDI ports"* ]] && break
+      sleep 5
+    done
+  fi
+  echo "!!! the run ended here: $said" >> $LOG
+  finish
 }
 run() {
   notes
@@ -34,6 +43,21 @@ run() {
 }
 notes() { [ -s $NOTES ] && cat $NOTES >> $LOG && : > $NOTES }
 pause() { sleep "$1"; }
+count() { grep -cE "$1" $LOG }
+# stops play mode, puts the settings back (which needs no play mode), and ends with the counts
+finish() {
+  unity command editor.playmode stop $P --result-only >/dev/null 2>&1; sleep 2
+  notes; rm -f $NOTES
+  if grep -q '^### UiHarness Prefs$' $LOG; then
+    run UiHarness RestorePrefs "$(sed -n '/^### UiHarness Prefs$/{n;p;q;}' $LOG)"
+  fi
+  local failed=$(count 'FAIL|^!!!')
+  local counts="passed $(count '^ *PASS'), failed $failed, entries $(count '^###'), pauses $(count '^~~~')"
+  grep -nE 'FAIL|^!!!|^~~~' $LOG
+  echo $counts
+  echo "===== done\n$counts" >> $LOG
+  [ $failed -eq 0 ]; exit
+}
 
 fresh
 run UiHarness Prefs
@@ -191,13 +215,4 @@ run UiHarness Pulses 2
 run UiHarness StopPlayback
 run UiHarness State
 
-run UiHarness RestorePrefs "$(sed -n '/^### UiHarness Prefs$/{n;p;q;}' $LOG)"
-unity command editor.playmode stop $P --result-only >/dev/null 2>&1
-notes; rm -f $NOTES
-count() { grep -cE "$1" $LOG }
-failed=$(count 'FAIL|^!!!')
-counts="passed $(count '^ *PASS'), failed $failed, entries $(count '^###'), pauses $(count '^~~~')"
-grep -nE 'FAIL|^!!!|^~~~' $LOG
-echo $counts
-echo "===== done\n$counts" >> $LOG
-[ $failed -eq 0 ]
+finish

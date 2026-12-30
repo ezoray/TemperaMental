@@ -9,12 +9,14 @@
 //
 // Commands:
 //   dst <name> | src <name> | del <name>       make or remove a virtual port
+//   gear dst <name> | gear src <name>           make one that looks like real gear's, which a MIDI driver owns
 //   send <name>|<hex…>                          send now from a source
 //   at <name>|<ns> <hex…>                       send at a moment (ns of CLOCK_UPTIME_RAW, as "now" gives)
 //   every <name>|<start ns> <step ns> <count> <hex…>   send count times, step apart (clock pulses)
 //   cancel [<name>]                             drop what is waiting to be sent (from one source, or all)
 //   now                                         "ok <ns>"
-//   ports                                       every source and destination on the system: "P src|dst <name>" lines
+//   ports                                       every source and destination on the system: "P src|dst <name>" lines, "G …"
+//                                               for real gear's (or one made to look like it)
 //   quit
 //
 // Times are CLOCK_UPTIME_RAW in nanoseconds, which Python reads as time.clock_gettime_ns(time.CLOCK_UPTIME_RAW).
@@ -145,6 +147,15 @@ static int ParseHex(char *text, Byte *bytes)
 
 static CFStringRef CF(const char *text) { return CFStringCreateWithCString(NULL, text, kCFStringEncodingUTF8); }
 
+// every port of a real device has the name of the driver that owns it; a virtual one has none
+static int IsGear(MIDIEndpointRef e)
+{
+    CFStringRef driver = NULL;
+    if (MIDIObjectGetStringProperty(e, kMIDIPropertyDriverOwner, &driver) != noErr || driver == NULL) return 0;
+    CFRelease(driver);
+    return 1;
+}
+
 static void ListPorts(void)
 {
     for (int kind = 0; kind < 2; kind++)
@@ -157,7 +168,7 @@ static void ListPorts(void)
             MIDIObjectGetStringProperty(e, kMIDIPropertyDisplayName, &name);
             char text[256] = "?";
             if (name) { CFStringGetCString(name, text, sizeof text, kCFStringEncodingUTF8); CFRelease(name); }
-            Say("P %s %s", kind == 0 ? "src" : "dst", text);
+            Say("%s %s %s", IsGear(e) ? "G" : "P", kind == 0 ? "src" : "dst", text);
         }
     }
 }
@@ -169,6 +180,13 @@ static void Command(char *line)
     if (strcmp(line, "now") == 0) { Say("ok %llu", (unsigned long long)Now()); return; }
     if (strcmp(line, "ports") == 0) { ListPorts(); Say("ok"); return; }
     if (strcmp(line, "quit") == 0) { Say("ok"); exit(0); }
+    int isGear = strcmp(line, "gear") == 0;
+    if (isGear)
+    {
+        line = rest;
+        rest = strchr(line, ' ');
+        if (rest) *rest++ = 0; else rest = line + strlen(line);
+    }
     if (strcmp(line, "dst") == 0 || strcmp(line, "src") == 0)
     {
         if (FindPort(rest) >= 0) { Say("err %s exists", rest); return; }
@@ -181,6 +199,8 @@ static void Command(char *line)
         OSStatus status = port->isSource ? MIDISourceCreate(client, name, &port->ref)
                                          : MIDIDestinationCreate(client, name, Received, (void *)(intptr_t)index, &port->ref);
         CFRelease(name);
+        if (status == noErr && isGear)
+            status = MIDIObjectSetStringProperty(port->ref, kMIDIPropertyDriverOwner, CFSTR("com.example.driver"));
         if (status != noErr) { port->ref = 0; Say("err create %d", (int)status); return; }
         Say("ok");
         return;

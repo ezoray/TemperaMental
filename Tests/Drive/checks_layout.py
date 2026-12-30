@@ -301,6 +301,7 @@ def layout_14(app, midi, ev):
 
 @check("layout-15")
 def layout_15(app, midi, ev):
+    afresh(app, midi, out=None)
     pick(app, "InDevice", "None")
     pair = Pair(midi, "Tempera")
     try:

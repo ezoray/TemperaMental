@@ -17,6 +17,7 @@ import fcntl
 import json
 import os
 import subprocess
+import sys
 import time
 import traceback
 
@@ -106,6 +107,16 @@ def run(draft_id, pid):
         return run_alone(draft_id, pid)
 
 
+def leave_gear_alone(app, midi):
+    """Ends the run if the build has a port of real gear: what the checks send must never reach anyone's gear."""
+    gear = {name for _, name in midi.gear()} - {name for _, name in midi.ports()}
+    if not gear:
+        return
+    had = gear & {name for menu in ("OutDevice", "InDevice") for name in app.one(name=menu).get("choices") or []}
+    if had:
+        sys.exit("The drive build has the ports of real gear (%s), which it's to leave alone (MidiPorts.cs)" % ", ".join(sorted(had)))
+
+
 def run_alone(draft_id, pid):
     fn = CHECKS[draft_id]
     os.makedirs(RESULTS, exist_ok=True)
@@ -116,6 +127,7 @@ def run_alone(draft_id, pid):
     ev = Ev(pid, app)
     try:
         app.start()
+        leave_gear_alone(app, midi)
         fn(app, midi, ev)
     except Exception as e:
         error = "%s: %s" % (type(e).__name__, e)

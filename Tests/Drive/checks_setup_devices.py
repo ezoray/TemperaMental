@@ -11,7 +11,7 @@ from drive import MONITOR, MONITOR2, SENDER, KEYS
 from plan import check
 from setup_helpers import (afresh, with_monitor2, Pair, pick, open_menu, open_items, close_menu, click_item, shown_value,
                            value_anywhere, history, texts_of, open_settings, open_log, log_shown, wait_status, watched,
-                           ends_with, wait_history, clock_count, lit, defaults_read)
+                           ends_with, wait_history, clock_count, lit)
 
 SELECT = "Choose a device"
 NONE_THERE = "Connect a device"
@@ -51,6 +51,15 @@ def transport_state(app):
     return {n: app.one(name=n) for n in ("PlayPause", "Stop", "Hold")}
 
 
+def out_and_transport(app):
+    """What Out shows, then whether Play, Stop and Hold can be pressed."""
+    t = transport_state(app)
+    return shown_value(app, "OutDevice", "Header"), t["PlayPause"]["enabled"], t["Stop"]["enabled"], t["Hold"]["enabled"]
+
+
+OUT_EMPTY = (SELECT, False, False, False)
+
+
 def tempera_note(midi, note, channel=16, velocity=100, port=SENDER):
     midi.send(port, 0x90 | (channel - 1), note, velocity)
 
@@ -70,7 +79,7 @@ def in_red(app, starts):
 def setup_81(app, midi, ev):
     pair = Pair(midi, "Tempera")
     try:
-        afresh(app, midi)
+        afresh(app, midi, out=None)
         ev.equal(shown_value(app, "OutDevice", "Header"), "Tempera", "the header's Out shows “Tempera”")
         h = texts_of(history(app))
         ev.expect("Out: Tempera" in h, "the Log has “Out: Tempera”", repr(h))
@@ -82,7 +91,7 @@ def setup_81(app, midi, ev):
 def setup_82(app, midi, ev):
     pair = Pair(midi, "Tempera")
     try:
-        afresh(app, midi)
+        afresh(app, midi, out=None)
         ev.equal(shown_value(app, "InDevice", "Header"), "Tempera", "the header's In shows “Tempera”")
         h = texts_of(history(app))
         ev.expect("In: Tempera" in h, "the Log has “In: Tempera”", repr(h))
@@ -92,36 +101,24 @@ def setup_82(app, midi, ev):
 
 @check("setup-83")
 def setup_83(app, midi, ev):
+    app.stop()
+    midi.output(MONITOR2)
+    mark = midi.mark()
+    afresh(app, midi, out=None)
     ports = midi.ports()
-    ev.note("ports on the Mac: %r" % (ports,))
     ev.expect(not any(name == "Tempera" for _, name in ports), "(no port is named “Tempera”)", repr(ports))
+    app.wait(seconds=0.5)
+    want = "Tempera not found: choose a port as Out (top right)"
+    ev.equal(app.status(), want, "the message line reads “%s”" % want)
+    ev.equal(out_and_transport(app), OUT_EMPTY, "Out shows “Choose a device”, and Play, Stop and Hold are dimmed")
+    app.click_cell(1, 1)
+    app.wait(seconds=0.5)
+    got = {port: midi.texts(mark, port=port, clock=True) for port in (MONITOR, MONITOR2)}
+    ev.equal(got, {MONITOR: [], MONITOR2: []}, "nothing arrives at either output, a drawn emitter included")
     open_menu(app, "OutDevice", "Header")
     items = [l for l, _, _ in open_items(app)]
     close_menu(app)
-    first = next((l for l in items if l not in (SELECT, NONE_THERE)), None)
-    ev.expect(first is not None and shown_value(app, "OutDevice", "Header") == first,
-              "Out shows the first port in the list", "list %r, Out shows %r" % (items, shown_value(app, "OutDevice", "Header")))
-    h = texts_of(history(app))
-    ev.expect("Out: %s" % first in h, "the Log has “Out: <that port>”", repr(h))
-
-    before = len(h)
-    midi.remove(first)
-    wait_entry(app, "Device disconnected: " + first, after=before)
-    midi.output(first)
-    wait_entry(app, "Out: %s" % first, after=before)
-    ev.equal(shown_value(app, "OutDevice", "Header"), first, "it goes and comes back, and is Out again")
-
-    app.stop()
-    midi.remove(first)
-    midi.output(MONITOR2)
-    midi.output(first)
-    app.restart()
-    open_menu(app, "OutDevice", "Header")
-    items = [l for l, _, _ in open_items(app) if l not in (SELECT, NONE_THERE)]
-    close_menu(app)
-    ev.expect(items[0] == MONITOR2 and shown_value(app, "OutDevice", "Header") == first,
-              "at the next start, with TM Monitor 2 listed before it, Out is still that port",
-              "list %r, Out shows %r" % (items, shown_value(app, "OutDevice", "Header")))
+    ev.equal((items[:1], sorted(items[1:])), ([SELECT], [MONITOR, MONITOR2]), "Out's list has “Choose a device”, then both outputs")
 
 
 @check("setup-84")
@@ -396,14 +393,13 @@ def setup_97(app, midi, ev):
 def setup_98(app, midi, ev):
     pair = Pair(midi, "Tempera")
     try:
-        afresh(app, midi)
+        afresh(app, midi, out=None)
         ev.equal(shown_value(app, "OutDevice", "Header"), "Tempera", "(Out is Tempera at the first start)")
         app.stop()
         pair.remove()
         app.restart()
         start_out = shown_value(app, "OutDevice", "Header")
-        ev.note("Out at the second start, without Tempera: %r; the saved Out then: %r"
-                % (start_out, defaults_read("MidiOutputDevice")))
+        ev.equal(start_out, SELECT, "after step 4 Out shows “Choose a device”, though TM Monitor is there")
         before = len(history(app))
         pair.add()
         wait_entry(app, "Device connected: Tempera", after=before)

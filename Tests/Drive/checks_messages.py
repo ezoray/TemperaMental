@@ -30,8 +30,8 @@ def in_sender(app):
 
 
 def no_outputs(app, midi, ev):
-    """Start afresh with no MIDI output: the helper's own is removed. Another one on this Mac would be chosen instead, so
-    say so."""
+    """Start afresh with no MIDI output: the helper's own is removed. Another app's on this Mac would still be there, so say
+    so."""
     afresh(app, midi, remove=(MONITOR,))
     left = [name for kind, name in midi.ports() if kind == "dst"]
     ev.expect(not left, "(no MIDI output is there)", "still there: %r" % left)

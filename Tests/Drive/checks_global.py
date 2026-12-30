@@ -947,25 +947,12 @@ def global_50(app, midi, ev):
     ev.equal(u, False, "↩ is locked")
 
 
-MIDI_PORTS_JS = r"""
-ObjC.import('CoreMIDI');
-function name(ref) {
-  const out = Ref();
-  if ($.MIDIObjectGetStringProperty(ref, $.kMIDIPropertyDisplayName, out) != 0) return null;
-  return ObjC.unwrap(ObjC.castRefToObject(out[0]));
-}
-function run(argv) {
-  const src = [], dst = [];
-  for (let i = 0; i < $.MIDIGetNumberOfSources(); i++) src.push(name($.MIDIGetSource(i)));
-  for (let i = 0; i < $.MIDIGetNumberOfDestinations(); i++) dst.push(name($.MIDIGetDestination(i)));
-  return JSON.stringify({sources: src, destinations: dst});
-}
-"""
-
-
-def system_ports():
-    """The Mac's MIDI ports (CoreMIDI): {"sources": inputs, "destinations": outputs}."""
-    return json.loads(_osa(MIDI_PORTS_JS, js=True))
+def system_ports(midi):
+    """The Mac's MIDI ports: {"sources": inputs, "destinations": outputs}, without those of real gear, which the drive
+    build leaves alone."""
+    ports = midi.ports()
+    return {"sources": [name for kind, name in ports if kind == "src"],
+            "destinations": [name for kind, name in ports if kind == "dst"]}
 
 
 def open_menu(app, name, index=0):
@@ -993,7 +980,7 @@ def menu_items(app):
 def global_51(app, midi, ev):
     items = open_menu(app, "InDevice")
     texts = [t for t, _ in items]
-    inputs = system_ports()["sources"]
+    inputs = system_ports(midi)["sources"]
     app.key("esc")
     ev.expect(texts[:2] == ["Choose a device", "None"] and sorted(texts[2:]) == sorted(inputs) and SENDER in texts and KEYS in texts,
               "The list starts with “Choose a device” and “None”, then every connected input port, the sender (TM Sender) and "
@@ -1004,7 +991,7 @@ def global_51(app, midi, ev):
 def global_52(app, midi, ev):
     in_use = app.text("OutDevice")
     items = open_menu(app, "OutDevice")
-    outputs = system_ports()["destinations"]
+    outputs = system_ports(midi)["destinations"]
     app.key("esc")
     texts = [t for t, _ in items]
     ticked = [t for t, on in items if on]
@@ -1040,8 +1027,8 @@ def global_55(app, midi, ev):
 
 @check("global-56")
 def global_56(app, midi, ev):
-    # Plan correction: a fresh start already has the monitor as Out (the app picks the first output when there's no
-    # Tempera), so choosing it again changes nothing and says nothing. The check chooses another port, TM Monitor 2.
+    # Plan correction: a fresh start already has the monitor as Out, so choosing it again changes nothing and says
+    # nothing. The check chooses another port, TM Monitor 2.
     from checks_play_loop import add_monitor2
     add_monitor2(app, midi)
     app.page("Setup")

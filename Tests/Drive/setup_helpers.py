@@ -1,13 +1,12 @@
 """Helpers for the setup area's checks (checks_setup_*.py): ports that come and go, the menus and their copies, the Log,
 the MIDI log file, tooltips, quitting.
 
-The plan's Terms: "Start afresh" starts the build with no settings and the helper's ports TM Monitor (output), TM Sender
-and TM Keys (inputs); "another output" is TM Monitor 2. plan.run starts the build before a check with the first three
-only, so a check that needs other ports at the start calls afresh(), which quits, changes the ports and starts afresh
-again (5 s more, but a true first start with those ports)."""
+The plan's Terms: "Start afresh" starts the build with no settings but Out, which is TM Monitor, and with the helper's
+ports TM Monitor (output), TM Sender and TM Keys (inputs); "another output" is TM Monitor 2. plan.run starts the build
+before a check with the first three only, so a check that needs other ports at the start, or no Out chosen yet, calls
+afresh(), which quits, changes the ports and starts afresh again (5 s more)."""
 
 import os
-import subprocess
 import time
 
 from drive import Midi, WORK, DOMAIN, MONITOR, MONITOR2, SENDER, KEYS, DriveError
@@ -19,8 +18,9 @@ MIDI_LOG_PREV = os.path.join(MIDI_LOG_DIR, "midi-monitor.prev.log")
 
 # ---- starting with other ports ----
 
-def afresh(app, midi, outputs=(), inputs=(), remove=()):
-    """Start afresh again, with ports removed and added first (the helper's own: the main Midi())."""
+def afresh(app, midi, outputs=(), inputs=(), remove=(), out=MONITOR):
+    """Start afresh again, with ports removed and added first (the helper's own: the main Midi()). out=None: no Out has been
+    chosen yet, a true first start."""
     app.stop()
     for name in remove:
         midi.remove(name)
@@ -28,7 +28,7 @@ def afresh(app, midi, outputs=(), inputs=(), remove=()):
         midi.output(name)
     for name in inputs:
         midi.input(name)
-    app.fresh = True
+    app.fresh, app.out = True, out
     app.start()
 
 
@@ -277,8 +277,3 @@ def bpm(app):
     """Tempo's BPM (every copy shows the same; Setup has none shown, so a hidden one is read there)."""
     shown = app.find(name="BpmValue")
     return (shown or app.find(name="BpmValue", hidden=True))[0].get("text")
-
-
-def defaults_read(key):
-    r = subprocess.run(["defaults", "read", DOMAIN, key], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None

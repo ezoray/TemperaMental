@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Runs one entry point of a harness in the open Unity Editor (play mode) and prints its result.
+# Runs one entry point of a harness in the open Unity Editor (play mode: ./Tests/Harnesses/play.sh) and prints its result.
 #   ./Tests/Harnesses/run.sh <Harness> <Entry> [argument]
 #   e.g. ./Tests/Harnesses/run.sh EventsTestHarness Play internal
 set -e
@@ -12,8 +12,9 @@ harness="$1"
 entry="$2"
 args=()
 if [ -n "$3" ]; then args=(--args "[\"$3\"]"); fi
+# the CLI fails when the entry throws, and its answer says why
 out=$(cd "$project" && unity command --project-path="$project" script run --file "Tests/Harnesses/$harness.cs" \
-  --entry "$harness.$entry" "${args[@]}" --timeout 120 --result-only --no-banner 2>&1)
+  --entry "$harness.$entry" "${args[@]}" --timeout 120 --result-only --no-banner 2>&1) || true
 python3 -c '
 import sys, json
 s = sys.argv[1]
@@ -27,5 +28,6 @@ if d.get("success"):
 else:
     for diag in d.get("diagnostics") or []:
         print("line", diag.get("line"), ":", diag.get("message"))
-    print(d.get("error") or d.get("errors") or d)
+    # what was thrown and where, without the rest of the stack
+    print("\n".join(str(d.get("errorDetails") or d.get("error") or d.get("errors") or d).split("\n")[:2]))
     sys.exit(1)' "$out"
