@@ -61,13 +61,14 @@ namespace TemperaMental.Settings
         // Send with nowhere to send it
         public bool IsClockToNone => clockTo == clockToNone;
 
-        // raised in Start rather than Awake so every listener has finished its own Awake
+        // raised in Start rather than Awake so every listener has finished its own Awake. The mode comes last, as it sets the
+        // clock going: by then it's known where it goes, or comes from
         private void Start()
         {
-            RaiseClockMode();
             onSendStartStopChanged?.Invoke(isStartStopSent);
             onClockFromChanged?.Invoke(clockFrom);
             onClockToChanged?.Invoke(clockTo);
+            RaiseClockMode();
         }
 
         // steps through Internal, Send and Receive, wrapping around

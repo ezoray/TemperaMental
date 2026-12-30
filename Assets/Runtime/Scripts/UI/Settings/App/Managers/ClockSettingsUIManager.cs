@@ -9,9 +9,10 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Settings.App
 {
-    // The clock, in the Play page's Clock section: Mode, Clock to (a menu, with a warning in Send while it's None or a
-    // port that isn't connected), Clock from (a menu, dimmed outside Receive) and Start/Stop, with a line of help that a
-    // warning takes the place of. Setup › Ports has the same two menus, with the warning in place of the note under each.
+    // The clock, in the Play page's Clock section: Mode, Clock to (a menu, with a warning in Send while it's None, a port
+    // that isn't connected, or the same as an Out that hasn't been chosen), Clock from (a menu, dimmed outside Receive) and
+    // Start/Stop, with a line of help that a warning takes the place of. Setup › Ports has the same two menus, with the
+    // warning in place of the note under each.
     // ClockTo / ClockFrom (no elements) step through the choices, for the harnesses.
     public class ClockSettingsUIManager : MonoBehaviour
     {
@@ -111,11 +112,12 @@ namespace TemperaMental.UI.Settings.App
         private void ShowWarning()
         {
             bool isMissing = devices != null && devices.IsClockOutputMissing;
+            bool isWithoutOut = devices != null && devices.IsClockWithoutOutput;
 
-            UiRoot.SetText("ClockToWarning", isMissing
-                ? "! Not connected, so nothing goes out"
+            UiRoot.SetText("ClockToWarning", isMissing ? "! Not connected, so nothing goes out"
+                : isWithoutOut ? "! No Out chosen, so nothing goes out"
                 : "! Nothing goes out until you choose where");
-            bool isToWarned = mode == ClockMode.Send && (isClockToNone || isMissing);
+            bool isToWarned = mode == ClockMode.Send && (isClockToNone || isMissing || isWithoutOut);
             SetWarning("ClockTo", isToWarned);
 
             // and only Receive listens for one

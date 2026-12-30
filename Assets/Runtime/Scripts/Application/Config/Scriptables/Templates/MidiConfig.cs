@@ -56,9 +56,6 @@ namespace TemperaMental.Applications.Config
         public string OutputDevicePrefsKey = "MidiOutputDevice";
         public string InputDevicePrefsKey = "MidiInputDevice";
 
-        // the output the app fell back on, while it hasn't been replaced by a chosen one
-        public string OutputStandInPrefsKey = "MidiOutputStandIn";
-
         // midi monitor: logs everything received and sent, to a file in Application.persistentDataPath
         public bool MonitorEnabled = true;
         public bool MonitorToConsole = true;

@@ -16,7 +16,8 @@ namespace TemperaMental.Midi.Devices
     // Finds MIDI devices and opens the chosen output (emitter CCs, clock out) and input (Tempera notes, clock in).
     // Device changes are polled under Windows, which has no callbacks, and reported by DevicesWatcher elsewhere.
     // The last chosen devices are remembered, selected at start-up and selected again when they reconnect. Without them, a
-    // Tempera is, at start-up or when it's switched on later. In can be left at None, which is remembered too.
+    // Tempera is, at start-up or when it's switched on later. No other device is ever selected by itself: it would be sent
+    // what's meant for a Tempera. In can be left at None, which is remembered too.
     // Initial and reconnect selection go through the dropdowns (onInitial...Found), the same path as a user's choice.
     public class DeviceManager : MonoBehaviour
     {
@@ -24,18 +25,12 @@ namespace TemperaMental.Midi.Devices
         float pollingInterval;
         string outputPrefsKey;
         string inputPrefsKey;
-        string standInPrefsKey;
 
         List<string> connectedOutputs = new List<string>();
         List<string> connectedInputs = new List<string>();
 
         OutputDevice currentOutput;
         string currentOutputName;
-
-        // the port Out fell back on, at a start-up with neither the last used one nor a Tempera connected; "" once any other
-        // has been chosen. It's remembered apart from the last used one, and gives way when that or a Tempera turns up
-        string standIn;
-        string standInToOpen;
 
         InputDevice currentInput;
         string currentInputName;
@@ -103,8 +98,6 @@ namespace TemperaMental.Midi.Devices
             pollingInterval = ConfigRegistry.Midi.PollingInterval;
             outputPrefsKey = ConfigRegistry.Midi.OutputDevicePrefsKey;
             inputPrefsKey = ConfigRegistry.Midi.InputDevicePrefsKey;
-            standInPrefsKey = ConfigRegistry.Midi.OutputStandInPrefsKey;
-            standIn = PlayerPrefs.GetString(standInPrefsKey, "");
             clockToNone = ConfigRegistry.Midi.ClockToNoneValue;
             isInputNone = PlayerPrefs.GetString(inputPrefsKey, "") == clockToNone;
             keysChoice = PlayerPrefs.GetString(KeysPrefsKey, "");
@@ -195,7 +188,7 @@ namespace TemperaMental.Midi.Devices
             if (clockInput != null && clockInputName == name) return clockInput;
             if (keysInput != null && keysInputName == name) return keysInput;
 
-            InputDevice device = InputDevice.GetByName(name);
+            InputDevice device = MidiPorts.GetInput(name);
 
             try
             {
@@ -353,6 +346,9 @@ namespace TemperaMental.Midi.Devices
         // Clock to names a port that isn't there (or wouldn't open), so the clock goes nowhere until it's back
         public bool IsClockOutputMissing => WantedClockOutput != null && clockOutput == null;
 
+        // Clock to is the same as Out, and there's no Out, so the clock goes nowhere until one is chosen
+        public bool IsClockWithoutOutput => clockOutputChoice == "" && currentOutput == null;
+
         // "" for the same device as In, otherwise an input name
         public void SetClockInput(string choice)
         {
@@ -410,7 +406,7 @@ namespace TemperaMental.Midi.Devices
                 {
                     try
                     {
-                        clockOutput = OutputDevice.GetByName(wantedOutput);
+                        clockOutput = MidiPorts.GetOutput(wantedOutput);
                         clockOutput.PrepareForEventsSending();
                         clockOutputName = wantedOutput;
                         if (!isOutputPicked) LogMan.Log($"Clock to: {wantedOutput}");
@@ -496,38 +492,26 @@ namespace TemperaMental.Midi.Devices
             return preferred == keysChoice ? null : preferred;
         }
 
-        private void ChooseOutput(string name, bool isStandIn)
-        {
-            standInToOpen = isStandIn ? name : null;
-            onInitialDeviceFound?.Invoke(name);
-        }
-
         private void HandleInitialSelection()
         {
-            if (connectedOutputs.Count > 0)
-            {
-                string output = PreferredOutput(connectedOutputs);
+            string output = PreferredOutput(connectedOutputs);
+            if (output != null) onInitialDeviceFound?.Invoke(output);
 
-                if (output != null) ChooseOutput(output, isStandIn: false);
-                else ChooseOutput(connectedOutputs.Contains(standIn) ? standIn : connectedOutputs[0], isStandIn: true);
-            }
-
-            // In has no stand-in: only the last used one or a Tempera is opened without being asked for
             string input = PreferredInput(connectedInputs);
             if (input != null) onInitialInputDeviceFound?.Invoke(input);
 
             // after In's message, and a warning, so the first page's hint leaves it on the message line
             if (connectedOutputs.Count == 0)
                 LogMan.LogWarning(connectedInputs.Count == 0 ? "No MIDI devices detected" : "No MIDI outputs detected");
+            else if (output == null)
+                LogMan.LogWarning($"{PlayerPrefs.GetString(outputPrefsKey, primaryDevice)} not found: choose a port as Out (top right)");
         }
 
         // a port chosen by hand is never replaced
         private void ReselectReconnected(List<string> addedOutputs, List<string> addedInputs)
         {
-            string output = currentOutput == null || currentOutputName == standIn ? PreferredOutput(addedOutputs) : null;
-
-            if (output != null) ChooseOutput(output, isStandIn: false);
-            else if (currentOutput == null && addedOutputs.Contains(standIn)) ChooseOutput(standIn, isStandIn: true);
+            string output = currentOutput == null ? PreferredOutput(addedOutputs) : null;
+            if (output != null) onInitialDeviceFound?.Invoke(output);
 
             string input = currentInput == null ? PreferredInput(addedInputs) : null;
             if (input != null) onInitialInputDeviceFound?.Invoke(input);
@@ -535,9 +519,6 @@ namespace TemperaMental.Midi.Devices
 
         public void SetOutputDevice(string deviceName)
         {
-            bool isStandIn = deviceName == standInToOpen;
-            standInToOpen = null;
-
             try
             {
                 CloseOutput();
@@ -546,13 +527,11 @@ namespace TemperaMental.Midi.Devices
                 // (Windows only lets a port be opened once)
                 if (clockOutputName == deviceName) CloseClockOutput();
 
-                currentOutput = OutputDevice.GetByName(deviceName);
+                currentOutput = MidiPorts.GetOutput(deviceName);
                 currentOutput.PrepareForEventsSending();
                 currentOutputName = deviceName;
 
-                standIn = isStandIn ? deviceName : "";
-                PlayerPrefs.SetString(standInPrefsKey, standIn);
-                if (!isStandIn) PlayerPrefs.SetString(outputPrefsKey, deviceName);
+                PlayerPrefs.SetString(outputPrefsKey, deviceName);
                 PlayerPrefs.Save();
 
                 onDeviceSelected?.Invoke(currentOutput);
@@ -645,7 +624,7 @@ namespace TemperaMental.Midi.Devices
 
             try
             {
-                devices = OutputDevice.GetAll();
+                devices = MidiPorts.GetOutputs();
             }
             catch (Exception ex)
             {
@@ -679,7 +658,7 @@ namespace TemperaMental.Midi.Devices
 
             try
             {
-                devices = InputDevice.GetAll();
+                devices = MidiPorts.GetInputs();
             }
             catch (Exception ex)
             {

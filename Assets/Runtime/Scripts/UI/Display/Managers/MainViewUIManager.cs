@@ -429,6 +429,7 @@ namespace TemperaMental.UI.Display.MainView
         private string SendingStatus()
         {
             if (isClockToNone) return "Clock to: none";
+            if (devices != null && devices.IsClockWithoutOutput) return "Clock to: no Out";
             return devices != null && devices.IsClockOutputMissing ? "Clock to: not connected" : "Sending clock";
         }
 
