@@ -1486,13 +1486,15 @@ def play_72(app, midi, ev):
     out_monitor(app)
     app.page("Play")
     tap_twice(app)
-    ev.note("after two taps: %d" % bpm(app))
-    first = bpm(app)
+    first, rule = bpm(app), tap_bpm(taps(app))
+    ev.note("after two taps: %d (their own times make it %s)" % (first, rule))
     app.wait(seconds=3)
     r = app.click(name="Tap", watch=["Message"], watchFrames=10)
     ev.expect("Tap again to set the BPM" in r["watched"]["Message"], "the message line says “Tap again to set the BPM”",
               r["watched"]["Message"])
-    ev.expect(first == 120 and bpm(app) == 120, "the BPM stays 120", "%d after the two taps, %d after the third" % (
+    # a frame that comes late puts the driver's two taps further apart (532 ms made 113 once): what they gave has to stay,
+    # and it isn't the 128 of a fresh start
+    ev.expect(first == rule != 128 and bpm(app) == first, "the BPM stays 120", "%d after the two taps, %d after the third" % (
         first, bpm(app)))
 
 

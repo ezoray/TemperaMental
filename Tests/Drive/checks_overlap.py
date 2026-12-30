@@ -81,11 +81,13 @@ def measured(app, ev, label, column, row, colours):
         at = 2 * n + 3                       # after the cell's edge, its own bracket and a gap, then a line and a gap a set
         lines += [across[at][1], across[-1 - at][1]]
         gaps += [across[at - 1][1], across[-at][1]]
-        upright = sum(length for _, length in across[:at + 1]) - 1
-        column_down = down(upright)          # through an arm of the set round this one, then this one's upright
+        beside = sum(length for _, length in across[:at + 1])        # the first column past this set's upright
+        # down through an arm of the set round this one, then the middle of this one's upright: the arm can end a pixel
+        # before the upright's last column, and the upright's first one has its corners cut
+        column_down = down(beside - 1 - across[at][1] // 2)
         place = [c for c, _ in column_down].index(colour)
         gaps += [column_down[place - 1][1], column_down[place + 1][1]]
-        arms = [length for c, length in down(upright + 1) if c == colour]
+        arms = [length for c, length in down(beside) if c == colour]
         lines += [arms[0], arms[-1]]
     return lines, gaps, sum(str(c).startswith("#") for line in seen for c in line)
 
