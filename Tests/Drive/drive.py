@@ -435,9 +435,11 @@ class TemperaMental:
     def texts(self, within=None):
         return [e["text"] for e in self.tree(within=within) if "text" in e]
 
-    def click(self, mods=None, button=None, count=None, holdFrames=None, watch=None, watchFrames=None, **kw):
+    def click(self, mods=None, button=None, count=None, holdFrames=None, watch=None, watchFrames=None, mouseFirst=None, **kw):
+        """mouseFirst: the app's own actions hear of the press before UI Toolkit does, as with a real mouse. Otherwise it's
+        the other way round, which matters only where both act on one press (a click that closes a menu over the grid)."""
         return self.send("click", mods=mods, button=button, count=count, holdFrames=holdFrames, watch=watch,
-                         watchFrames=watchFrames, **spec(**kw))
+                         watchFrames=watchFrames, mouseFirst=mouseFirst, **spec(**kw))
 
     def move(self, frames=None, **kw):
         return self.send("move", frames=frames, **spec(**kw))
@@ -568,9 +570,9 @@ class TemperaMental:
         r = self.one(name="Cell%d%d" % (column - 1, 8 - row))["rect"]
         return r[0] + r[2] / 2, r[1] + r[3] / 2
 
-    def click_cell(self, column, row, button=None, mods=None):
+    def click_cell(self, column, row, button=None, mods=None, mouseFirst=None):
         x, y = self.cell_point(column, row)
-        r = self.click(x=x, y=y, button=button, mods=mods, holdFrames=3)
+        r = self.click(x=x, y=y, button=button, mods=mods, holdFrames=3, mouseFirst=mouseFirst)
         self.wait(frames=3)
         return r
 

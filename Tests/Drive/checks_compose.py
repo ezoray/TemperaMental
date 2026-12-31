@@ -608,14 +608,14 @@ def compose_45(app, midi, ev):
     ev.note("Tempo after the drag: %s" % app.text("BpmValue"))
 
 
-# compose-46 (M442) is not scripted: the driver hands UI Toolkit its pointer event at once and the Input System the
-# mouse a frame later, the reverse of real input, so the In menu has closed before MouseManager sees the press and
-# picks the grid (it drew at column 4, row 4). It needs a click that reaches UI Toolkit after the Input System.
+# mouseFirst: a real press reaches the grid's drawing while the menu is still open. In the driver's usual order the menu
+# has closed by then, and the click draws.
+@check("compose-46")
 def compose_46(app, midi, ev):
     app.click(name="InDevice")
     app.wait(frames=4)
     opened = len(app.find(cls="unity-base-dropdown__item"))
-    app.click_cell(4, 4)
+    app.click_cell(4, 4, mouseFirst=True)
     app.wait(frames=3)
     still = len(app.find(cls="unity-base-dropdown__item"))
     ev.expect(opened > 0 and still == 0, "the list closes", "items shown: %d with the list open, %d after the click" % (opened, still))
@@ -623,6 +623,9 @@ def compose_46(app, midi, ev):
     ev.expect((4, 4) not in got and app.readouts()["EMITTERS"] == "0",
               "no emitter appears at column 4, row 4; the Emitters readout shows “0”",
               "%s; Emitters %s" % (show(got), app.readouts()["EMITTERS"]))
+    app.click_cell(4, 4, mouseFirst=True)
+    got = placed(app)
+    ev.expect(list(got) == [(4, 4)], "(the same click with no list open does draw there)", show(got))
 
 
 @check("compose-48")

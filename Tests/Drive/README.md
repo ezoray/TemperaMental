@@ -46,7 +46,12 @@ a person, named), manual and error (the script couldn't finish).
   build's settings. **Keep everything it opens outside `~/Documents`**: a newly signed app that opens a file there
   waits on macOS's privacy question, which hung the first start after every build. Give it test files with
   `app.stage("name.mid")` and save paths with `app.save_path("name.mid")`; `app.shot(path)` moves the picture for you.
-- It opens in the background (`open -g`) and never takes the keyboard from the user.
+- It opens in the background (`open -g`) and never takes the keyboard from the user, but for two checks: M17 and M18 put it in
+  full screen, which takes the screen and the keyboard for about 10 and 5 seconds.
+- The window itself (its size, its red and green buttons, the menu bar's Quit) is worked from outside, by System Events:
+  `checks_global.py`'s `_se`, `resize`, `full_screen` and `quit_from_menu`.
+- A click reaches UI Toolkit a frame before the app's own mouse actions; a real one does the reverse. It matters only where both
+  act on one press, such as a click over the grid that closes a menu: `app.click(…, mouseFirst=True)` has the real order.
 - A start that doesn't answer in 20 s saves `sample` output beside the work folder (`hang-<time>.txt`).
 - A port name holds spaces, so the helper's send commands end it with `|` (`send TM Sender|90 3C 64`).
 - Grid cells are `Cell<x><y>` with y from the bottom: the plan's column c, row r is `Cell{c-1}{8-r}`

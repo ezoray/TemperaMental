@@ -1,17 +1,18 @@
 """What a first start shows and what's remembered between runs (mac-setup-saved), and quitting (mac-setup-quit).
 
 "Quit and start the app" is app.restart(): the driver's quit (Application.Quit), then a start that keeps the settings.
-Cmd+Q, the window's close button and the menu bar's Quit go through macOS's menu and window, which the driver's virtual
-keyboard and pointer don't reach (they work inside the app's panel only), so where a check presses Cmd+Q the driver quits
-with Application.Quit, the shutdown that Cmd+Q starts too, and names the key press for a person."""
+Cmd+Q goes through macOS's menu, which the driver's virtual keyboard doesn't reach (it works inside the app's panel only),
+so where a check presses Cmd+Q the driver quits with Application.Quit, the shutdown that Cmd+Q starts too, and names the key
+press for a person. The window's close button and the menu bar's Quit are clicked from outside, through Accessibility."""
 
 import glob
 import os
 import subprocess
 import time
 
+from checks_global import _se
 from common import emitters
-from drive import MONITOR, MONITOR2, SENDER, KEYS, DOMAIN
+from drive import MONITOR, MONITOR2, SENDER, KEYS, DOMAIN, DriveError
 from plan import check
 from setup_helpers import (with_monitor2, Pair, pick, open_menu, open_items, close_menu, shown_value, history, texts_of,
                            open_settings, open_log, log_shown, bpm, lit)
@@ -403,6 +404,35 @@ def setup_177(app, midi, ev):
     ev.equal(got, ["Note Off 60 (C4) ch1"],
              "after the quit, TM Monitor receives only Note Off 60 (C4) on channel 1: no CC 12 = 64 and no other CC")
     ev.person(CMD_Q)
+
+
+def quits_with_note_off(app, midi, ev, click):
+    """Hold on, then a click outside the app's own panel (a System Events command) that is to quit it, ending the note."""
+    header_out(app)
+    app.click(name="Hold")
+    ev.expect(midi.wait_for("Note On 60 (C4) v100 ch1", timeout=2) is not None, "(Hold's note sounds)", repr(midi.texts()))
+    m = midi.mark()
+    try:
+        _se(app, click)
+    except DriveError as e:
+        ev.note("System Events: %s" % e)   # it can be cut off by the quit; whether the app quit is judged below
+    until = time.time() + 5
+    while app._alive() and time.time() < until:
+        time.sleep(0.05)
+    ev.expect(not app._alive(), "The app quits", "still running after 5 s" if app._alive() else "it quit")
+    time.sleep(0.2)
+    got = midi.texts(m)
+    ev.expect("Note Off 60 (C4) ch1" in got, "TM Monitor receives Note Off 60 (C4) on channel 1", repr(got))
+
+
+@check("setup-178")
+def setup_178(app, midi, ev):
+    quits_with_note_off(app, midi, ev, 'click (first button of window 1 whose subrole is "AXCloseButton")')
+
+
+@check("setup-179")
+def setup_179(app, midi, ev):
+    quits_with_note_off(app, midi, ev, 'click menu item "Quit TemperaMental" of menu 1 of menu bar item "TemperaMental" of menu bar 1')
 
 
 def crash_reports(since):

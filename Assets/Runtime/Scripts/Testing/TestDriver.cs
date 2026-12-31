@@ -38,7 +38,8 @@ namespace TemperaMental.Testing
     /// Commands ("cmd"; an element is named by "name", "text", "textHas", "cls", "type", with "within" another such object
     /// and "index" among the matches, or a point by "x" and "y" in the panel's units; "at": [fx, fy] picks a place inside it,
     /// "dx" / "dy" offset it):
-    ///   ping; tree {within?, all?}; find {element}; click {element, button?: right, count?, mods?: ["cmd"], holdFrames?};
+    ///   ping; tree {within?, all?}; find {element}; click {element, button?: right, count?, mods?: ["cmd"], holdFrames?,
+    ///   mouseFirst?};
     ///   move {element, frames?}; press {element, button?, mods?}; release {element?, mods?, frames?};
     ///   drag {from, to, frames?, mods?, holdFrames?, button?}; scroll {element, dy}; key {keys: ["cmd+z"], holdMs?};
     ///   hold {keys: ["shift"]} / hold {keys: []} (keys kept down between commands); type {text}; uikey {text?, keys?};
@@ -492,7 +493,23 @@ namespace TemperaMental.Testing
 
         // One step of the pointer at a point of the panel: the driver's mouse is moved there (for the grid's drawing and the
         // undo steps, which read the mouse), and UI Toolkit is handed the pointer event itself.
+        // UI Toolkit has it at once and the mouse only as the next frame begins; a real press comes the other way round, which
+        // matters where both act on one press (PointerMouseFirst).
         void Pointer(EventType type, Vector2 panel, int button, int clicks, Vector2 scroll = default)
+        {
+            MoveMouse(type, panel, button, clicks, scroll);
+            HandToPanel(type, panel, button, clicks, scroll);
+        }
+
+        // the same in a real press's order: the app's own actions hear of it first, then UI Toolkit in the same frame
+        IEnumerator PointerMouseFirst(EventType type, Vector2 panel, int button, int clicks)
+        {
+            MoveMouse(type, panel, button, clicks, default);
+            yield return null;
+            HandToPanel(type, panel, button, clicks, default);
+        }
+
+        void MoveMouse(EventType type, Vector2 panel, int button, int clicks, Vector2 scroll)
         {
             ushort buttons = pressed;
             if (type == EventType.MouseDown) buttons |= (ushort)(1 << button);
@@ -508,6 +525,10 @@ namespace TemperaMental.Testing
                 clickCount = (ushort)clicks
             });
             lastScreen = screen;
+        }
+
+        void HandToPanel(EventType type, Vector2 panel, int button, int clicks, Vector2 scroll)
+        {
             var e = new Event
             {
                 type = type,
@@ -584,13 +605,16 @@ namespace TemperaMental.Testing
             int button = ButtonOf(command);
             int count = command["count"] != null ? command["count"].AsInt() : 1;
             int hold = command["holdFrames"] != null ? command["holdFrames"].AsInt() : 2;
+            bool mouseFirst = command["mouseFirst"] != null && command["mouseFirst"].AsBool();
             yield return Modifiers(command, true);
             yield return Glide(panel, 3, false);
             for (int i = 1; i <= count; i++)
             {
-                Pointer(EventType.MouseDown, panel, button, i);
+                if (mouseFirst) yield return PointerMouseFirst(EventType.MouseDown, panel, button, i);
+                else Pointer(EventType.MouseDown, panel, button, i);
                 yield return Frames(hold);
-                Pointer(EventType.MouseUp, panel, button, i);
+                if (mouseFirst) yield return PointerMouseFirst(EventType.MouseUp, panel, button, i);
+                else Pointer(EventType.MouseUp, panel, button, i);
                 yield return Frames(2);
             }
             yield return Modifiers(command, false);

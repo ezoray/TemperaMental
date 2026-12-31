@@ -9,6 +9,7 @@ TemperaMental is never touched) gives its frame with the title bar, its title, a
 build's own TemperaMental › Quit TemperaMental menu item, which Cmd+Q stands for, clicked through System Events.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -52,7 +53,7 @@ function run(argv) {
   for (let i = 0; i < all.count; i++) {
     const s = all.objectAtIndex(i), f = s.frame, v = s.visibleFrame;
     out.push({name: ObjC.unwrap(s.localizedName), scale: s.backingScaleFactor,
-      frame: [f.origin.x, f.origin.y, f.size.width, f.size.height],
+      notch: s.safeAreaInsets.top, frame: [f.origin.x, f.origin.y, f.size.width, f.size.height],
       visible: [v.origin.x, v.origin.y, v.size.width, v.size.height]});
   }
   const front = $.NSWorkspace.sharedWorkspace.frontmostApplication;
@@ -142,6 +143,32 @@ def resize(app, width, height, settle=1.0):
 def move(app, x, y):
     _se(app, "set position of window 1 to {%d, %d}" % (x, y))
     app.wait(frames=5)
+
+
+FULL_SCREEN = 'first window whose value of attribute "AXFullScreen" is true'
+
+
+def is_full_screen(app):
+    """Whether the app and macOS both have it in full screen (its window 1 is then macOS's own strip along the top)."""
+    return app.get("UnityEngine.Screen:fullScreen") and _se(app, "exists (%s)" % FULL_SCREEN) == "true"
+
+
+@contextlib.contextmanager
+def full_screen(app):
+    """The app in full screen, by its green button, and out of it again at the end. It takes the user's screen meanwhile
+    (and the keyboard, to no effect), so keep what's inside short; macOS goes back to the app before when this one quits."""
+    _se(app, 'click (first button of window 1 whose subrole is "AXFullScreenButton")')
+    try:
+        if not wait_until(app, lambda: is_full_screen(app), timeout=8, frames=5):
+            raise DriveError("the green button didn't put the window in full screen")
+        app.wait(seconds=1.0)   # macOS's slide to the new desktop
+        yield
+    finally:
+        # the green button is hidden there until the pointer is at the top of the screen: this is what it sets
+        with contextlib.suppress(DriveError):   # it never got there: the error above is the one to report
+            _se(app, 'set value of attribute "AXFullScreen" of (%s) to false' % FULL_SCREEN)
+        wait_until(app, lambda: not app.get("UnityEngine.Screen:fullScreen"), timeout=8, frames=5)
+        app.wait(seconds=1.5)   # the slide back, and AspectCorrectionService's wait for a size to settle
 
 
 def quit_from_menu(app):
@@ -652,6 +679,38 @@ def global_16(app, midi, ev):
                 "step allows" % (vw, vh, size[0], size[1]))
     ev.equal(content(app), size, "(the content is %d × %d points)" % size)
     check_nothing_cut_off(app, ev, False, "On every page, every control lies wholly inside the window")
+
+
+@check("global-17")
+def global_17(app, midi, ev):
+    info = screens()
+    s = screen_of(info, window_frame(app))
+    _, top, w, h = s["frameTL"]
+    strip = s["visibleTL"][1] - top if s["notch"] else 0   # beside a camera notch, the menu bar's strip stays clear
+    want = (round(w * s["scale"]), round((h - strip) * s["scale"]))
+    with full_screen(app):
+        got = pixels(app)
+        # to 2 points: the strip as the screens tell it, and as macOS leaves it, can differ by its line
+        ev.expect(got[0] == want[0] and abs(got[1] - want[1]) <= 2 * s["scale"],
+                  "The app fills the screen (%d × %d pixels, all that macOS gives an app in full screen here)" % want,
+                  "%d × %d pixels" % got)
+        panel = app.send("ping")["panel"]
+        ev.expect(panel[0] >= 1439.5 and panel[1] >= 853.5 and (panel[0] < 1440.5 or panel[1] < 854.5),
+                  "the layout scales to fit (1440 × 854 of its units, with more one way only)", "%g × %g" % tuple(panel))
+        ev.shot("full-screen")
+        check_nothing_cut_off(app, ev, False, "with every control wholly on screen, on every page")
+
+
+@check("global-18")
+def global_18(app, midi, ev):
+    resize(app, 1200, 750)
+    before = window_frame(app)
+    ev.equal(content(app), (1200, 750), "(the content is 1200 × 750 points)")
+    with full_screen(app):
+        ev.expect(pixels(app)[0] > 2400, "(the app is in full screen)", "%d × %d pixels" % pixels(app))
+    ev.equal(content(app), (1200, 750), "The window's content is 1200 × 750 points again")
+    ev.note("the window's frame before %s, after %s; left by what the green button sets, as the button is hidden in full "
+            "screen until the pointer is at the top" % (before, window_frame(app)))
 
 
 @check("global-19")
