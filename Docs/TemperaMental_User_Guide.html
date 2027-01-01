@@ -203,7 +203,7 @@
 
 <ol>
   <li>Connect the Tempera over USB and switch it on.</li>
-  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, also if you switch it on after opening the app (unless you've chosen another device, or <strong>None</strong> for In), and the app reconnects to the devices you last used. It never chooses any other device by itself: with neither of those connected, <strong>Out</strong> says <strong>Choose a device</strong>, and nothing is played or sent until you do.</li>
+  <li>Choose the Tempera as <strong>Out</strong> at the top right. Choose it as <strong>In</strong> too if you want to record from it or have the app follow it. A Tempera is selected automatically when it's connected, also if you switch it on after opening the app (unless you've chosen another device, or <strong>None</strong> for In), and the app reconnects to the devices you last used. It never chooses any other device by itself: with neither of those connected, <strong>Out</strong> says <strong>Choose a device</strong>, and nothing is sent until you do. You can still draw, play and save without one: playback then runs on the grid only.</li>
   <li>In <strong>Setup › Settings</strong>, check the MIDI channel matches the Tempera's MIDI channel (default 1).</li>
   <li>On the <strong>Compose</strong> page, pick a colour above the grid (or press 1 to 4) and left-click the grid to place emitters. Drag to place several. Right-click to remove one, or Ctrl+drag (Cmd+drag on the Mac) to erase.</li>
   <li>Press <strong>Hold</strong> to hear the result.</li>
@@ -243,7 +243,7 @@
     <tr><td>Backspace</td><td>Delete current frame</td></tr>
     <tr><td>Ctrl+Backspace</td><td>Delete all frames</td></tr>
     <tr><td>Z / V</td><td>First / last frame</td></tr>
-    <tr><td>X / C</td><td>Previous / next frame</td></tr>
+    <tr><td>X / C, or ◀ / ▶</td><td>Previous / next frame</td></tr>
   </tbody>
 </table>
 
@@ -259,7 +259,7 @@
 
 <h2>Play</h2>
 
-<p>Press Play (Space) to play from the current frame, one frame per beat. Pause stays where it is, and Play carries on from there, or starts afresh if you go to another frame first. Stop (B) goes back to the frame you started from, also once playback has run to the end. <strong>Tempo</strong> is at the top right, with − and +, the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it. The Sequence strip along the bottom follows the playing frame.</p>
+<p>Press Play (Space) to play from the current frame, one frame per beat. Pause stays where it is, and Play carries on from there, or starts afresh if you go to another frame first. Stop (B) goes back to the frame you started from, also once playback has run to the end. <strong>Tempo</strong> is at the top right, with − and + (or the arrow keys ▼ and ▲), the tempo slider, and <strong>Tap</strong> and <strong>Click</strong> below it. The Sequence strip along the bottom follows the playing frame.</p>
 
 <ul>
   <li><strong>Loop</strong> (N), in Playback, repeats playback.</li>
@@ -287,11 +287,11 @@
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
-    <tr><td>Q</td><td>Random: Right adds emitters, Left removes them, Up and Down change how many (1 to 64). The Random count slider sets the count directly.</td></tr>
-    <tr><td>W</td><td>Flip: Left/Right mirror horizontally, Up/Down vertically.</td></tr>
-    <tr><td>E</td><td>Rotate: Right clockwise, Left anticlockwise.</td></tr>
-    <tr><td>R</td><td>Swap: Left/Right rotate patterns between active colours; Up swaps Blue and Green, Down swaps Red and Yellow.</td></tr>
     <tr><td>T</td><td>Shift: moves patterns one step; two directions at once move diagonally.</td></tr>
+    <tr><td>R</td><td>Swap: Left/Right rotate patterns between active colours; Up swaps Blue and Green, Down swaps Red and Yellow.</td></tr>
+    <tr><td>E</td><td>Rotate: Right clockwise, Left anticlockwise.</td></tr>
+    <tr><td>W</td><td>Flip: Left/Right mirror horizontally, Up/Down vertically.</td></tr>
+    <tr><td>Q</td><td>Random: Right adds emitters, Left removes them, Up and Down change how many (1 to 64). The Random count slider sets the count directly.</td></tr>
     <tr><td>A / S / D / F</td><td>Left / Up / Down / Right</td></tr>
   </tbody>
 </table>
@@ -428,7 +428,7 @@
 
 <h2>Keybindings Reference</h2>
 
-<p>Hover over any button to see its key, and change keys in the Keys section of the Setup page. A key works only with exactly the modifiers shown, so C (next frame) doesn't fire inside Ctrl+C. <strong>On the Mac, Cmd takes the place of Ctrl in every shortcut below, and Alt is Option.</strong></p>
+<p>Hover over any button to see its key, and change keys in the Keys section of the Setup page. A key works only with exactly the modifiers shown, so C (next frame) doesn't fire inside Ctrl+C. The arrow keys are second keys for the frames (◀ ▶) and the BPM (▲ ▼) on every page; they stay as they are, unless you give one to another action. <strong>On the Mac, Cmd takes the place of Ctrl in every shortcut below, and Alt is Option.</strong></p>
 
 <h3>Pages and editing</h3>
 <table>
@@ -452,7 +452,7 @@
     <tr><td>N</td><td>Loop</td></tr>
     <tr><td>M</td><td>Direction: Forward, Reverse, Ping-pong</td></tr>
     <tr><td>, / . / /</td><td>Loop start / Loop end / All frames</td></tr>
-    <tr><td>[ / ]</td><td>BPM − / +</td></tr>
+    <tr><td>[ / ], or ▼ / ▲</td><td>BPM − / +</td></tr>
     <tr><td>P</td><td>Tap tempo</td></tr>
     <tr><td>Shift+P</td><td>Click on / off</td></tr>
     <tr><td>Alt+1 to Alt+4</td><td>Mute Blue, Red, Yellow, Green</td></tr>
@@ -464,6 +464,7 @@
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
     <tr><td>Z / X / C / V</td><td>First / previous / next / last frame</td></tr>
+    <tr><td>◀ / ▶</td><td>Previous / next frame</td></tr>
     <tr><td>K / J</td><td>New / duplicate frame</td></tr>
     <tr><td>Ctrl+C / Ctrl+V</td><td>Copy / paste frame</td></tr>
     <tr><td>L</td><td>Clear frame</td></tr>
@@ -484,7 +485,7 @@
 <table>
   <thead><tr><th>Key</th><th>Action</th></tr></thead>
   <tbody>
-    <tr><td>Q / W / E / R / T</td><td>Random / Flip / Rotate / Swap / Shift</td></tr>
+    <tr><td>T / R / E / W / Q</td><td>Shift / Swap / Rotate / Flip / Random</td></tr>
     <tr><td>A / S / D / F</td><td>Left / Up / Down / Right</td></tr>
     <tr><td>G</td><td>Latch</td></tr>
     <tr><td>H</td><td>Wrap (Shift)</td></tr>
