@@ -392,7 +392,7 @@ namespace TemperaMental.UI.Sound
             }
             else
             {
-                text = "Values are sent as you move them and saved with the sequence. - means not set: the Tempera " +
+                text = "Changed values are sent in real time and saved with the sequence. - means not set: the Tempera " +
                        "can't report its own. Right-click a slider to unset it.";
             }
             UiRoot.SetText("SoundHelp", text);

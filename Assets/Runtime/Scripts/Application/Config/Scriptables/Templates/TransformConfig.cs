@@ -16,7 +16,7 @@ namespace TemperaMental.Applications.Config
         public List<TransformRatePair> RatePairs;
 
         // what becomes of an emitter that lands on another colour's
-        public TransformOverlap DefaultOverlap = TransformOverlap.Under;
+        public TransformOverlap DefaultOverlap = TransformOverlap.Over;
         public string OverlapPrefsKey = "TransformOverlap";
 
         private void Reset()

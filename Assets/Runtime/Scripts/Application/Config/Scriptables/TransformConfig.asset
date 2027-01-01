@@ -28,3 +28,5 @@ MonoBehaviour:
     Label: 2 Beats
   - Value: 1
     Label: Per Beat
+  DefaultOverlap: 2
+  OverlapPrefsKey: TransformOverlap

@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Transforms
 {
-    // The Transform page: the type (a dot beside each that repeats), the colours taking part, the rate, Latch, Wrap and
+    // The Transform page: the type (a dot beside each that repeats), its active emitters, the rate, Latch, Wrap and
     // Overlap, the direction pad, Random count and Reset. A hint says what the selected transform will do, and how many
     // emitters are covered by others.
     public class TransformUIManager : MonoBehaviour
@@ -350,13 +350,14 @@ namespace TemperaMental.UI.Transforms
             UiRoot.SetText("RandomCountValue", count.ToString());
         }
 
-        // a circle's click chooses who takes part or, in Individual mode, whose directions and rate are being set
+        // a circle's click turns its colour on or off for the transform shown (each has its own) or, in
+        // Individual mode, chooses whose directions and rate are being set
         private void ShowCircles()
         {
-            UiRoot.SetText("TransformColoursCaption", IsIndividual ? "COLOUR TO SET" : "COLOURS TAKING PART");
+            UiRoot.SetText("TransformColoursCaption", IsIndividual ? "COLOUR TO SET" : "ACTIVE EMITTERS");
 
             for (int i = 0; i < EmitterNames.Length; i++)
-                UiRoot.SetTip(EmitterNames[i], IsIndividual ? $"Set {Colours[i]}'s directions and rate" : $"{Colours[i]} takes part");
+                UiRoot.SetTip(EmitterNames[i], IsIndividual ? $"Set {Colours[i]}'s directions and rate" : $"Turn {Colours[i]} on or off for {type}");
         }
 
         private void ShowHint()

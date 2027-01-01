@@ -92,7 +92,7 @@ namespace TemperaMental.UI.Pages
                     };
 
                 case AppPage.Sound:
-                    return "Values are sent as you move them";
+                    return "Changed values sent in real time";
 
                 default:
                     return "Set these once to match your Tempera";

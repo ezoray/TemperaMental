@@ -235,7 +235,7 @@
                                     </ui:VisualElement></ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:VisualElement class="section">
-                                    <ui:Label name="TransformColoursCaption" text="COLOURS TAKING PART" class="cap" />
+                                    <ui:Label name="TransformColoursCaption" text="ACTIVE EMITTERS" class="cap" />
                                     <ui:VisualElement class="bar-row gate-transform" style="justify-content: space-around;">
                                         <ui:Button name="TransformBlue" class="emitter" />
                                         <ui:Button name="TransformRed" class="emitter" />
