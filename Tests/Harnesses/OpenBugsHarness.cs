@@ -106,6 +106,9 @@ public static class OpenBugsHarness
         if (!UiRoot.Instance.Press(name)) throw new Exception("can't press " + name);
     }
 
+    // the Transform switch reads Shift, Swap, Rotate, Flip, Random: not TransformType's order
+    static int TypeOption(TransformType type) => Root.Q("TransformTypeSeg").Children().OfType<Button>().ToList().FindIndex(b => b.text == type.ToString());
+
     static void PressSeg(string name, int option)
     {
         var button = Root.Q(name)[option] as Button;
@@ -240,7 +243,7 @@ public static class OpenBugsHarness
         // 15: Swap with Left and Up latched, through the buttons
         Press("TabTransform");
         Press("TransformReset");
-        PressSeg("TransformTypeSeg", (int)TransformType.Swap);
+        PressSeg("TransformTypeSeg", TypeOption(TransformType.Swap));
         PressSeg("LatchSeg", 1);
         Press("DirLeft");
         Press("DirUp");
@@ -254,7 +257,7 @@ public static class OpenBugsHarness
         Press("TransformReset");
 
         // 16: Shift at a rate of 4; latched, three beats pass with nothing to repeat, then Right
-        PressSeg("TransformTypeSeg", (int)TransformType.Shift);
+        PressSeg("TransformTypeSeg", TypeOption(TransformType.Shift));
         PressSeg("RateSeg", 3);
         PressSeg("LatchSeg", 1);
         lock (Field(Manager, "transformLock"))
@@ -398,8 +401,8 @@ public static class OpenBugsHarness
         bool isListed = ((List<string>)Field(devices, "connectedOutputs")).Contains(missing);
         bool isListedInMenu = Root.Q<DropdownField>("OutDevice")?.choices.Contains(missing) ?? false;
         bool isPlayEnabled = Root.Q("PlayPause").enabledSelf;
-        sb.Append(Check(isListed && isListedInMenu && !isPlayEnabled,
-            $"19 Out set to a port that fails to open: still listed {isListed}, in the Out menu {isListedInMenu}, Play enabled {isPlayEnabled}"));
+        sb.Append(Check(isListed && isListedInMenu && isPlayEnabled && !Root.Q("Hold").enabledSelf,
+            $"19 Out set to a port that fails to open: still listed {isListed}, in the Out menu {isListedInMenu}, Play enabled {isPlayEnabled}, Hold not"));
 
         ((List<string>)Field(devices, "connectedOutputs")).Remove(missing);
         if (before != null) devices.SetOutputDevice(before);
@@ -492,15 +495,13 @@ public static class OpenBugsHarness
 
         sb.Append(Check(!Tip(Root.Q("Undo")).Contains("↩") && !Tip(Root.Q("Redo")).Contains("↪"),
             $"tooltips: Undo \"{Tip(Root.Q("Undo"))}\", Redo \"{Tip(Root.Q("Redo"))}\""));
-        string latch = Tip(Root.Q("LatchSeg")), loop = Tip(Root.Q("LoopSeg")), random = Tip(Root.Q("TransformTypeSeg")?[1]);
+        string latch = Tip(Root.Q("LatchSeg")), loop = Tip(Root.Q("LoopSeg")), random = Tip(Root.Q("TransformTypeSeg")[TypeOption(TransformType.Random)]);
         sb.Append(Check(latch.Contains("Latch") && loop.Contains("Loop") && random.Contains("Random"),
             $"   switches: Latch \"{latch}\", Loop \"{loop}\", the Random option \"{random}\""));
 
         var play = Root.Q("PlayPause");
-        Color tint = play.resolvedStyle.unityBackgroundImageTintColor;
-        Color text = play.resolvedStyle.color;
-        sb.Append(Check(!play.enabledSelf && tint.b < 0.5f && text.r < 0.6f,
-            $"Play with no Out: enabled {play.enabledSelf}, face {ColorUtility.ToHtmlStringRGB(tint)}, text {ColorUtility.ToHtmlStringRGB(text)}"));
+        var hold = Root.Q("Hold");
+        sb.Append(Check(play.enabledSelf && !hold.enabledSelf, $"with no Out: Play enabled {play.enabledSelf}, Hold enabled {hold.enabledSelf}"));
 
         var fields = Root.Query("ClockFromField").ToList();
         bool isReceive = Find<ClockEngine>().Mode == ClockMode.Receive;

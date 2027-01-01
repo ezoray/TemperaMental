@@ -124,7 +124,9 @@ def layout_4(app, midi, ev):
     app.page("Transform")
     latch_right(app)
     kind(app, "Flip")
-    only_dots(app, ev, ["Shift"], "An amber dot shows right of Shift's name, and none by Random, Flip, Rotate or Swap")
+    only_dots(app, ev, ["Shift"], "An amber dot shows right of Shift's name, and none by the others")
+    names = [e["text"] for e in sorted(app.find(cls="seg-opt", within={"name": "TransformTypeSeg"}), key=lambda e: e["rect"][0])]
+    ev.equal(names, ["Shift", "Swap", "Rotate", "Flip", "Random"], "From left to right they read Shift, Swap, Rotate, Flip, Random")
     ev.shot("dot")
     columns = []
     until = time.time() + 1.8
@@ -220,7 +222,7 @@ def dimmed(app, field):
 def layout_9(app, midi, ev):
     app.page("Transform")
     seen = {}
-    for name in ("Random", "Flip", "Rotate", "Swap"):
+    for name in ("Swap", "Rotate", "Flip", "Random"):
         kind(app, name)
         looks = dimmed(app, "WrapField")
         app.click(text="On", within={"name": "WrapSeg"})

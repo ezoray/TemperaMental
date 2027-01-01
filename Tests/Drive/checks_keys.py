@@ -616,15 +616,11 @@ def keys_66(app, midi, ev):
     app.click(name="New")
     app.wait(frames=2)
     midi.remove(MONITOR)
-    locked = wait_until(app, lambda: enabled(app, "PlayPause"), False, timeout=6)
+    wait_until(app, lambda: enabled(app, "Hold"), False, timeout=6)
     ev.note("after the port went, Out shows %r" % app.text("OutDevice"))
     seen = press(app, "space", extra=["PlayPause"])
-    app.wait(seconds=0.5)
-    ev.expect(not enabled(app, "PlayPause") and not enabled(app, "Stop"), "► Play and Stop are dimmed",
-              "► Play enabled %s, Stop enabled %s" % (enabled(app, "PlayPause"), enabled(app, "Stop")))
-    ev.expect(play_text(app) == "► Play" and "Playing" not in seen.logged, "nothing plays",
-              "%r; transport %r" % (seen, play_text(app)))
-    says(ev, seen, "Choose the Tempera as Out to play")
+    ev.expect("Pause" in seen.watched.get("PlayPause", []), "► Play changes to Pause", seen.watched.get("PlayPause"))
+    says(ev, seen, "Playing")
 
 
 @check("keys-67")
@@ -1459,8 +1455,7 @@ def keys_147(app, midi, ev):
     for k in ("right", "left", "right"):
         press(app, k, frames=5)
         readings.append(frame_readout(app))
-    ev.expect(readings[-1] == "2 / 4" and set(readings) == {"2 / 4"}, "the Frame readout still shows “2 / 4”",
-              "after Right, Left, Right: %r" % readings)
+    ev.equal(readings, ["3 / 4", "2 / 4", "3 / 4"], "the Frame readout shows “3 / 4”, “2 / 4”, then “3 / 4”")
 
 
 @check("keys-148")
@@ -1481,4 +1476,4 @@ def keys_149(app, midi, ev):
         press(app, k, frames=5)
         readings.append(app.text("BpmValue"))
         ev.note("focus after %s: %r" % (k, focused(app)))
-    ev.expect(readings == ["129", "129"], "Compose › Tempo still shows 129", "after Up, Down: %r" % readings)
+    ev.equal(readings, ["130", "129"], "Compose › Tempo shows 130, then 129")

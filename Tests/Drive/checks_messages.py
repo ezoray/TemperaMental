@@ -185,7 +185,7 @@ def messages_11(app, midi, ev):
 @check("messages-12")
 def messages_12(app, midi, ev):
     no_outputs(app, midi, ev)
-    want = "Choose the Tempera as Out to play"
+    want = "Space plays on the grid only until you choose an Out"
     ev.equal(message_after(app, lambda: app.page("Play"), want), want, "The message line says “%s”" % want)
 
 

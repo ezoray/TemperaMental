@@ -57,7 +57,7 @@ def out_and_transport(app):
     return shown_value(app, "OutDevice", "Header"), t["PlayPause"]["enabled"], t["Stop"]["enabled"], t["Hold"]["enabled"]
 
 
-OUT_EMPTY = (SELECT, False, False, False)
+OUT_EMPTY = (SELECT, True, False, False)     # Play works without an Out, on the grid only
 
 
 def tempera_note(midi, note, channel=16, velocity=100, port=SENDER):
@@ -110,7 +110,7 @@ def setup_83(app, midi, ev):
     app.wait(seconds=0.5)
     want = "Tempera not found: choose a port as Out (top right)"
     ev.equal(app.status(), want, "the message line reads “%s”" % want)
-    ev.equal(out_and_transport(app), OUT_EMPTY, "Out shows “Choose a device”, and Play, Stop and Hold are dimmed")
+    ev.equal(out_and_transport(app), OUT_EMPTY, "Out shows “Choose a device”, and Hold is dimmed; Play can be pressed")
     app.click_cell(1, 1)
     app.wait(seconds=0.5)
     got = {port: midi.texts(mark, port=port, clock=True) for port in (MONITOR, MONITOR2)}
@@ -163,7 +163,7 @@ def setup_86(app, midi, ev):
     ev.expect(all(m.get("text") == NONE_THERE and not m["enabled"] for m in (into, out)), "In and Out show “Connect a device” and are dimmed",
               "In shows %r, enabled %r; Out shows %r, enabled %r" % (into.get("text"), into["enabled"], out.get("text"), out["enabled"]))
     t = transport_state(app)
-    ev.expect(not t["PlayPause"]["enabled"] and not t["Hold"]["enabled"], "Play and Hold are dimmed",
+    ev.expect(t["PlayPause"]["enabled"] and not t["Hold"]["enabled"], "Hold is dimmed; Play can be pressed",
               "Play enabled %r, Hold enabled %r" % (t["PlayPause"]["enabled"], t["Hold"]["enabled"]))
 
 
@@ -301,17 +301,13 @@ def setup_94(app, midi, ev):
     wait_status(app, "Device disconnected: TM Monitor 2")
     app.wait(frames=3)
     t = transport_state(app)
-    ev.expect(not any(e["enabled"] for e in t.values()), "Play, Stop and Hold are dimmed",
+    ev.expect(t["PlayPause"]["enabled"] and not t["Hold"]["enabled"], "Hold is dimmed, and Play can be pressed",
               "; ".join("%s enabled %r" % (n, e["enabled"]) for n, e in t.items()))
-    for n in ("PlayPause", "Stop", "Hold"):
-        app.click(name=n)
-        app.wait(frames=3)
-    app.key("space")
-    app.wait(seconds=0.6)
-    state = app.get("FrameSequenceManager:State")
-    ev.expect(app.text("PlayPause") == "► Play" and state != "Playing" and not lit(app.one(name="Hold")),
-              "they don't respond; Space does nothing",
-              "play button %r, playback %r, Hold %s" % (app.text("PlayPause"), state, app.one(name="Hold")["cls"]))
+    app.click(name="Hold")
+    app.wait(frames=3)
+    ev.expect(not lit(app.one(name="Hold")), "Hold doesn't respond", app.one(name="Hold")["cls"])
+    r = app.key("space", watch=["PlayPause"], watchFrames=10)["watched"]
+    ev.expect("Pause" in r["PlayPause"], "Space plays", r["PlayPause"])
 
 
 @check("setup-95")
@@ -678,8 +674,8 @@ def setup_111(app, midi, ev):
     ev.expect(fail is not None, "the status line reads “Failed to open output TM Monitor 2: …”", repr(seen))
     out = shown_value(app, "OutDevice", "Header")
     t = transport_state(app)
-    ev.expect(out == SELECT and not t["PlayPause"]["enabled"] and not t["Hold"]["enabled"],
-              "Out shows “Choose a device”; Play and Hold are dimmed",
+    ev.expect(out == SELECT and t["PlayPause"]["enabled"] and not t["Hold"]["enabled"],
+              "Out shows “Choose a device”; Hold is dimmed, and Play can be pressed",
               "Out %r, Play enabled %r, Hold enabled %r" % (out, t["PlayPause"]["enabled"], t["Hold"]["enabled"]))
     text, red, cls, colour = in_red(app, "Failed to open output TM Monitor 2: ")
     ev.expect(text is not None and red, "the Log has it in red", "%r, %s, %s" % (text, cls, colour))

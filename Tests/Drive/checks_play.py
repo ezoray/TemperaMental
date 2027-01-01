@@ -16,7 +16,6 @@ from plan import check
 
 BEAT_MS = 60000 / 128          # a beat at the 128 BPM a fresh start has
 AMBER = "#f0a330ff"            # --on in Studio.uss: anything that's on
-SLATE = "#3f4b5cff"            # .btn--lead:disabled
 
 
 # ---- what arrives at the monitor ----
@@ -458,9 +457,8 @@ def play_17(app, midi, ev):
     midi.remove(MONITOR)
     app.wait(seconds=1.0)
     play, stop, hold = (app.one(name=n) for n in ("PlayPause", "Stop", "Hold"))
-    ev.expect(not play["enabled"] and not stop["enabled"] and not hold["enabled"], "► Play, Stop and Hold are dimmed",
-              "enabled: Play %s, Stop %s, Hold %s" % (play["enabled"], stop["enabled"], hold["enabled"]))
-    ev.equal(play["bg"], SLATE, "► Play is a dull slate blue (#3F4B5C)")
+    ev.equal((play["enabled"], stop["enabled"], hold["enabled"]), (True, False, False),
+             "► Play can be pressed; Stop (nothing has been played) and Hold are dimmed")
     log = setup_log(app)
     ev.expect("Device disconnected: TM Monitor" in log, "Setup › Log lists “Device disconnected: TM Monitor”", log[-6:])
 
@@ -471,10 +469,14 @@ def play_18(app, midi, ev):
     test_frames(app, 4)
     midi.remove(MONITOR)
     app.wait(seconds=1.0)
-    app.key("space")
-    app.wait(seconds=1.0)
-    ev.equal(frame_readout(app), "1 / 4", "the Frame readout stays on 1 / 4")
-    ev.equal(app.text("PlayPause"), "► Play", "► Play still reads “► Play”")
+    r = press_watch(app, 4 * BEAT_MS / 1000 + 0.3, names=("ReadoutValue0", "PlayPause"), key="space")
+    ev.equal(frame_numbers(r["ReadoutValue0"]), [1, 2, 3, 4], "the Frame readout counts 1 / 4 to 4 / 4")
+    ev.expect("Pause" in r["PlayPause"], "► Play reads “Pause” meanwhile", r["PlayPause"])
+    cells = [column for column in range(1, 9) if colour_at(app, column, 1) == "Blue"]
+    ev.equal(cells, [4], "the grid shows the playing frame's emitter (at the end, frame 4's)")
+    app.click(name="Stop")
+    app.wait(seconds=0.2)
+    ev.equal(frame_readout(app), "1 / 4", "after Stop the Frame readout is back on 1 / 4")
 
 
 @check("play-19")
@@ -490,7 +492,7 @@ def play_19(app, midi, ev):
     b = frame_readout(app)
     ev.expect(a == b, "the Frame readout stops moving", "%s, then %s a second later" % (a, b))
     play = app.one(name="PlayPause")
-    ev.expect(play.get("text") == "► Play" and not play["enabled"], "► Play reads “► Play” and is dimmed",
+    ev.expect(play.get("text") == "► Play" and play["enabled"], "► Play reads “► Play” and can be pressed",
               "%s, enabled %s" % (play.get("text"), play["enabled"]))
     log = setup_log(app)
     i = log.index("Device disconnected: TM Monitor") if "Device disconnected: TM Monitor" in log else -1
@@ -502,21 +504,24 @@ def play_19(app, midi, ev):
 def play_20(app, midi, ev):
     out_monitor(app)
     test_frames(app, 4)
+    loop_on(app)
     midi.remove(MONITOR)
     app.wait(seconds=1.0)
+    app.click(name="PlayPause")
+    app.wait(seconds=0.6)
     m = midi.mark()
     midi.output(MONITOR)
     app.wait(seconds=1.0)
-    by_itself = app.text("OutDevice")
-    ev.note("Out after the port came back, before choosing it: %r" % by_itself)
+    ev.note("Out after the port came back, before choosing it: %r" % app.text("OutDevice"))
     out_monitor(app)
-    app.wait(seconds=0.5)
-    play, hold = app.one(name="PlayPause"), app.one(name="Hold")
-    ev.expect(play["enabled"] and hold["enabled"], "► Play and Hold are enabled again",
-              "Play %s, Hold %s" % (play["enabled"], hold["enabled"]))
+    app.wait(seconds=2.2)
+    ev.expect(app.text("PlayPause") == "Pause" and app.one(name="Hold")["enabled"],
+              "playback goes on, and Hold is enabled again",
+              "play button %r, Hold enabled %s" % (app.text("PlayPause"), app.one(name="Hold")["enabled"]))
     got = midi.texts(m)
-    ev.equal(got[:3], ["CC 12 = 64 ch1", "CC 10 = 0 ch1", "CC 11 = 0 ch1"],
-             "the monitor gets CC 12 = 64 on channel 1, then frame 1 (CC 10 = 0, CC 11 = 0)")
+    ev.equal(got[:1], ["CC 12 = 64 ch1"], "the monitor gets CC 12 = 64 on channel 1 first")
+    frames = [k for k, _ in arrivals(midi, m)]
+    ev.expect(len(frames) >= 4 and all(b == a % 4 + 1 for a, b in zip(frames, frames[1:])), "then the frames, in order", frames)
 
 
 @check("play-21")
@@ -1586,8 +1591,8 @@ def play_82(app, midi, ev):
         got.append(tooltip(app, name=name))
         app.move(name="FrameSlider")
         app.wait(seconds=0.3)
-    ev.equal(got, ["BPM down   ·   [", "BPM up   ·   ]", "Tap the tempo   ·   P"],
-             "the tooltips read “BPM down   ·   [”, “BPM up   ·   ]” and “Tap the tempo   ·   P”")
+    ev.equal(got, ["BPM down   ·   [ or ▼", "BPM up   ·   ] or ▲", "Tap the tempo   ·   P"],
+             "the tooltips read “BPM down   ·   [ or ▼”, “BPM up   ·   ] or ▲” and “Tap the tempo   ·   P”")
 
 
 @check("play-83")

@@ -33,8 +33,8 @@ LIST = [
               ("EditClearColour", "Clear colour", "Shift+L"), ("EditMoveEarlier", "Move earlier", "Shift+X"),
               ("EditMoveLater", "Move later", "Shift+C")]),
     ("RECORD", [("TransformRecord", "Record", "Y"), ("TakesEarlier", "Earlier take", "-"), ("TakesLater", "Later take", "=")]),
-    ("TRANSFORM", [("TransformRandom", "Random", "Q"), ("TransformFlip", "Flip", "W"), ("TransformRotate", "Rotate", "E"),
-                   ("TransformSwap", "Swap", "R"), ("TransformShift", "Shift", "T"), ("TransformLatch", "Latch", "G"),
+    ("TRANSFORM", [("TransformShift", "Shift", "T"), ("TransformSwap", "Swap", "R"), ("TransformRotate", "Rotate", "E"),
+                   ("TransformFlip", "Flip", "W"), ("TransformRandom", "Random", "Q"), ("TransformLatch", "Latch", "G"),
                    ("TransformWrap", "Wrap", "H"), ("TransformOverlap", "Overlap", "I"), ("TransformReset", "Reset", "U"),
                    ("DirectionUp", "Up", "S"), ("DirectionDown", "Down", "D"), ("DirectionLeft", "Left", "A"),
                    ("DirectionRight", "Right", "F"),
@@ -588,7 +588,7 @@ def keys_191(app, midi, ev):
 
 @check("keys-192")
 def keys_192(app, midi, ev):
-    tooltip(app, ev, "Next frame   ·   C", "a tooltip under Next reads “Next frame   ·   C”", under={"name": "FrameNext"},
+    tooltip(app, ev, "Next frame   ·   C or ►", "a tooltip by Next reads “Next frame   ·   C or ►”", under={"name": "FrameNext"},
             name="FrameNext")
 
 

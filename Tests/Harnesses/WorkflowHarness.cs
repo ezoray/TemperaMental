@@ -114,6 +114,9 @@ public static class WorkflowHarness
         Submit(Root.Q<Button>(name), name);
     }
 
+    // the Transform switch reads Shift, Swap, Rotate, Flip, Random: not TransformType's order
+    static int TypeOption(TransformType type) => Root.Q("TransformTypeSeg").Children().OfType<Button>().ToList().FindIndex(b => b.text == type.ToString());
+
     static void PressSeg(string name, int option) => Submit(Root.Q(name)[option] as Button, name + ":" + option);
 
     static void Submit(Button button, string name)
@@ -547,7 +550,7 @@ public static class WorkflowHarness
     static void StartShift(TransformMode mode)
     {
         Press("TabTransform");
-        PressSeg("TransformTypeSeg", (int)TransformType.Shift);
+        PressSeg("TransformTypeSeg", TypeOption(TransformType.Shift));
         Press("TransformReset");
         if (Find<ShiftTransformService>().IsLatched) throw new Exception("still latched after Reset");
         PressSeg("LatchSeg", 0);
@@ -689,7 +692,7 @@ public static class WorkflowHarness
 
         Press("TabTransform");
         Press("TransformReset");
-        PressSeg("TransformTypeSeg", (int)type);
+        PressSeg("TransformTypeSeg", TypeOption(type));
         if (Shown("TransformModeSeg") != (int)TransformMode.Individual) PressSeg("TransformModeSeg", (int)TransformMode.Individual);
         PressSeg("LatchSeg", 1);
         foreach (var (colour, button) in directions) { Press(circles[colour]); Press(button); }

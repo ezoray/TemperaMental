@@ -113,6 +113,9 @@ public static class OpenPointsHarness
 
     static bool IsEnabled(string name) => Root.Q(name).enabledInHierarchy;
 
+    // the Transform switch reads Shift, Swap, Rotate, Flip, Random: not TransformType's order
+    static int TypeOption(TransformType type) => Root.Q("TransformTypeSeg").Children().OfType<Button>().ToList().FindIndex(b => b.text == type.ToString());
+
     static void PressSeg(string name, int option)
     {
         var button = Root.Q(name)[option] as Button;
@@ -908,7 +911,7 @@ public static class OpenPointsHarness
         SetFrames(1);
         Press("TabTransform");
         Press("TransformReset");
-        PressSeg("TransformTypeSeg", (int)TransformType.Shift);
+        PressSeg("TransformTypeSeg", TypeOption(TransformType.Shift));
         PressSeg("WrapSeg", 1);
         SetBpm(480);
         PressSeg("LatchSeg", 1);

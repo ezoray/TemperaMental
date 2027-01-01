@@ -29,7 +29,7 @@ def start_1(app, midi, ev):
     mark = without_the_last_one(app, midi)
     want = "TM Monitor 2 not found: choose a port as Out (top right)"
     ev.equal(app.status(), want, "The message line reads “%s”" % want)
-    ev.equal(out_and_transport(app), OUT_EMPTY, "Out shows “Choose a device”, and ► Play, Stop and Hold are dimmed")
+    ev.equal(out_and_transport(app), OUT_EMPTY, "Out shows “Choose a device”, and Hold is dimmed; ► Play can be pressed")
     ev.equal(midi.texts(mark, clock=True), [], "Nothing arrives at TM Monitor")
 
 

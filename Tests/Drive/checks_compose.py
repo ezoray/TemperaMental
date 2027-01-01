@@ -1726,7 +1726,7 @@ def compose_164(app, midi, ev):
 
 @check("compose-165")
 def compose_165(app, midi, ev):
-    ev.equal(tooltip(app, name="FrameNext"), ["Next frame   ·   C"], "a tooltip reads “Next frame   ·   C”")
+    ev.equal(tooltip(app, name="FrameNext"), ["Next frame   ·   C or ►"], "a tooltip reads “Next frame   ·   C or ►”")
 
 
 @check("compose-166")
