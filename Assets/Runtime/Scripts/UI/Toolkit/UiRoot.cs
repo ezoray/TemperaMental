@@ -6,6 +6,7 @@ using TemperaMental.Input;
 using TemperaMental.Logs;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 
 namespace TemperaMental.UI.Toolkit
@@ -427,9 +428,16 @@ namespace TemperaMental.UI.Toolkit
             return null;
         }
 
+        // an open menu's list takes the arrows, so they don't change the frame or the BPM behind it
+        private bool IsForOpenMenu(InputAction.CallbackContext context) =>
+            context.control is KeyControl key &&
+            (key.keyCode == Key.LeftArrow || key.keyCode == Key.RightArrow || key.keyCode == Key.UpArrow || key.keyCode == Key.DownArrow) &&
+            root?.panel?.visualTree.Q(className: "unity-base-dropdown") != null;
+
         private void OnKeyPerformed(InputAction.CallbackContext context)
         {
             if (KeybindManager.Instance != null && KeybindManager.Instance.IsRebinding) return;
+            if (IsForOpenMenu(context)) return;
             Binding binding = FindKeyBinding(context.action);
             if (binding == null) return;
             if (IsAnyEnabled(binding)) binding.OnClick?.Invoke();
@@ -461,6 +469,7 @@ namespace TemperaMental.UI.Toolkit
         private void OnKeyStarted(InputAction.CallbackContext context)
         {
             if (KeybindManager.Instance != null && KeybindManager.Instance.IsRebinding) return;
+            if (IsForOpenMenu(context)) return;
             Binding binding = FindKeyBinding(context.action);
             if (binding == null || binding.IsRepeatSuppressed || !IsAnyEnabled(binding)) return;
             binding.NextRepeat = Time.unscaledTime + initialDelay;
@@ -567,7 +576,7 @@ namespace TemperaMental.UI.Toolkit
 
             if (binding.Action == null || KeybindManager.Instance == null) return name;
 
-            string key = KeybindManager.Instance.GetBindingDisplayString(binding.Action);
+            string key = KeybindManager.Instance.GetKeysText(binding.Action);
             return string.IsNullOrEmpty(key) ? name : $"{name}   ·   {key}";
         }
 

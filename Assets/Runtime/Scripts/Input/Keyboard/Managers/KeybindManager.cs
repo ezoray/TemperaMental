@@ -70,7 +70,8 @@ namespace TemperaMental.Input
     // Every keyboard action's key. The input actions asset defines the defaults (single keys, and composites for keys
     // with modifiers); at start each action becomes one key with the Chord interaction, which needs exactly its
     // modifiers held. Ctrl in the asset is Cmd on the Mac. Changed keys are saved in PlayerPrefs (KeyChords); the
-    // Setup page's Keys list changes them (StartCapture, then SetChord or Swap) and puts them back.
+    // Setup page's Keys list changes them (StartCapture, then SetChord or Swap) and puts them back. The arrows are second
+    // keys for the frames and the BPM (SecondKeys), which stay whatever their actions' own keys are.
     // Works on a copy of the asset, so nothing done in play mode reaches the asset in the Editor.
     public class KeybindManager : MonoBehaviour
     {
@@ -90,6 +91,14 @@ namespace TemperaMental.Input
         // the keys 2.0's first builds saved (Unity's binding overrides); read once, to carry them over
         const string OldPrefsKey = "KeybindOverrides";
         const string MouseMapName = "Mouse";
+
+        // ◀ ▶ step through the frames and ▲ ▼ change the BPM, beside those actions' own keys. They can't be changed, but an
+        // arrow chosen as another action's own key is that action's for as long as it has it
+        static readonly (string Action, string Path, string Symbol)[] SecondKeys =
+        {
+            ("Select/Previous", "<Keyboard>/leftArrow", "◀"), ("Select/Next", "<Keyboard>/rightArrow", "►"),
+            ("Playback/PlusBpm", "<Keyboard>/upArrow", "▲"), ("Playback/MinusBpm", "<Keyboard>/downArrow", "▼")
+        };
 
         InputActionAsset asset;
         readonly Dictionary<InputAction, KeyChord> defaults = new Dictionary<InputAction, KeyChord>();
@@ -146,6 +155,8 @@ namespace TemperaMental.Input
                 KeyChord chord = saved.TryGetValue(pair.Key, out KeyChord changed) ? changed : pair.Value;
                 Apply(pair.Key, chord);
             }
+
+            ApplySecondKeys();
         }
 
         private void OnDestroy()
@@ -176,6 +187,28 @@ namespace TemperaMental.Input
         public KeyChord GetDefault(InputAction action) => action != null && defaults.TryGetValue(action, out KeyChord chord) ? chord : default;
 
         public string GetBindingDisplayString(InputAction action) => GetChord(action).ToString();
+
+        // the symbol of the action's second key, or null: it has none, or another action has that key
+        public string GetSecondKey(InputAction action)
+        {
+            foreach (var second in SecondKeys)
+            {
+                if (asset.FindAction(second.Action) == action) return IsFree(PlainKey(second.Path)) ? second.Symbol : null;
+            }
+            return null;
+        }
+
+        // every key it has, as tooltips name them: "C or ►"
+        public string GetKeysText(InputAction action)
+        {
+            string key = GetBindingDisplayString(action);
+            string second = GetSecondKey(action);
+            return second == null ? key : $"{key} or {second}";
+        }
+
+        private static KeyChord PlainKey(string path) => new KeyChord(path, false, false, false);
+
+        private bool IsFree(KeyChord chord) => FindClash(null, chord) == null;
 
         // whether the key differs from the one the app comes with
         public static bool IsChanged(InputAction action) =>
@@ -282,6 +315,7 @@ namespace TemperaMental.Input
         public void SetChord(InputAction action, KeyChord chord)
         {
             Apply(action, chord);
+            ApplySecondKeys();
             Save();
         }
 
@@ -291,6 +325,7 @@ namespace TemperaMental.Input
             KeyChord old = GetChord(action);
             Apply(other, old);
             Apply(action, chord);
+            ApplySecondKeys();
             Save();
         }
 
@@ -298,6 +333,7 @@ namespace TemperaMental.Input
         {
             if (!defaults.TryGetValue(action, out KeyChord chord)) return;
             Apply(action, chord);
+            ApplySecondKeys();
             Save();
         }
 
@@ -305,6 +341,7 @@ namespace TemperaMental.Input
         {
             CancelCapture();
             foreach (var pair in defaults) Apply(pair.Key, pair.Value);
+            ApplySecondKeys();
             Save();
         }
 
@@ -340,8 +377,20 @@ namespace TemperaMental.Input
             return key != null && key.StartsWith("<Keyboard>", StringComparison.OrdinalIgnoreCase) ? new KeyChord(key, primary, shift, alt) : default;
         }
 
-        // makes the action's binding this one key; the map is disabled while its bindings change
-        private void Apply(InputAction action, KeyChord chord)
+        // once every action has its own key, as that decides which arrows are free
+        private void ApplySecondKeys()
+        {
+            foreach (var second in SecondKeys)
+            {
+                InputAction action = asset.FindAction(second.Action);
+                KeyChord arrow = PlainKey(second.Path);
+                Apply(action, GetChord(action), IsFree(arrow) ? arrow : default);
+            }
+        }
+
+        // makes the action's binding this one key, and the second one if there is one; the map is disabled while its
+        // bindings change
+        private void Apply(InputAction action, KeyChord chord, KeyChord second = default)
         {
             if (!chord.IsValid) return;
 
@@ -354,6 +403,7 @@ namespace TemperaMental.Input
             action.RemoveAllBindingOverrides();
             while (action.bindings.Count > 0) action.ChangeBinding(0).Erase();
             action.AddBinding(chord.Path, interactions: chord.Interactions);
+            if (second.IsValid) action.AddBinding(second.Path, interactions: second.Interactions);
             current[action] = chord;
 
             foreach (InputAction other in enabled) other.Enable();

@@ -74,8 +74,10 @@ namespace TemperaMental.UI.Pages
 
                 case AppPage.Play:
                     // a clock with nowhere to go is said in the status line and under Clock to
-                    if (outputScheduler != null && !outputScheduler.HasOutput) return "Choose the Tempera as Out to play";
-                    return $"{UiRoot.KeyOf("Playback/PlayPause")} plays from the current frame";
+                    string playKey = UiRoot.KeyOf("Playback/PlayPause");
+                    return outputScheduler != null && !outputScheduler.HasOutput
+                        ? $"{playKey} plays on the grid only until you choose an Out"
+                        : $"{playKey} plays from the current frame";
 
                 case AppPage.Transform:
                     if (IsFrameEmpty()) return "Draw some emitters first, then transform them";

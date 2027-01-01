@@ -317,8 +317,6 @@
 .btn--lead:hover { -unity-background-image-tint-color: var(--lead-hover); }
 .btn--lead.btn--on { -unity-font-style: bold; -unity-background-image-tint-color: var(--on); background-color: var(--on); color: var(--on-text); border-top-color: #FFD48C; border-left-color: #E8AE55; }
 .btn--lead.btn--rec { -unity-background-image-tint-color: var(--rec); background-color: var(--rec); border-top-color: #F59A9C; border-left-color: #E96266; }
-/* no Out chosen: the lead action can't be used, so it's a dull slate blue with dimmed text, not the bright blue */
-.btn--lead:disabled { -unity-background-image-tint-color: #3F4B5C; background-color: #3F4B5C; border-top-color: #56637A; border-left-color: #4B576A; color: var(--disabled); }
 
 /* quiet: a rare or drastic action (Delete all frames, Reset all), flat with a thin outline so it doesn't compete */
 .btn--quiet, .btn--quiet:hover, .btn--quiet:active {
@@ -713,6 +711,8 @@
     border-bottom-color: #2A2D32;
 }
 .key-name { flex-grow: 1; padding: 0; font-size: 13px; }
+/* the arrow that does the same as the key beside it: fixed, so it has no button */
+.key-second { margin: 0 8px 0 0; padding: 0; font-size: 13px; color: var(--muted); }
 /* ↺ beside a changed key puts it back; hidden (keeping its place) when the key is its own */
 .key-reset {
     width: 20px;

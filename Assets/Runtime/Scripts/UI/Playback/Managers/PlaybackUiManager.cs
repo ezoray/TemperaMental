@@ -34,8 +34,7 @@ namespace TemperaMental.UI.Playbacks
             tempo = UiRoot.Find<MidiTempoEventController>();
             metronome = UiRoot.Find<MetronomeManager>();
 
-            UiRoot.Bind("PlayPause", () => sequence.OnClickTogglePlayPause(), "Playback/PlayPause",
-                whenLocked: () => LogMan.LogTemp("Choose the Tempera as Out to play"));
+            UiRoot.Bind("PlayPause", () => sequence.OnClickTogglePlayPause(), "Playback/PlayPause");
             UiRoot.Bind("Stop", () => sequence.OnClickStop(), "Playback/Stop");
             UiRoot.Bind("BpmMinus", OnClickDecrementBpm, "Playback/MinusBpm", true, "BPM down", SayBpmLocked);
             UiRoot.Bind("BpmPlus", OnClickIncrementBpm, "Playback/PlusBpm", true, "BPM up", SayBpmLocked);
@@ -65,6 +64,9 @@ namespace TemperaMental.UI.Playbacks
 
             UiRoot.BindSeg("DirectionSeg", index => sequence.OnPickDirection(index));
             UiRoot.BindKey("Playback/Reverse", () => sequence.OnClickToggleReverse(), "DirectionSeg", tip: "Next direction");
+
+            // without an Out at the start, nothing says so
+            ApplyReady();
         }
 
         public void ActionOnClockModeChanged(ClockMode clockMode)
@@ -189,23 +191,20 @@ namespace TemperaMental.UI.Playbacks
                 _ => PlaybackUIStates.Reset
             };
 
-            isStopAllowed = (flags & PlaybackUIStates.Stop) != 0;
-            ApplyTransport();
+            UiRoot.SetEnabled("Stop", (flags & PlaybackUIStates.Stop) != 0);
         }
 
         bool isReady;
-        bool isStopAllowed;
 
+        // whether there's an Out. Play and Stop work without one, on the grid only (as in 1.1); Hold has nothing to sound
         public void ActionOnPlaybackReadyStateChanged(bool ready)
         {
             isReady = ready;
-            ApplyTransport();
+            ApplyReady();
         }
 
-        private void ApplyTransport()
+        private void ApplyReady()
         {
-            UiRoot.SetEnabled("PlayPause", isReady);
-            UiRoot.SetEnabled("Stop", isReady && isStopAllowed);
             UiRoot.SetEnabled("Hold", isReady);
             UiRoot.SetEnabled("HoldSeg", isReady);
         }

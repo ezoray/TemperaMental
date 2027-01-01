@@ -64,8 +64,8 @@ namespace TemperaMental.UI.Setup
                 I("Edit", "ClearColour", "Clear colour"), I("Edit", "MoveEarlier", "Move earlier"), I("Edit", "MoveLater", "Move later")),
             new Group(1, "Record", I("Transform", "Record", "Record"), I("Takes", "Earlier", "Earlier take"), I("Takes", "Later", "Later take")),
 
-            new Group(2, "Transform", I("Transform", "Random", "Random"), I("Transform", "Flip", "Flip"), I("Transform", "Rotate", "Rotate"),
-                I("Transform", "Swap", "Swap"), I("Transform", "Shift", "Shift"), I("Transform", "Latch", "Latch"), I("Transform", "Wrap", "Wrap"),
+            new Group(2, "Transform", I("Transform", "Shift", "Shift"), I("Transform", "Swap", "Swap"), I("Transform", "Rotate", "Rotate"),
+                I("Transform", "Flip", "Flip"), I("Transform", "Random", "Random"), I("Transform", "Latch", "Latch"), I("Transform", "Wrap", "Wrap"),
                 I("Transform", "Overlap", "Overlap"), I("Transform", "Reset", "Reset"), I("Direction", "Up", "Up"), I("Direction", "Down", "Down"), I("Direction", "Left", "Left"),
                 I("Direction", "Right", "Right"), I("TransformEmitter", "Blue", "Blue"), I("TransformEmitter", "Red", "Red"),
                 I("TransformEmitter", "Yellow", "Yellow"), I("TransformEmitter", "Green", "Green")),
@@ -77,6 +77,7 @@ namespace TemperaMental.UI.Setup
             public InputAction Action;
             public string DisplayName;
             public string GroupName;
+            public Label Second;
             public Button Key;
             public Button Reset;
             public VisualElement Clash;
@@ -162,7 +163,12 @@ namespace TemperaMental.UI.Setup
                     row.Reset.focusable = false;
                     row.Reset.clicked += () => OnResetClicked(row);
 
+                    // the arrow that does the same, for the few that have one
+                    row.Second = new Label { name = $"{item.Map}{item.Action}KeySecond" };
+                    row.Second.AddToClassList("key-second");
+
                     line.Add(name);
+                    line.Add(row.Second);
                     line.Add(row.Key);
                     line.Add(row.Reset);
                     columns[group.Column].Add(line);
@@ -208,6 +214,8 @@ namespace TemperaMental.UI.Setup
                 bool isChanged = KeybindManager.IsChanged(row.Action);
 
                 row.Key.text = isWaiting ? "Press a key…" : isClash ? clashChord.ToString() : keybinds.GetBindingDisplayString(row.Action);
+                string second = keybinds.GetSecondKey(row.Action);
+                row.Second.text = second == null ? "" : $"{second}  or";
                 row.Key.EnableInClassList("key--waiting", isWaiting);
                 row.Key.EnableInClassList("key--clash", isClash);
                 row.Key.EnableInClassList("key--changed", !isWaiting && !isClash && isChanged);

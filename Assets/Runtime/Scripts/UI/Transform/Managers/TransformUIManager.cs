@@ -22,7 +22,10 @@ namespace TemperaMental.UI.Transforms
         // Up, Down, Left, Right: the order of TransformDirections' bits and of the buttons' values
         static readonly string[] DirectionNames = { "DirUp", "DirDown", "DirLeft", "DirRight" };
         static readonly string[] DirectionKeys = { "Direction/Up", "Direction/Down", "Direction/Left", "Direction/Right" };
-        static readonly string[] TypeKeys = { "Transform/Shift", "Transform/Random", "Transform/Flip", "Transform/Rotate", "Transform/Swap" };
+        // the Transform switch's options from left to right, as in Main.uxml. TransformType's own order is the one in which
+        // latched transforms act on a beat
+        static readonly TransformType[] TypeOrder =
+            { TransformType.Shift, TransformType.Swap, TransformType.Rotate, TransformType.Flip, TransformType.Random };
 
         // the theme's .running-dot, and how far it is from its word
         const float DotSize = 8f;
@@ -71,12 +74,12 @@ namespace TemperaMental.UI.Transforms
             manager = UiRoot.Find<TransformManager>();
             frames = UiRoot.Find<FrameManager>();
 
-            UiRoot.BindSeg("TransformTypeSeg", index => transforms.OnClickSetTransformType(index));
-            for (int i = 0; i < TypeKeys.Length; i++)
+            UiRoot.BindSeg("TransformTypeSeg", option => transforms.OnClickSetTransformType((int)TypeOrder[option]));
+            for (int i = 0; i < TypeOrder.Length; i++)
             {
-                int index = i;
-                UiRoot.BindKey(TypeKeys[i], () => transforms.OnClickSetTransformType(index), "TransformTypeSeg",
-                    tip: ((TransformType)i).ToString(), option: i);
+                TransformType transformType = TypeOrder[i];
+                UiRoot.BindKey(KeyOf(transformType), () => transforms.OnClickSetTransformType((int)transformType), "TransformTypeSeg",
+                    tip: transformType.ToString(), option: i);
             }
             UiRoot.ForEach("TransformTypeSeg", PlaceDots);
 
@@ -158,23 +161,27 @@ namespace TemperaMental.UI.Transforms
             ShowHint();
         }
 
-        // a dot beside each type that repeats, and its tooltip says so: the rest of the page is about the type chosen
+        private static string KeyOf(TransformType transformType) => $"Transform/{transformType}";
+
+        // a dot beside each type that repeats, and its tooltip says so: the rest of the page is about the type chosen.
+        // `running` has a bit for each TransformType
         private static void ShowRunning(int running)
         {
             UiRoot.ForEach("TransformTypeSeg", types =>
             {
                 for (int i = 0; i < types.childCount; i++)
-                    types[i].Q(className: "running-dot")?.EnableInClassList("running-dot--shown", (running & (1 << i)) != 0);
+                    types[i].Q(className: "running-dot")?.EnableInClassList("running-dot--shown", IsRunning(running, TypeOrder[i]));
             });
 
-            for (int i = 0; i < TypeKeys.Length; i++)
+            foreach (TransformType transformType in TypeOrder)
             {
-                TransformType transformType = (TransformType)i;
-                UiRoot.SetTip("key:" + TypeKeys[i], (running & (1 << i)) != 0
+                UiRoot.SetTip("key:" + KeyOf(transformType), IsRunning(running, transformType)
                     ? $"{transformType} is latched: it repeats while stopped"
                     : transformType.ToString());
             }
         }
+
+        private static bool IsRunning(int running, TransformType transformType) => (running & (1 << (int)transformType)) != 0;
 
         // each dot just right of its word, which is centred in its option. The option's edge, which it only has while it's
         // chosen, moves what's in it, so that is taken off
@@ -293,7 +300,7 @@ namespace TemperaMental.UI.Transforms
 
             SetActiveEmitters(transformDetail.ActiveEmitters);
             ShowCircles();
-            UiRoot.SetSeg("TransformTypeSeg", (int)transformType);
+            UiRoot.SetSeg("TransformTypeSeg", Array.IndexOf(TypeOrder, transformType));
             UiRoot.SetEnabled("WrapField", transformType == TransformType.Shift);
 
             for (int i = 0; i < DirectionNames.Length; i++)
