@@ -773,7 +773,7 @@ def global_23(app, midi, ev):
 PAGE_CAPS = {
     "Compose": ["FRAMES", "DRAWING", "TEMPO", "PLAYBACK", "CANVAS", "SEQUENCE"],
     "Play": ["MUTE", "CLOCK", "TEMPO", "PLAYBACK", "CANVAS", "SEQUENCE"],
-    "Transform": ["TRANSFORM", "COLOURS TAKING PART", "SETTINGS", "TEMPO", "DIRECTION", "RANDOM COUNT"],
+    "Transform": ["TRANSFORM", "ACTIVE EMITTERS", "SETTINGS", "TEMPO", "DIRECTION", "RANDOM COUNT"],
     "Record": ["STATUS", "RECORDING", "TIMING", "TEMPO", "VOICE", "TAKES"],
 }
 
@@ -1739,7 +1739,7 @@ HINTS = {
     "Transform": "Pick a transform, then press a direction",
     "Record no In": "Choose the Tempera as In to record",
     "Record": "Press Record, then Play or touch the Tempera",
-    "Sound": "Values are sent as you move them",
+    "Sound": "Changed values sent in real time",
     "Setup": "Set these once to match your Tempera",
 }
 

@@ -557,7 +557,7 @@ def takes_part_key(app, ev, n):
     app.page("Transform")
     want = COLOURS[n - 1]
     ev.equal(dimmed_transform_colours(app), [want],
-             "in Colours taking part, the %s circle is dimmed; the others aren't" % want)
+             "in Active emitters, the %s circle is dimmed; the others aren't" % want)
 
 
 @check("keys-58")
@@ -1070,7 +1070,7 @@ def takes_part_locked(app, ev, n):
     press(app, "shift+%d" % n)
     colour = COLOURS[n - 1]
     ev.expect(dimmed_transform_colours(app) == [] and not enabled(app, "Transform" + colour),
-              "the %s circle in Colours taking part looks like the other three (it wasn't taken out); the row is locked" % colour,
+              "the %s circle in Active emitters looks like the other three (it wasn't taken out); the row is locked" % colour,
               "dimmed %r; %s enabled %s" % (dimmed_transform_colours(app), colour, enabled(app, "Transform" + colour)))
     still_playing(ev, app)
 

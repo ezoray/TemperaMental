@@ -731,9 +731,10 @@ public static class WorkflowHarness
         sb.Append(Check(run.first == Pattern((0, tr), (1, br), (2, bl), (3, tl)), $"Rotate, a colour in each corner, {Pattern((0, tl), (1, tr), (2, br), (3, bl))} becomes {run.first}"));
         sb.Append(Check(run.second == Pattern((0, br), (1, bl), (2, tl), (3, tr)), "  and again: " + run.second));
 
-        // a colour that isn't moving still keeps its cell
+        // a colour that moves onto one that stays: with Overlap on Over the one that moves shows, otherwise the one that stays
+        bool isOver = Find<TransformManager>().Overlap == TransformOverlap.Over;
         run = RunLatched(TransformType.Flip, new[] { (0, "DirRight") }, (0, a), (0, Index(2, 2)), (1, b));
-        sb.Append(Check(run.first == Pattern((0, Index(5, 2)), (1, b)), $"Flip, Blue latched and Red not, {Pattern((0, a), (0, Index(2, 2)), (1, b))} becomes {run.first}"));
+        sb.Append(Check(run.first == Pattern((0, Index(5, 2)), (isOver ? 0 : 1, b)), $"Flip, Blue latched and Red not, {Pattern((0, a), (0, Index(2, 2)), (1, b))} becomes {run.first}"));
 
         // random patterns and directions: every cell an emitter is taken to is filled afterwards, by a colour that was
         // taken there (or its lane's, with 2-Lane on) or that stayed there, and no cell holds two colours

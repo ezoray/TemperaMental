@@ -107,7 +107,7 @@ def kind(app, name):
 
 
 def circle(app, *colours):
-    """Clicks the circles in Transform › Colours taking part."""
+    """Clicks the circles in Transform › Active emitters."""
     for colour in colours:
         app.click(name="Transform" + colour)
         app.wait(frames=2)
@@ -944,7 +944,7 @@ def transform_56(app, midi, ev):
 @evidence
 def transform_57(app, midi, ev):
     app.page("Transform")
-    ev.equal(lit_circles(app), COLOURS, "the four circles in Colours taking part are lit, none dimmed")
+    ev.equal(lit_circles(app), COLOURS, "the four circles in Active emitters are lit, none dimmed")
 
 
 @check("transform-58")

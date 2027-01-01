@@ -1098,7 +1098,7 @@ public static class OverlapHarness
     public static string Cleanup()
     {
         int was = (int)AppDomain.CurrentDomain.GetData(OverlapKey);
-        Manager.SetOverlap(was < 0 ? TransformOverlap.Under : (TransformOverlap)was);
+        Manager.SetOverlap(was < 0 ? TemperaMental.Applications.Config.ConfigRegistry.Transform.DefaultOverlap : (TransformOverlap)was);
         if (was < 0) PlayerPrefs.DeleteKey("TransformOverlap");
         PlayerPrefs.Save();
         Manager.ResetTransforms();

@@ -23,7 +23,7 @@ def next_in(app):
 def transform_73(app, midi, ev):
     app.page("Transform")
     setting(app, "Mode", "Individual")
-    ev.equal(lit_circles(app), ["Blue"], "only the Blue circle in Colours taking part is lit; the other three are dimmed")
+    ev.equal(lit_circles(app), ["Blue"], "only the Blue circle in Active emitters is lit; the other three are dimmed")
 
 
 @check("transform-74")
@@ -852,9 +852,9 @@ def settings_now(app):
 def transform_134(app, midi, ev):
     app.page("Transform")
     ev.equal(setting_value(app, "Transform"), "Shift", "Transform shows Shift")
-    ev.equal(settings_now(app), {"Mode": "Simple", "Rate": "Beat", "Latch": "Off", "Wrap": "Off", "Overlap": "Under",
+    ev.equal(settings_now(app), {"Mode": "Simple", "Rate": "Beat", "Latch": "Off", "Wrap": "Off", "Overlap": "Over",
                                  "Rec results": "Off"},
-             "Settings shows Mode Simple, Rate Beat, Latch Off, Wrap Off, Overlap Under, Rec results Off")
+             "Settings shows Mode Simple, Rate Beat, Latch Off, Wrap Off, Overlap Over, Rec results Off")
     ev.equal(lit_dirs(app), [], "no direction is lit")
     ev.equal(random_box(app), (0, "0"), "Random count shows 0 (slider, value box)")
 
@@ -1057,7 +1057,7 @@ def transform_151(app, midi, ev):
     app.wait(frames=2)
     found = page_enabled(app)
     state = app.get("FrameSequenceManager:State")
-    ev.expect(not locked(found), "Transform, Colours taking part, Settings (Mode, Rate, Latch, Wrap, Overlap, Rec results), "
+    ev.expect(not locked(found), "Transform, Active emitters, Settings (Mode, Rate, Latch, Wrap, Overlap, Rec results), "
               "Direction, Random count and Reset all are dimmed and can't be pressed",
               "still enabled: %r (sequencer %s)" % (locked(found), state))
     ev.expect(all(found.get(n) for n in TEMPO), "Tempo can still be used",
@@ -1074,7 +1074,7 @@ def transform_152(app, midi, ev):
     app.wait(frames=4)
     found = page_enabled(app)
     state = app.get("FrameSequenceManager:State")
-    ev.expect(not locked(found), "Transform, Colours taking part, Settings, Direction, Random count and Reset all are dimmed",
+    ev.expect(not locked(found), "Transform, Active emitters, Settings, Direction, Random count and Reset all are dimmed",
               "still enabled: %r (sequencer %s)" % (locked(found), state))
 
 
@@ -1089,7 +1089,7 @@ def transform_153(app, midi, ev):
     app.wait(frames=4)
     found = page_enabled(app)
     off = [n for n in LOCKED if not found.get(n)]
-    ev.expect(not off, "Transform, Colours taking part, Settings, Direction, Random count and Reset all can be pressed again",
+    ev.expect(not off, "Transform, Active emitters, Settings, Direction, Random count and Reset all can be pressed again",
               "still dimmed: %r" % off)
 
 
@@ -1105,7 +1105,7 @@ def transform_154(app, midi, ev):
     app.page("Transform")
     found = page_enabled(app)
     ev.note("Record › Status before opening Transform: %s" % status)
-    ev.expect(not locked(found), "Transform, Colours taking part, Settings, Direction, Random count and Reset all are dimmed",
+    ev.expect(not locked(found), "Transform, Active emitters, Settings, Direction, Random count and Reset all are dimmed",
               "still enabled: %r" % locked(found))
 
 
@@ -1121,6 +1121,6 @@ def transform_155(app, midi, ev):
     app.page("Transform")
     found = page_enabled(app)
     off = [n for n in LOCKED if not found.get(n)]
-    ev.expect(not off, "Transform, Colours taking part, Settings, Direction, Random count and Reset all can be pressed",
+    ev.expect(not off, "Transform, Active emitters, Settings, Direction, Random count and Reset all can be pressed",
               "dimmed: %r" % off)
     ev.note("Record › Status: %s" % status)

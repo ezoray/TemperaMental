@@ -104,11 +104,10 @@ def only(app, *colours):
     circle(app, *[c for c in ("Blue", "Red", "Yellow", "Green") if c not in colours])
 
 
-def red_and_blue(app, option=None):
+def red_and_blue(app, option=UNDER):
     """Red at column 2, row 3 with Blue on its right; only Red taking part."""
     app.page("Transform")
-    if option:
-        overlap(app, option)
+    overlap(app, option)
     draw(app, "Red", (2, 3))
     draw(app, "Blue", (3, 3))
     only(app, "Red")
@@ -128,7 +127,7 @@ UNDER_BLUE = ({(3, 3): "Blue"}, {(3, 3): ["Red"]})
 @evidence
 def overlap_1(app, midi, ev):
     app.page("Transform")
-    ev.equal(app.seg_value("OverlapSeg"), UNDER, "Overlap shows Under")
+    ev.equal(app.seg_value("OverlapSeg"), OVER, "Overlap shows Over")
 
 
 @check("overlap-2")
@@ -182,7 +181,7 @@ def overlap_7(app, midi, ev):
     kind(app, "Flip")
     only(app, "Red")
     press(app, "Right")
-    frame_is(ev, app, {(8, 1): "Blue"}, {(8, 1): ["Red"]}, "(step) Red is under Blue at column 8, row 1")
+    frame_is(ev, app, {(8, 1): "Red"}, {(8, 1): ["Blue"]}, "(step) Red is over Blue at column 8, row 1")
     press(app, "Right")
     frame_is(ev, app, {(1, 1): "Red", (8, 1): "Blue"}, {}, "Red is back at column 1, row 1, Blue at column 8, row 1; no small brackets")
 
@@ -196,7 +195,7 @@ def overlap_8(app, midi, ev):
     kind(app, "Rotate")
     only(app, "Red")
     press(app, "Right")
-    frame_is(ev, app, {(8, 1): "Blue"}, {(8, 1): ["Red"]}, "(step) Red is under Blue at column 8, row 1")
+    frame_is(ev, app, {(8, 1): "Red"}, {(8, 1): ["Blue"]}, "(step) Red is over Blue at column 8, row 1")
     press(app, "Right")
     frame_is(ev, app, {(8, 1): "Blue", (8, 8): "Red"}, {}, "Blue is at column 8, row 1 and Red at column 8, row 8; no small brackets")
 
@@ -245,6 +244,7 @@ def overlap_10(app, midi, ev):
 @evidence
 def overlap_11(app, midi, ev):
     app.page("Transform")
+    overlap(app, UNDER)
     draw(app, "Red", (2, 3))
     draw(app, "Yellow", (3, 2))
     draw(app, "Blue", (3, 3))
@@ -279,6 +279,7 @@ def overlap_13(app, midi, ev):
 @evidence
 def overlap_14(app, midi, ev):
     app.page("Transform")
+    overlap(app, UNDER)
     draw(app, "Red", (7, 3))
     draw(app, "Blue", (8, 3))
     only(app, "Red")
@@ -537,9 +538,9 @@ def option_says(option, first=None):
     return evidence(run)
 
 
-check("overlap-33")(option_says(OVER))
+check("overlap-33")(option_says(OVER, first=UNDER))
 check("overlap-34")(option_says(DELETE))
-check("overlap-35")(option_says(UNDER, first=OVER))
+check("overlap-35")(option_says(UNDER))
 
 
 @check("overlap-36")
@@ -551,7 +552,7 @@ def overlap_36(app, midi, ev):
         app.key("i")
         app.wait(frames=3)
         seen.append(app.seg_value("OverlapSeg"))
-    ev.equal(seen, [UNDER, OVER, DELETE, UNDER], "Overlap goes from Under to Over, Delete and Under again")
+    ev.equal(seen, [OVER, DELETE, UNDER, OVER], "Overlap goes from Over to Delete, Under and Over again")
 
 
 @check("overlap-37")
@@ -559,28 +560,28 @@ def overlap_36(app, midi, ev):
 def overlap_37(app, midi, ev):
     app.page("Compose")
     app.key("i")
-    ev.equal(message_seen(app, SAYS[OVER]), SAYS[OVER], "the message line says “%s”" % SAYS[OVER])
+    ev.equal(message_seen(app, SAYS[DELETE]), SAYS[DELETE], "the message line says “%s”" % SAYS[DELETE])
     app.page("Transform")
-    ev.equal(app.seg_value("OverlapSeg"), OVER, "(added) and Transform's switch shows Over")
+    ev.equal(app.seg_value("OverlapSeg"), DELETE, "(added) and Transform's switch shows Delete")
 
 
 @check("overlap-38")
 @evidence
 def overlap_38(app, midi, ev):
     app.page("Transform")
-    overlap(app, OVER)
+    overlap(app, UNDER)
     app.restart()
-    ev.equal((app.current_page(), app.seg_value("OverlapSeg")), ("Transform", OVER), "Overlap shows Over")
+    ev.equal((app.current_page(), app.seg_value("OverlapSeg")), ("Transform", UNDER), "Overlap shows Under")
 
 
 @check("overlap-39")
 @evidence
 def overlap_39(app, midi, ev):
     app.page("Transform")
-    overlap(app, OVER)
+    overlap(app, UNDER)
     app.click(name="TransformReset")
     app.wait(frames=3)
-    ev.equal(app.seg_value("OverlapSeg"), OVER, "Overlap still shows Over")
+    ev.equal(app.seg_value("OverlapSeg"), UNDER, "Overlap still shows Under")
 
 
 def option_tip(option, text):
@@ -634,6 +635,7 @@ def overlap_45(app, midi, ev):
 @evidence
 def overlap_46(app, midi, ev):
     app.page("Transform")
+    overlap(app, UNDER)
     draw(app, "Red", (2, 3))
     draw(app, "Yellow", (3, 2))
     draw(app, "Green", (3, 4))
@@ -658,6 +660,7 @@ def overlap_46(app, midi, ev):
 @evidence
 def overlap_48(app, midi, ev):
     app.page("Transform")
+    overlap(app, UNDER)
     draw(app, "Red", (2, 3))
     draw(app, "Yellow", (3, 2))
     draw(app, "Blue", (3, 3))

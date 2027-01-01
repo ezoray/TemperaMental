@@ -211,7 +211,7 @@ def tip_is(app, ev, want, what, **element):
 @check("transform-176")
 @evidence
 def transform_176(app, midi, ev):
-    tip_is(app, ev, "Blue takes part   ·   Shift+1", "the tooltip reads “Blue takes part” followed by its key, Shift+1",
+    tip_is(app, ev, "Turn Blue on or off for Shift   ·   Shift+1", "the tooltip reads “Turn Blue on or off for Shift” followed by its key, Shift+1",
            name="TransformBlue")
 
 

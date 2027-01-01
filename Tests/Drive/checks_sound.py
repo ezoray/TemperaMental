@@ -261,8 +261,8 @@ def sound_1(app, midi, ev):
     ev.equal(app.seg_value("SoundSectionSeg"), "Emitters", "The section switch has Emitters lit")
     ev.expect(abs(seg["rect"][0] - page["rect"][0]) < 1 and abs(seg["rect"][1] - page["rect"][1]) < 1,
               "the section switch is at the top left (of the page)", "switch at %r, page at %r" % (seg["rect"][:2], page["rect"][:2]))
-    ev.equal(message_seen(app, "Values are sent as you move them"), "Values are sent as you move them",
-             "The message line says “Values are sent as you move them”")
+    ev.equal(message_seen(app, "Changed values sent in real time"), "Changed values sent in real time",
+             "The message line says “Changed values sent in real time”")
 
 
 def sound_name_columns(app, section):
@@ -416,7 +416,7 @@ def sound_9(app, midi, ev):
 @check("sound-14")
 def sound_14(app, midi, ev):
     sound_page(app)
-    want = ("Values are sent as you move them and saved with the sequence. - means not set: the Tempera can't report "
+    want = ("Changed values are sent in real time and saved with the sequence. - means not set: the Tempera can't report "
             "its own. Right-click a slider to unset it.")
     shown = [e for e in app.find(name="SoundHelp", within={"name": "SoundEmitters"})]
     ev.equal(shown[0].get("text") if shown else None, want, "The foot of the Emitters section says “%s”" % want)

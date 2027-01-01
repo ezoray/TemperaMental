@@ -15,7 +15,7 @@ from plan import check
 
 PER_FRAME_HELP = ("Per frame: a change goes into frame %d and lasts until a later frame changes it. Highlighted values "
                   "are set in this frame. Right-click a slider to unset it.")
-EMITTERS_HELP = ("Values are sent as you move them and saved with the sequence. - means not set: the Tempera can't "
+EMITTERS_HELP = ("Changed values are sent in real time and saved with the sequence. - means not set: the Tempera can't "
                  "report its own. Right-click a slider to unset it.")
 
 
@@ -89,7 +89,7 @@ def sound_132(app, midi, ev):
     ev.expect("Changes are the whole sequence's own" in watched(r),
               "The message line says “Changes are the whole sequence's own”", watched(r))
     ev.equal(app.text("UnsetAll"), "Unset all", "The button beside Send all reads “Unset all”")
-    ev.equal(help_text(app), EMITTERS_HELP, "The help line is the Emitters one again (“Values are sent as you move them …”)")
+    ev.equal(help_text(app), EMITTERS_HELP, "The help line is the Emitters one again (“Changed values are sent in real time …”)")
 
 
 @check("sound-133")
