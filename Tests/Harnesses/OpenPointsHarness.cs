@@ -803,7 +803,7 @@ public static class OpenPointsHarness
         var frames = Find<FrameManager>();
         var parameters = Find<SoundParameterManager>();
         SetFrames(2);
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         parameters.UnsetAll();
         int volume = IndexOf(40), cutoff = IndexOf(24);
         string Values() => $"{parameters.GetValue(volume)} {parameters.GetValue(cutoff)}";
@@ -869,7 +869,7 @@ public static class OpenPointsHarness
 
         UndoSteps.Clear();
         NewGesture();
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
         parameters.SetValue(volume, 50);
         parameters.UnsetValue(volume);
         steps = UndoSteps.Count;
@@ -879,7 +879,7 @@ public static class OpenPointsHarness
         frames.Undo();
         sb.Append(Check(steps == 2 && unset == "-" && once == "50" && FrameVolume() == "-",
             $"13 the same with Per frame on: {steps} steps, the frame's {unset}; Undo: {once}; Undo: {FrameVolume()}"));
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
 
         // the frames' own steps stay in step with them
         UndoSteps.Clear();
@@ -1006,13 +1006,13 @@ public static class OpenPointsHarness
     {
         var sb = new StringBuilder();
         var parameters = Find<SoundParameterManager>();
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         parameters.UnsetAll();
         // Blue's volume: 50 from frame 1, 70 from frame 5
         Find<FrameManager>().SetFrames(Enumerable.Range(1, 8).Select(i =>
             i == 1 ? NewFrame(i, FrameEvent.Control(0, 40, 50)) : i == 5 ? NewFrame(i, FrameEvent.Control(0, 40, 70)) : NewFrame(i)).ToList());
         GoTo(1);
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
         SetBpm(240);
         Pump(40);
         string Volume() => string.Join(" ", Device.Drain().Where(s => s.StartsWith("CC40=")).Select(s => s.Substring(5)));
@@ -1043,12 +1043,12 @@ public static class OpenPointsHarness
         // the sequence's own value undone meanwhile: what was moved goes with it, as when that value is set
         int cutoff = IndexOf(24);
         int Held(int cc) => ((int[])Field(parameters, "heldLiveValues"))[cc];
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         NewGesture();
         parameters.SetValue(cutoff, 20);
         NewGesture();
         parameters.SetValue(cutoff, 40);
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
         Press("PlayPause");
         Pump(100);
         parameters.SetValue(cutoff, 99);
@@ -1064,7 +1064,7 @@ public static class OpenPointsHarness
         Press("Stop");
         Pump(40);
 
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         parameters.UnsetAll();
         SetBpm(120);
         return sb.ToString();

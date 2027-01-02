@@ -399,7 +399,7 @@ public static class NextRoundHarness
         parameters.UnsetAll();
         parameters.SetValue(0, 100);   // Blue volume, CC 40
         int cutoff = SoundParameterManager.IndexOf(24);
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         parameters.SetValue(cutoff, 88);   // Filter cutoff, CC 24
         parameters.SetValue(cutoff, 90);
         sb.Append(Check(parameters.GetSetParameters().Count == 2, "two set"));

@@ -1,5 +1,5 @@
 """The Sound page's checks that work with frames, notes and files (draft Docs/test-plan/drafts/sound.json): Send all
-at a frame, Per frame (a frame's own sound changes, Undo, playback), Arm, Hold, Load sends, loading and saving, and the
+at a frame, Frame (a frame's own sound changes, Undo, playback), Arm, Hold, Load sends, loading and saving, and the
 readouts a file changes. The helpers are in checks_sound.py.
 """
 
@@ -7,14 +7,14 @@ import time
 
 from checks_sound import (BLUE_VOLUME, RED_VOLUME, FILTER_CUTOFF, TRACK1, DAMPER, cc_text, short, wait_quiet,
                           sound_page, show_section, shown_section, value_text, is_highlighted, drag_slider, damper,
-                          damper_lit, per_frame, readout, help_text, history, tooltip_after_rest, frame_shown,
+                          damper_lit, sound_target, readout, help_text, history, tooltip_after_rest, frame_shown,
                           goto_frame, new_frames, unset_state)
 from common import out_monitor, message_seen
 from drive import MONITOR, SENDER, now_ns
 from plan import check
 
-PER_FRAME_HELP = ("Per frame: a change goes into frame %d and lasts until a later frame changes it. Highlighted values "
-                  "are set in this frame. Right-click a slider to unset it.")
+FRAME_HELP = ("Frame: a change goes into frame %d and lasts until a later frame changes it. Right-click unsets a "
+              "highlighted value in this frame, Shift + right-click in every frame.")
 EMITTERS_HELP = ("Changed values are sent in real time and saved with the sequence. - means not set: the Tempera can't "
                  "report its own. Right-click a slider to unset it.")
 
@@ -56,7 +56,7 @@ def sound_130(app, midi, ev):
     new_frames(app, 1)
     ev.equal(frame_shown(app), (2, 2), "(step 3: frame 2 shows)")
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 50)
     wait_quiet(midi, 0)
     m = midi.mark()
@@ -66,28 +66,28 @@ def sound_130(app, midi, ev):
     ev.expect("Sent 1 Sound value" in watched(r), "The message line says “Sent 1 Sound value”", watched(r))
 
 
-# ---- Per frame ----
+# ---- Frame ----
 
 @check("sound-131")
 def sound_131(app, midi, ev):
     sound_page(app)
-    r = app.click(text="On", within={"name": "PerFrameSeg"}, watch=["Message"], watchFrames=10)
-    on = app.one(text="On", within={"name": "PerFrameSeg"})
-    ev.expect(app.seg_value("PerFrameSeg") == "On" and on["tint"] == "#f0a330ff", "On is lit (amber)",
-              "lit: %r, its tint %s" % (app.seg_value("PerFrameSeg"), on["tint"]))
-    ev.expect("Per frame: changes go into frame 1" in watched(r),
-              "The message line says “Per frame: changes go into frame 1”", watched(r))
+    r = app.click(text="Frame", within={"name": "SoundTargetSeg"}, watch=["Message"], watchFrames=10)
+    on = app.one(text="Frame", within={"name": "SoundTargetSeg"})
+    ev.expect(app.seg_value("SoundTargetSeg") == "Frame" and on["tint"] == "#8994a6ff", "Frame is lit (grey-blue)",
+              "lit: %r, its tint %s" % (app.seg_value("SoundTargetSeg"), on["tint"]))
+    ev.expect("Frame: changes go into frame 1" in watched(r),
+              "The message line says “Frame: changes go into frame 1”", watched(r))
     ev.equal(app.text("UnsetAll"), "Unset frame", "The button beside Send all reads “Unset frame”")
-    ev.equal(help_text(app), PER_FRAME_HELP % 1, "The help line says “%s”" % (PER_FRAME_HELP % 1))
+    ev.equal(help_text(app), FRAME_HELP % 1, "The help line says “%s”" % (FRAME_HELP % 1))
 
 
 @check("sound-132")
 def sound_132(app, midi, ev):
     sound_page(app)
-    per_frame(app, "On")
-    r = app.click(text="Off", within={"name": "PerFrameSeg"}, watch=["Message"], watchFrames=10)
-    ev.expect("Changes are the whole sequence's own" in watched(r),
-              "The message line says “Changes are the whole sequence's own”", watched(r))
+    sound_target(app, "Frame")
+    r = app.click(text="Sequence", within={"name": "SoundTargetSeg"}, watch=["Message"], watchFrames=10)
+    ev.expect("Sequence: changes are for the whole sequence" in watched(r),
+              "The message line says “Sequence: changes are for the whole sequence”", watched(r))
     ev.equal(app.text("UnsetAll"), "Unset all", "The button beside Send all reads “Unset all”")
     ev.equal(help_text(app), EMITTERS_HELP, "The help line is the Emitters one again (“Changed values are sent in real time …”)")
 
@@ -95,18 +95,18 @@ def sound_132(app, midi, ev):
 @check("sound-133")
 def sound_133(app, midi, ev):
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     app.restart()
     if app.current_page() != "Sound":
         sound_page(app)
-    ev.equal(app.seg_value("PerFrameSeg"), "Off", "Per frame shows Off")
+    ev.equal(app.seg_value("SoundTargetSeg"), "Sequence", "The switch shows Sequence")
 
 
 @check("sound-134")
 def sound_134(app, midi, ev):
     out_monitor(app)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     app.wait(seconds=0.3)
     m = midi.mark()
     drag_slider(app, BLUE_VOLUME, 60)
@@ -135,7 +135,7 @@ def sound_136(app, midi, ev):
     new_frames(app, 2)
     goto_frame(app, 1)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 60)
     goto_frame(app, 3)
     ev.equal(frame_shown(app), (3, 3), "(step 4: frame 3 shows)")
@@ -147,7 +147,7 @@ def sound_137(app, midi, ev):
     out_monitor(app)
     sound_page(app)
     drag_slider(app, BLUE_VOLUME, 100)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     reads_plain(ev, app, BLUE_VOLUME, 100, "Blue's Volume reads 100 without the amber highlight")
 
 
@@ -155,20 +155,20 @@ def sound_137(app, midi, ev):
 def sound_138(app, midi, ev):
     new_frames(app, 1)
     sound_page(app)
-    per_frame(app, "On")
-    ev.equal(help_text(app), PER_FRAME_HELP % 2, "(step 3: the help line names frame 2)")
+    sound_target(app, "Frame")
+    ev.equal(help_text(app), FRAME_HELP % 2, "(step 3: the help line names frame 2)")
     goto_frame(app, 1)
-    ev.expect(help_text(app).startswith("Per frame: a change goes into frame 1 and "),
-              "The help line now says “Per frame: a change goes into frame 1 and …”", help_text(app))
+    ev.expect(help_text(app).startswith("Frame: a change goes into frame 1 and "),
+              "The help line now says “Frame: a change goes into frame 1 and …”", help_text(app))
 
 
 def five_frames(app, ev):
-    """Steps 2–4 of the Per frame checks with five frames: 60 at frame 1, 110 at frame 5 (ends at frame 5)."""
+    """Steps 2–4 of the Frame checks with five frames: 60 at frame 1, 110 at frame 5 (ends at frame 5)."""
     out_monitor(app)
     new_frames(app, 4)
     goto_frame(app, 1)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 60)
     goto_frame(app, 5)
     drag_slider(app, BLUE_VOLUME, 110)
@@ -210,7 +210,7 @@ def sound_141(app, midi, ev):
     new_frames(app, 2)
     ev.equal(frame_shown(app), (3, 3), "(step 3: frame 3 shows)")
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 50)
     wait_quiet(midi, 0)
     m = midi.mark()
@@ -226,7 +226,7 @@ def sound_142(app, midi, ev):
     out_monitor(app)
     new_frames(app, 2)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 50)
     wait_quiet(midi, 0)
     m = midi.mark()
@@ -239,7 +239,7 @@ def sound_142(app, midi, ev):
 @check("sound-143")
 def sound_143(app, midi, ev):
     five_frames(app, ev)
-    per_frame(app, "Off")
+    sound_target(app, "Sequence")
     wait_quiet(midi, 0)
     m = midi.mark()
     goto_frame(app, 1)
@@ -248,13 +248,13 @@ def sound_143(app, midi, ev):
 
 
 def two_frames_50(app, ev):
-    """Blue's Volume 100 for the sequence, then frame 2 with Per frame On and Blue's Volume 50 (steps 2–4)."""
+    """Blue's Volume 100 for the sequence, then frame 2 with Frame chosen and Blue's Volume 50 (steps 2–4)."""
     out_monitor(app)
     sound_page(app)
     drag_slider(app, BLUE_VOLUME, 100)
     new_frames(app, 1)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 50)
     ok = frame_shown(app) == (2, 2) and value_text(app, BLUE_VOLUME) == "50" and is_highlighted(app, BLUE_VOLUME)
     ev.expect(ok, "(steps 2–4: frame 2 sets Blue's Volume 50, highlighted)",
@@ -278,7 +278,7 @@ def sound_144(app, midi, ev):
 def sound_145(app, midi, ev):
     out_monitor(app)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     app.wait(seconds=0.3)
     m = midi.mark()
     r = app.click(name="UnsetAll", watch=["Message"], watchFrames=20)
@@ -310,7 +310,7 @@ def sound_147(app, midi, ev):
     out_monitor(app)
     sound_page(app)
     drag_slider(app, BLUE_VOLUME, 100)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     wait_quiet(midi, 0)
     m = midi.mark()
     r = app.click(name="Sound%d" % BLUE_VOLUME, button="right", watch=["Message"], watchFrames=20)
@@ -338,7 +338,7 @@ def sound_148(app, midi, ev):
 def sound_149(app, midi, ev):
     out_monitor(app)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 100)
     ev.equal(value_text(app, BLUE_VOLUME), "100", "(step 3: Blue's Volume reads 100)")
     r = app.key("cmd+z", watch=["Message"], watchFrames=20)
@@ -376,7 +376,7 @@ def sound_151(app, midi, ev):
     ev.expect(cc_text(40, 50) in got, "CC 40 = 50 arrives on channel 1", short(got))
 
 
-# ---- Per frame while playing ----
+# ---- Frame while playing ----
 
 def bpm(app):
     """The tempo, read on the Play page."""
@@ -1044,7 +1044,7 @@ def sound_193(app, midi, ev):
     out_monitor(app)
     load(app, app.stage("Pattern.mid"))
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     wait_quiet(midi, 0, quiet=0.5)
     m = midi.mark()
     goto_frame(app, 3)
@@ -1118,14 +1118,14 @@ def sound_196(app, midi, ev):
 def sound_197(app, midi, ev):
     new_frames(app, 1)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 50)
     path = app.save_path("FrameSound.mid")
     save(app, path)
     load(app, path)
     goto_frame(app, 2)
     sound_page(app)
-    ev.equal(app.seg_value("PerFrameSeg"), "On", "(Per frame is still On)")
+    ev.equal(app.seg_value("SoundTargetSeg"), "Frame", "(the switch is still on Frame)")
     ev.equal((frame_shown(app)[0], value_text(app, BLUE_VOLUME), is_highlighted(app, BLUE_VOLUME)), (2, "50", True),
              "Blue's Volume reads 50, highlighted (at frame 2)")
 
@@ -1135,7 +1135,7 @@ def sound_198(app, midi, ev):
     out_monitor(app)
     in_sender(app)
     sound_page(app)
-    per_frame(app, "On")
+    sound_target(app, "Frame")
     drag_slider(app, BLUE_VOLUME, 90)
     app.page("Record")
     app.seg("RecordModeSeg", "Replace")

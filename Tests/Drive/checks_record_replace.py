@@ -411,7 +411,7 @@ def replace_readouts_live(app, midi, ev):
 def replace_keeps_sound(app, midi, ev):
     ports(app)
     fkey(app, "f5")
-    app.seg("PerFrameSeg", "On")
+    app.seg("SoundTargetSeg", "Frame")
     if app.seg_value("SoundSectionSeg") != "Effects":
         app.seg("SoundSectionSeg", "Effects")
     app.wait(frames=3)

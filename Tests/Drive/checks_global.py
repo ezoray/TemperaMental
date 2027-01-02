@@ -1156,12 +1156,12 @@ def global_59(app, midi, ev):
 @check("global-60")
 def global_60(app, midi, ev):
     app.page("Sound")
-    names = ["SoundSectionSeg", "SendAll", "UnsetAll", "PerFrameSeg"]
+    names = ["SoundSectionSeg", "SendAll", "UnsetAll", "SoundTargetSeg"]
     rects = [app.one(name=n)["rect"] for n in names]
     middles = [round(r[1] + r[3] / 2, 1) for r in rects]
     first = min(e["rect"][1] for e in app.tree(within={"name": "PageSound"}) if e["type"] == "Button" or "seg" in e["cls"].split())
     ev.expect([r[0] for r in rects] == sorted(r[0] for r in rects) and first >= min(r[1] for r in rects) - 0.5,
-              "One line at the top of the page holds the section switch, Send all, Unset all, then Per frame Off / On",
+              "One line at the top of the page holds the section switch, Send all, Unset all, then Sequence / Frame / Rec moves",
               "left edges %s; the page's first control at %.1f" % (dict(zip(names, (round(r[0], 1) for r in rects))), first))
     ev.expect(max(middles) - min(middles) <= 0.6, "… their middles in line", dict(zip(names, middles)))
     ev.equal([app.text("SendAll"), app.text("UnsetAll")], ["Send all", "Unset all"], "(their names)")

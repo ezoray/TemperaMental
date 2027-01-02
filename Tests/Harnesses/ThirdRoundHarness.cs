@@ -214,7 +214,7 @@ public static class ThirdRoundHarness
         // the damper switches 0 / 127
         var parameters = Find<SoundParameterManager>();
         parameters.UnsetAll();
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         Drain();
         int damper = SoundParameterManager.IndexOf(64);
         parameters.ToggleSwitch(damper);
@@ -247,7 +247,7 @@ public static class ThirdRoundHarness
         NumberedFrames(4);
         GoTo(1);
         parameters.UnsetAll();
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         Drain();
 
         // the sequence's own value
@@ -256,7 +256,7 @@ public static class ThirdRoundHarness
         sb.Append(Check(Sent(24) == "50", "sequence value sent"));
 
         // Per frame: frame 2 opens it
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
         GoTo(2);
         frames.MarkUndoStep();
         parameters.SetValue(cutoff, 90);
@@ -275,9 +275,9 @@ public static class ThirdRoundHarness
         sb.Append(Check(Sent(24) == "90", "frame 2 again: 90"));
 
         // Per frame off shows the sequence's values
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         sb.Append(Check(Shown(cutoff) == (50, SoundParameterManager.ValueKind.Sequence), "Per frame off shows the sequence's own: " + Shown(cutoff)));
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
 
         // undo takes the change out, and the sequence's value comes back
         frames.Undo();
@@ -353,7 +353,7 @@ public static class ThirdRoundHarness
 
         // frame 1 changes resonance on its first tick, frame 2 cutoff (from PerFrame), sequence cutoff 50
         GoTo(1);
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
         parameters.SetValue(SoundParameterManager.IndexOf(25), 10);
 
         MidiFile file = service.FromFramesToMidiFile(frames.GetFrames(), 120, -1, default, parameters.GetSetParameters());
@@ -365,7 +365,7 @@ public static class ThirdRoundHarness
         sb.Append(Check(Controls(back[0].GetSnapshot()) == "cc25=10" && Controls(back[1].GetSnapshot()) == "cc24=90",
             "each frame's change comes back: " + Controls(back[0].GetSnapshot()) + " / " + Controls(back[1].GetSnapshot())));
 
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         return sb.ToString();
     }
 
@@ -739,7 +739,7 @@ public static class ThirdRoundHarness
 
         NumberedFrames(8);
         GoTo(1);
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         parameters.UnsetAll();
         parameters.SetValue(SoundParameterManager.IndexOf(40), 110);
         parameters.SetValue(SoundParameterManager.IndexOf(56), 96);
@@ -758,7 +758,7 @@ public static class ThirdRoundHarness
         parameters.SetValue(SoundParameterManager.ModulatorIndex(0), 64);
         parameters.SetValue(SoundParameterManager.ModulatorIndex(1), 30);
 
-        parameters.SetPerFrame(true);
+        parameters.SetTarget(SoundTarget.Frame);
         GoTo(2);
         parameters.SetValue(SoundParameterManager.IndexOf(60), 40);
         GoTo(3);
@@ -808,7 +808,7 @@ public static class ThirdRoundHarness
         SetLoop(false);
 
         var parameters = Find<SoundParameterManager>();
-        parameters.SetPerFrame(false);
+        parameters.SetTarget(SoundTarget.Sequence);
         parameters.UnsetAll();
         Find<FrameManager>().SetFrames(new List<Frame> { new Frame() });
 

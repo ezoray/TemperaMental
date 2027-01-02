@@ -17,7 +17,7 @@ from checks_play_loop import direction, finished, make_range, wait_arrival_of
 from checks_play_clock import mode as clock_mode, realtime, pulses
 from checks_compose import canvas, canvas_step, load, new_messages, setup_settings
 from checks_sound import (BLUE_VOLUME, RED_VOLUME, FILTER_CUTOFF, cc_text, short, wait_quiet, sound_page, show_section,
-                          value_text, is_highlighted, knob_at_left, drag_slider, per_frame, goto_frame, new_frames)
+                          value_text, is_highlighted, knob_at_left, drag_slider, sound_target, goto_frame, new_frames)
 from checks_sound_frames import cc40, five_frames, play_looping, wait_frame
 from checks_record_takes import click_row, message_after, outlined, ready, take
 from checks_transform import blue_column, circle, draw, kind, press, setting

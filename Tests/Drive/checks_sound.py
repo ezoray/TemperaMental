@@ -1,5 +1,5 @@
 """The Sound page's checks (draft Docs/test-plan/drafts/sound.json, sections mac-sound-*): its sections, one check per
-slider (the CC it sends, its value, LAST), the Damper, Unset / Unset all / Send all, and the readouts. Per frame, Arm,
+slider (the CC it sends, its value, LAST), the Damper, Unset / Unset all / Send all, and the readouts. Frame, Arm,
 Hold and files are in checks_sound_frames.py, with the helpers here.
 
 The page's sliders are built in code (SoundParameterUIManager): each parameter is a cell named Sound<index>, its index in
@@ -144,9 +144,9 @@ def damper_lit(app):
     return None
 
 
-def per_frame(app, option):
-    """Per frame › Off / On (the page's top right)."""
-    app.seg("PerFrameSeg", option)
+def sound_target(app, option):
+    """Where changes go: Sequence, Frame or Rec moves (the page's top right)."""
+    app.seg("SoundTargetSeg", option)
     app.wait(frames=2)
 
 
