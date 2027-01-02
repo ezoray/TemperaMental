@@ -175,7 +175,7 @@
   <li><strong>The Sequence strip</strong> on Compose and Play: the frames around the current one, to see where you are and click to go there.</li>
   <li><strong>Playback</strong>: mute per colour, a loop range, and ping-pong.</li>
   <li><strong>Tempo everywhere it's needed</strong>: − and +, a slider, tap tempo and a metronome click.</li>
-  <li><strong>The Sound page</strong>: all of the Tempera's parameters that MIDI reaches (101: every emitter setting, the effects, envelope, track volumes and modulators), saved with your sequence, and able to change from frame to frame.</li>
+  <li><strong>The Sound page</strong>: all of the Tempera's parameters that MIDI reaches (101: every emitter setting, the effects, envelope, track volumes and modulators), saved with your sequence, and able to change from frame to frame. Play and move a slider, and <strong>Rec moves</strong> records the move into the frames.</li>
   <li><strong>Takes</strong>: every recording is kept, so you can step back through them and keep the best.</li>
   <li><strong>Arm</strong>: arm the Tempera's tracks for audio recording from the app, and see which are armed.</li>
   <li><strong>Hold note and velocity</strong>: choose what Hold plays.</li>
@@ -365,7 +365,7 @@
 
 <h2>Sound</h2>
 
-<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The page's top line holds the switch for its three sections (pressing F5 again moves to the next one), <strong>Send all</strong>, <strong>Unset all</strong> and, at the right, <strong>Per frame</strong>. The display's <strong>Last</strong> shows the value you changed last, with its full name. The sections:</p>
+<p>The Tempera's own parameters, sent on the MIDI channel as you move the sliders. The page's top line holds the switch for its three sections (pressing F5 again moves to the next one), <strong>Send all</strong>, <strong>Unset all</strong> and, at the right, where a change goes: <strong>Sequence</strong> (the whole sequence), <strong>Frame</strong> or <strong>Rec moves</strong>. It starts on Sequence each time the app opens. The display's <strong>Last</strong> shows the value you changed last, with its full name. The sections:</p>
 
 <ul>
   <li><strong>Emitters</strong>: each colour's 16 parameters, a column per colour: Volume, Length (cell and note), Density, Shape, Shape attack, Pan, Tune spread, Octave, Relative X and Y, Spray X and Y, Tone width and centre, and FX send.</li>
@@ -384,20 +384,33 @@
 
 <h3>Changing the sound from frame to frame</h3>
 
-<p>Turn <strong>Per frame</strong> On (at the end of the page's top line). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. Move between frames with the frame bar under the grid.</p>
+<p>Choose <strong>Frame</strong> (at the end of the page's top line). A slider you move now changes only the current frame, and the change lasts until a later frame changes it. Values set in this frame are highlighted; the others come from earlier frames or the whole sequence. Move between frames with the frame bar under the grid.</p>
 
 <ol>
-  <li>Per frame On.</li>
+  <li>Choose Frame.</li>
   <li>Go to frame 1 and set Blue Volume to 60. Go to frame 5 and set it to 110.</li>
   <li>Play: frames 1 to 4 play at 60, and from frame 5 at 110. Looping back to frame 1 puts 60 back.</li>
 </ol>
 
 <ul>
-  <li>With Per frame On, <strong>Unset all</strong> becomes <strong>Unset frame</strong>: it takes the current frame's changes out. Right-clicking a slider takes out just that one.</li>
+  <li>With Frame or Rec moves chosen, <strong>Unset all</strong> becomes <strong>Unset frame</strong>: it takes the current frame's changes out. Right-clicking a slider takes out just that one, and Shift + right-click takes that parameter's changes out of every frame.</li>
   <li>Stepping between frames sends the values in effect there, so you hear a frame as it will play.</li>
-  <li>While playing, moving a slider is heard straight away but doesn't change any frame. It lasts until a frame that sets the same parameter plays, or playback stops.</li>
-  <li>Give a parameter a value for the whole sequence too (Per frame Off), so there's something for frames before the first change to go back to.</li>
+  <li>While playing with Frame chosen, moving a slider is heard straight away but doesn't change any frame. It lasts until a frame that sets the same parameter plays, or playback stops.</li>
+  <li>Give a parameter a value for the whole sequence too (with Sequence chosen), so there's something for frames before the first change to go back to.</li>
   <li>The changes are saved in the file as CCs at each frame's time, so a DAW playing the file plays them too.</li>
+</ul>
+
+<h3>Recording slider moves</h3>
+
+<p>Choose <strong>Rec moves</strong>, press Play and move a slider: the move goes into the frames as they pass, with its timing, and plays back as you made it.</p>
+
+<ul>
+  <li>While you hold the slider its value is red, and it replaces what the frames that pass had for that parameter, even when you hold it still. Let go, and the frames' later changes play as before.</li>
+  <li>With Loop on, each pass adds to the last: move one slider on the first pass and another on the next.</li>
+  <li>The sliders follow the moves as they play. Stopped, a slider shows where the current frame's moves end, and moving it puts one value in that frame instead.</li>
+  <li>A move, from taking the slider to letting go, is one undo step, also while playing.</li>
+  <li>While you record from the Tempera, slider moves are heard but not kept.</li>
+  <li>Moves are saved in the file with everything else.</li>
 </ul>
 
 <h3>What Hold plays</h3>

@@ -87,7 +87,7 @@ Tempera: Overlay Keyboard on, **Send MIDI notes** on, keyboard channel not the C
 
 | # | Do this | Expect |
 |---|---|---|
-| 22 | Sound page, Per frame On: frame 1 Filter cutoff 20, frame 3 cutoff 110; Hold on, Loop on, Play | The filter opens on frame 3 and closes again on frame 1 (the monitor shows CC 24 = 110, then 20, once each) |
+| 22 | Sound page, Frame chosen (top right): frame 1 Filter cutoff 20, frame 3 cutoff 110; Hold on, Loop on, Play | The filter opens on frame 3 and closes again on frame 1 (the monitor shows CC 24 = 110, then 20, once each) |
 | 23 | Effects: move Chorus mix, Delay feedback, Reverb colour and the Mod wheel; switch the Damper On, then Off | The Tempera follows each (CC 29, 20, 18, 1); with the Damper On, notes keep sounding after Hold goes off |
 | 24 | Emitters: move Red Octave and Green Tone centre; Tracks: move track 1 volume and modulator 1 size | The Tempera follows (CC 65, 108, 30, 110). Red and Green use the manual's CC numbers with gaps: check one of each |
 | 25 | On the Tempera, set the Control MIDI channel to receive as well as send (note what the setting is called). Press Arm on track 1 in the app (Sound page, Tracks) | Track 1 arms on the Tempera. Note whether the Tempera sends the note back (the monitor's IN lines) |
@@ -105,6 +105,12 @@ Record page. The Tempera only sounds while a note is held, so these check the vo
 | 30 | Voice: Hold **On**, Keep in take **On**. Trigger **Touch**. Press **● Record**, place a few emitters on the Tempera over about 4 beats, press **● Record** to stop, then **Stop**, Hold **Off** and **Play** | While armed, Status's last line reads `Notes: Hold C4` and the Tempera sounds. The replay sounds with Hold off: the take holds C4 from the start of the recording to its end, and the voice stops when playback stops |
 | 31 | Hold **Off**, Keep in take **Off**. Trigger **Touch**, Touch starts **On the beat**, Click **On** (Tempo). Press **● Record**, let it click a few times, then play one note on the Overlay Keyboard without placing anything | The clicks tick while armed. The note starts the recording, on the nearest click (the monitor's note and the first frame line up with a beat). Status's last line names the note (`Notes: Tempera …`) while it's held, and `No note is playing: the Tempera will be silent` after it's released |
 | 32 | Optional, with a USB or MIDI keyboard: Voice › **Keys from** the keyboard, then play it with Record armed (Trigger **Touch**) | The Tempera sounds each key (the app sends it on its MIDI channel; the monitor shows it OUT). The first key starts the recording, and the notes are in the take when it plays back |
+
+## Recording slider moves (Rec moves)
+
+| # | Do this | Expect |
+|---|---|---|
+| 33 | Sound page, **Rec moves** chosen, four frames, Hold on, Loop on, Play. Turn Filter cutoff slowly up over two frames and let go, then listen to the next passes | The filter opens as you move, and opens the same way on each pass, smoothly and without clicks or jumps. The Tempera keeps up (no late or stuck values) |
 
 ## Report back
 
