@@ -4,7 +4,9 @@ using System.Threading;
 using TemperaMental.Core;
 using TemperaMental.Frames;
 using TemperaMental.Logs;
+using TemperaMental.Midi.Clock;
 using TemperaMental.Midi.Output;
+using TemperaMental.Midi.Playbacks;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -15,11 +17,15 @@ namespace TemperaMental.Midi.Core
     // by a file; only set ones are sent, saved with the sequence and sent when it's loaded, so a file never overwrites
     // sounds it doesn't mention. A slider being dragged sends at most once a frame.
     //
-    // Per frame: with it on, a change goes into the current frame (a Control event at its start) and lasts until a later
+    // Frame (SoundTarget): a change goes into the current frame (a Control event at its start) and lasts until a later
     // frame changes it; the frames before a frame decide what's in effect there (SoundState), else the sequence's own
     // value. Stepping between frames while stopped sends the values in effect there, so a frame sounds as it will play;
     // the sequencer does the same while playing. Only parameters some frame changes are sent that way. While playing, a
     // slider move changes no frame: it's heard until a frame sets that parameter itself, or playback stops.
+    //
+    // Rec moves: as Frame while stopped, but while playing a slider's move goes into the frames as they pass
+    // (SoundMoveRecorder), from when it's taken (Press) until it's let go (Release). Meanwhile the sequencer leaves that
+    // parameter to the hand. Not during a recording from the Tempera: moves are then only heard.
     //
     // Undo: a change to a frame is a step of the frames' own; one to the sequence's own values is a step that holds
     // just those (FrameManager.BeginSoundEdit).
@@ -31,7 +37,7 @@ namespace TemperaMental.Midi.Core
         public enum Section { Emitters, Effects, Tracks }
 
         // how a shown value came about, for the sheet
-        public enum ValueKind { Unset, Sequence, EarlierFrame, ThisFrame }
+        public enum ValueKind { Unset, Sequence, EarlierFrame, ThisFrame, Moving }
 
         public readonly struct Parameter
         {
@@ -145,14 +151,14 @@ namespace TemperaMental.Midi.Core
 
         [SerializeField] UnityEvent<bool> onLoadSendsChanged = new UnityEvent<bool>();
 
-        // (Per frame on, the current frame number)
+        // (changes go into frames, the current frame number)
         [SerializeField] UnityEvent<bool, int> onPerFrameChanged = new UnityEvent<bool, int>();
 
         // the sequence's own values
         readonly int[] values = new int[Parameters.Length];
         readonly bool[] isSendPending = new bool[Parameters.Length];
 
-        // the values a slider was dragged to while playing with Per frame on: sent live, kept in no frame
+        // the values a slider was dragged to while playing, unless they're the sequence's own: to be sent
         readonly int[] liveValues = new int[Parameters.Length];
 
         // the same by CC, in effect over what the frames before set. The clock thread lets one go when a frame sets it
@@ -166,14 +172,26 @@ namespace TemperaMental.Midi.Core
         readonly bool[] isSetInFrame = new bool[SoundState.ControlCount];
         readonly int[] frameOwnValues = new int[SoundState.ControlCount];
         readonly bool[] wasAutomated = new bool[SoundState.ControlCount];
+        FrameSnapshot[] checkedSequence;
 
         volatile int[] publishedBaseByControl = NewByControl();
 
         bool isLoadSending;
-        bool isPerFrame;
+        SoundTarget target;
         bool isPlaying;
         bool isApplyPending;
         int currentFrameNumber = 1;
+
+        // the slider held, -1 for none; and whether its move is over though it's still held, as playback has ended
+        int pressedIndex = Unset;
+        bool isPressSpent;
+        bool isNotKeptSaid;
+
+        SoundMoveRecorder moves;
+
+        // the CC being moved, read by the sequencer
+        volatile int movedControl = Unset;
+
         string lastName = "";
         string lastValue = "";
 
@@ -188,6 +206,9 @@ namespace TemperaMental.Midi.Core
 
             isLoadSending = PlayerPrefs.GetInt(LoadSendsPrefsKey, 1) == 1;
             frameManager.AddUndoCompanion(this);
+
+            moves = new SoundMoveRecorder(frameManager, FindAnyObjectByType<FrameSequenceManager>(),
+                FindAnyObjectByType<ClockEngine>());
         }
 
         private void Start()
@@ -199,7 +220,19 @@ namespace TemperaMental.Midi.Core
             RaiseSummary();
         }
 
-        public bool IsPerFrame => isPerFrame;
+        public SoundTarget Target => target;
+
+        // changes go into frames, not into the sequence's own values
+        private bool isPerFrame => target != SoundTarget.Sequence;
+
+        // Rec moves chosen and playing: a move would be recorded
+        public bool IsRecordingMoves => target == SoundTarget.Moves && isPlaying && !frameManager.IsTemperaRecording;
+
+        // whether IsRecordingMoves may have changed
+        public event Action RecordingMovesChanged;
+
+        // a slider is moving this one into the frames, so what they had for it isn't played. From any thread
+        public bool IsMovedByHand(int controlNumber) => movedControl == controlNumber;
 
         // whether a loaded file's canvas and values are sent to the Tempera
         public bool IsLoadSending => isLoadSending;
@@ -209,7 +242,7 @@ namespace TemperaMental.Midi.Core
         // the sequence's own values by CC (-1 unset), for the sequencer on the clock thread; never changed in place
         public int[] PublishedBaseByControl => publishedBaseByControl;
 
-        // the value a slider was moved to during playback with Per frame on, or -1. From any thread
+        // the value a slider was moved to during playback, where that isn't the sequence's own, or -1. From any thread
         public int HeldLiveValue(int controlNumber) => Volatile.Read(ref heldLiveValues[controlNumber & 127]);
 
         // a frame has set this one itself
@@ -220,17 +253,30 @@ namespace TemperaMental.Midi.Core
         {
             if (index < 0 || index >= values.Length) return;
 
+            // still held after the playback its move was for
+            if (isPressSpent && index == pressedIndex)
+            {
+                ShowValue(index, shownValues[index], (ValueKind)shownKinds[index]);
+                return;
+            }
+
             value = Mathf.Clamp(value, 0, 127);
             Parameter parameter = Parameters[index];
             SetLastChange(index, value);
 
             if (isPerFrame && isPlaying)
             {
-                // playback owns the frames' values: this is heard until a frame sets it, and kept nowhere
-                Volatile.Write(ref heldLiveValues[parameter.ControlNumber & 127], value);
-                liveValues[index] = value;
-                isSendPending[index] = true;
-                ShowValue(index, value, ValueKind.Sequence);
+                if (IsRecordingMoves)
+                {
+                    RecordMove(index, value);
+                }
+                else
+                {
+                    // playback owns the frames' values: this is heard until a frame sets it, and kept nowhere
+                    SetLiveValue(index, value);
+                    ShowValue(index, value, ValueKind.Sequence);
+                    if (target == SoundTarget.Moves) SayNotKept();
+                }
             }
             else if (isPerFrame)
             {
@@ -251,6 +297,111 @@ namespace TemperaMental.Midi.Core
             }
 
             RaiseSummary();
+        }
+
+        // heard from now on, whatever the frames before have set
+        private void SetLiveValue(int index, int value)
+        {
+            Volatile.Write(ref heldLiveValues[Parameters[index].ControlNumber & 127], value);
+            liveValues[index] = value;
+            isSendPending[index] = true;
+        }
+
+        // --- recording moves ---
+
+        // a slider taken hold of, before it changes anything
+        public void Press(int index)
+        {
+            Release();
+
+            pressedIndex = index;
+            isPressSpent = false;
+            isNotKeptSaid = false;
+
+            HoldMove();
+        }
+
+        public void Release()
+        {
+            EndMove();
+            pressedIndex = Unset;
+            isPressSpent = false;
+        }
+
+        // begins the move of the slider held, if it's to be recorded: held still, it replaces what goes by too. One that has
+        // no value yet begins with its first
+        private void HoldMove()
+        {
+            if (pressedIndex == Unset || isPressSpent || moves.IsMoving || !IsRecordingMoves) return;
+
+            int value = shownValues[pressedIndex];
+            if (value >= 0) BeginMove(pressedIndex, value);
+        }
+
+        private void BeginMove(int index, int value)
+        {
+            Parameter parameter = Parameters[index];
+
+            // heard before the sequencer leaves it to the hand, so no value of the frames' comes between
+            SetLiveValue(index, value);
+            movedControl = parameter.ControlNumber;
+            moves.Begin(parameter.ControlNumber, value, parameter.Name);
+            ShowValue(index, value, ValueKind.Moving);
+
+            if (index == pressedIndex) LogMan.ShowTemp($"{parameter.Name} goes into the frames until you let go");
+        }
+
+        private void RecordMove(int index, int value)
+        {
+            bool isHeld = index == pressedIndex;
+
+            if (!moves.IsMoving || moves.ControlNumber != Parameters[index].ControlNumber)
+            {
+                EndMove();
+                BeginMove(index, value);
+            }
+            else
+            {
+                SetLiveValue(index, value);
+                moves.SetValue(value);
+                ShowValue(index, value, ValueKind.Moving);
+            }
+
+            // the damper, switched and not held
+            if (!isHeld) EndMove();
+        }
+
+        private void EndMove()
+        {
+            if (!moves.IsMoving) return;
+
+            moves.End();
+
+            // the frames have it now, so they say what's in effect; the last value is still to be sent
+            movedControl = Unset;
+            ReleaseLiveValue(moves.ControlNumber);
+            RefreshShown(force: false);
+        }
+
+        // once for each slider held
+        private void SayNotKept()
+        {
+            if (isNotKeptSaid) return;
+
+            isNotKeptSaid = pressedIndex != Unset;
+            LogMan.LogTemp("Sound moves aren't kept while recording from the Tempera");
+        }
+
+        // while playing: the move goes on, and the sliders follow what the frames change
+        private void FollowPlayback()
+        {
+            if (!isPlaying || !isPerFrame) return;
+
+            if (moves.IsMoving && !IsRecordingMoves) EndMove();
+
+            HoldMove();
+            moves.Advance();
+            RefreshShown(force: false);
         }
 
         // "Filter cutoff" and "88", "Damper" and "On"
@@ -278,7 +429,7 @@ namespace TemperaMental.Midi.Core
 
         public int GetValue(int index) => index >= 0 && index < values.Length ? values[index] : Unset;
 
-        // a slider right-clicked: forgets the sequence's value, or with Per frame on, this frame's change to it
+        // a slider right-clicked: forgets the sequence's value, or where changes go into frames, this frame's change to it
         public void UnsetValue(int index)
         {
             if (index < 0 || index >= values.Length) return;
@@ -324,6 +475,8 @@ namespace TemperaMental.Midi.Core
 
         private void Update()
         {
+            FollowPlayback();
+
             for (int i = 0; i < values.Length; i++)
             {
                 if (!isSendPending[i]) continue;
@@ -341,6 +494,8 @@ namespace TemperaMental.Midi.Core
                 isApplyPending = false;
                 ApplyFrameSound();
             }
+
+            if (isPlaying) ReturnUnautomated();
         }
 
         // --- following the frames ---
@@ -361,8 +516,16 @@ namespace TemperaMental.Midi.Core
             bool wasPlaying = isPlaying;
             isPlaying = state == PlaybackState.Playing;
 
+            if (!isPlaying && moves.IsMoving)
+            {
+                EndMove();
+                isPressSpent = true;
+            }
+
             if (isPlaying != wasPlaying) ReleaseLiveValues();
-            if (!isPlaying) isApplyPending = true;
+            // a stopped frame has the values its beat ends with: once it plays, they'd come too soon
+            isApplyPending = !isPlaying;
+            if (isPlaying != wasPlaying) RecordingMovesChanged?.Invoke();
         }
 
         // what was moved during playback goes with it: the frames' and the sequence's own values are in effect again
@@ -408,6 +571,29 @@ namespace TemperaMental.Midi.Core
             }
         }
 
+        // while playing: a parameter that no frame changes any more (an undo, or taken out of every frame) goes back to the
+        // sequence's own value. The sequencer only sends those that some frame changes
+        private void ReturnUnautomated()
+        {
+            FrameSnapshot[] sequence = frameManager.PublishedSequence;
+            if (ReferenceEquals(sequence, checkedSequence)) return;
+
+            checkedSequence = sequence;
+            frameState.MoveTo(sequence, 0, includeFrame: false);
+
+            int[] baseValues = publishedBaseByControl;
+
+            for (int controlNumber = 0; controlNumber < wasAutomated.Length; controlNumber++)
+            {
+                bool isAutomated = frameState.IsAutomated(controlNumber);
+
+                if (wasAutomated[controlNumber] && !isAutomated && baseValues[controlNumber] >= 0 && HeldLiveValue(controlNumber) < 0)
+                    outputScheduler.EnqueueControlChangeIfChanged(controlNumber, baseValues[controlNumber]);
+
+                wasAutomated[controlNumber] = isAutomated;
+            }
+        }
+
         // --- the page's actions ---
 
         // sends every set value again (what's in effect at this frame), e.g. after the Tempera was switched on or
@@ -432,7 +618,7 @@ namespace TemperaMental.Midi.Core
             LogMan.LogTemp(count > 0 ? $"Sent {count} Sound value{(count == 1 ? "" : "s")}" : "Nothing set to send");
         }
 
-        // Unset all, or with Per frame on, Unset frame
+        // Unset all, or where changes go into frames, Unset frame
         public void UnsetAllOrFrame()
         {
             if (!isPerFrame)
@@ -488,20 +674,55 @@ namespace TemperaMental.Midi.Core
             onLoadSendsChanged?.Invoke(isLoadSending);
         }
 
-        public void TogglePerFrame() => SetPerFrame(!isPerFrame);
-
-        public void SetPerFrame(bool isOn)
+        public void SetTarget(SoundTarget newTarget)
         {
-            if (isPerFrame == isOn) return;
+            if (target == newTarget) return;
 
-            isPerFrame = isOn;
+            EndMove();
+            target = newTarget;
             RefreshShown(force: false);
 
-            LogMan.LogTemp(isPerFrame
-                ? $"Per frame: changes go into frame {currentFrameNumber}"
-                : "Changes are the whole sequence's own");
+            LogMan.LogTemp(target switch
+            {
+                SoundTarget.Frame => $"Frame: changes go into frame {currentFrameNumber}",
+                SoundTarget.Moves => isPlaying ? "Rec moves: move a slider" : "Rec moves: play, then move a slider",
+                _ => "Sequence: changes are for the whole sequence"
+            });
 
             onPerFrameChanged?.Invoke(isPerFrame, currentFrameNumber);
+            RecordingMovesChanged?.Invoke();
+        }
+
+        // takes a parameter's changes out of every frame (Shift + right-click)
+        public void UnsetInEveryFrame(int index)
+        {
+            if (index < 0 || index >= values.Length) return;
+
+            if (!isPerFrame)
+            {
+                UnsetValue(index);
+                return;
+            }
+
+            Parameter parameter = Parameters[index];
+
+            if (frameManager.IsTemperaRecording)
+            {
+                LogMan.LogTemp("Stop recording to change the frames' sound");
+                return;
+            }
+
+            if (!frameManager.RemoveControlEverywhere(parameter.ControlNumber, $"{parameter.Name} in every frame"))
+            {
+                LogMan.LogTemp($"No frame changes {parameter.Name}");
+                return;
+            }
+
+            ReleaseLiveValue(parameter.ControlNumber);
+            ClearLastChange();
+            RefreshShown(force: false);
+            LogMan.LogTemp($"{parameter.Name} unset in every frame");
+            RaiseSummary();
         }
 
         // --- files ---
@@ -597,7 +818,7 @@ namespace TemperaMental.Midi.Core
 
         // --- showing ---
 
-        // works out what each slider shows: the sequence's own values, or with Per frame on, what's in effect at the
+        // works out what each slider shows: the sequence's own values, or where changes go into frames, what's in effect at the
         // current frame and where it comes from
         private void RefreshShown(bool force)
         {
@@ -614,21 +835,25 @@ namespace TemperaMental.Midi.Core
 
                     int live = HeldLiveValue(controlNumber);
 
-                    if (isSetInFrame[controlNumber])
+                    // a live value is let go when a frame sets that one, so it's what's in effect
+                    if (live >= 0)
+                    {
+                        value = live;
+                        kind = IsMovedByHand(controlNumber) ? ValueKind.Moving : ValueKind.Sequence;
+                    }
+                    else if (frameOwnValues[controlNumber] >= 0)
                     {
                         value = frameOwnValues[controlNumber];
                         kind = ValueKind.ThisFrame;
-                    }
-                    else if (live >= 0)
-                    {
-                        value = live;
-                        kind = ValueKind.Sequence;
                     }
                     else if (frameState.FrameValue(controlNumber) >= 0)
                     {
                         value = frameState.FrameValue(controlNumber);
                         kind = ValueKind.EarlierFrame;
                     }
+
+                    // set by this frame later in its beat
+                    if (live < 0 && value != Unset && isSetInFrame[controlNumber]) kind = ValueKind.ThisFrame;
                 }
 
                 if (!force && shownValues[i] == value && shownKinds[i] == (int)kind) continue;
@@ -637,21 +862,31 @@ namespace TemperaMental.Midi.Core
             }
         }
 
+        // what the current frame sets, and what those before it have; while playing, as far as its beat has got
         private void PrepareFrameValues()
         {
             FrameSnapshot[] sequence = frameManager.PublishedSequence;
-            int index = Mathf.Clamp(currentFrameNumber - 1, 0, sequence.Length - 1);
+            int lastTick = int.MaxValue;
 
-            frameState.MoveTo(sequence, index, includeFrame: true);
+            if (!isPlaying || !moves.TryGetPosition(out int frameNumber, out lastTick))
+            {
+                frameNumber = currentFrameNumber;
+                lastTick = int.MaxValue;
+            }
+
+            int index = Mathf.Clamp(frameNumber - 1, 0, sequence.Length - 1);
+
+            frameState.MoveTo(sequence, index, includeFrame: false);
 
             System.Array.Clear(isSetInFrame, 0, isSetInFrame.Length);
+            for (int i = 0; i < frameOwnValues.Length; i++) frameOwnValues[i] = Unset;
 
             foreach (FrameEvent frameEvent in sequence[index].Events)
             {
                 if (!frameEvent.IsControl) continue;
 
                 isSetInFrame[frameEvent.ControlNumber & 127] = true;
-                frameOwnValues[frameEvent.ControlNumber & 127] = frameEvent.Value;
+                if (frameEvent.Tick <= lastTick) frameOwnValues[frameEvent.ControlNumber & 127] = frameEvent.Value;
             }
         }
 

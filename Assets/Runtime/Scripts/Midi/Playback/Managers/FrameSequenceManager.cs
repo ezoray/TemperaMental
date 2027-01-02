@@ -1016,6 +1016,8 @@ namespace TemperaMental.Midi.Playbacks
                     break;
 
                 case FrameEventType.Control:
+                    // being moved by hand, and recorded over this
+                    if (soundParameters != null && soundParameters.IsMovedByHand(frameEvent.ControlNumber)) break;
                     if (soundParameters != null) soundParameters.ReleaseLiveValue(frameEvent.ControlNumber);
                     outputScheduler.EnqueueControlChangeIfChanged(frameEvent.ControlNumber, frameEvent.Value);
                     break;

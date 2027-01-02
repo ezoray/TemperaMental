@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TemperaMental.Midi.Core
 {
-    // the canvas and Hold controls, the Sound page (parameters, Per frame, what Hold plays, Arm), and what they follow
+    // the canvas and Hold controls, the Sound page (parameters, where changes go, what Hold plays, Arm), and what they follow
     public class SoundEventController : MonoBehaviour
     {
         [SerializeField] CanvasManager canvasManager;
@@ -25,12 +25,13 @@ namespace TemperaMental.Midi.Core
         // the Sound page's row
         public void OnClickSendAllParameters() => parameterManager.SendAll();
 
-        // Unset all, or Unset frame while Per frame is on
+        // Unset all, or Unset frame where changes go into frames
         public void OnClickUnsetAllParameters() => parameterManager.UnsetAllOrFrame();
 
         public void OnClickToggleLoadSends() => parameterManager.ToggleLoadSends();
 
-        public void OnClickTogglePerFrame() => parameterManager.TogglePerFrame();
+        // 0–2 from the switch: Sequence, Frame, Rec moves
+        public void OnPickTarget(int option) => parameterManager.SetTarget((SoundTarget)option);
 
         // track 0–7 from the Tracks section's Arm buttons
         public void OnClickArm(int track) => trackArmManager.ToggleArm(track);

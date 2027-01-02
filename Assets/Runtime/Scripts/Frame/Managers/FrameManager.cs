@@ -107,6 +107,9 @@ namespace TemperaMental.Frames
         string lastSoundLabel;
         bool isNewSoundStepPending = true;
 
+        // the slider move being recorded that the last step belongs to
+        int lastMoveId;
+
         bool isErasing;
 
 
@@ -304,6 +307,59 @@ namespace TemperaMental.Frames
             currentFrame.SetEvents(events);
 
             NotifyFrameChanged();
+            return true;
+        }
+
+        // part of a slider's move recorded while playing: the parameter's changes in this stretch of a frame give way to
+        // the move, which has `value` at `tick` (-1 for no new change there). The whole move is one undo step. Nothing is
+        // redrawn: no emitter changes, and the frame playing shows its events so far
+        public void RecordControlMove(int moveId, string label, int frameNumber, int controlNumber, int fromTick, int toTick,
+            int tick, int value)
+        {
+            if (IsDrawingBlocked || frameNumber < 1 || frameNumber > frames.Count) return;
+
+            Frame frame = frames[frameNumber - 1];
+            var events = new List<FrameEvent>(frame.Events.Count + 1);
+
+            foreach (FrameEvent frameEvent in frame.Events)
+            {
+                bool isReplaced = frameEvent.IsControl && frameEvent.ControlNumber == controlNumber &&
+                                  frameEvent.Tick >= fromTick && frameEvent.Tick <= toTick;
+
+                if (!isReplaced) events.Add(frameEvent);
+            }
+
+            if (tick < 0 && events.Count == frame.Events.Count) return;
+
+            BeginMoveEdit(moveId, label);
+
+            if (tick >= 0) events.Add(FrameEvent.Control(tick, controlNumber, value));
+
+            frame.SetEvents(events);
+            PublishSequence();
+        }
+
+        // takes a Sound parameter's changes out of every frame, as one undo step; false if none had any
+        public bool RemoveControlEverywhere(int controlNumber, string label)
+        {
+            if (IsDrawingBlocked) return false;
+
+            bool IsIt(FrameEvent e) => e.IsControl && e.ControlNumber == controlNumber;
+
+            if (!frames.Exists(frame => System.Linq.Enumerable.Any(frame.Events, IsIt))) return false;
+
+            BeginEdit(label, isAlwaysNew: true);
+
+            foreach (Frame frame in frames)
+            {
+                var events = new List<FrameEvent>(frame.Events);
+                if (events.RemoveAll(IsIt) > 0) frame.SetEvents(events);
+            }
+
+            // while playing, the grid shows the frame's events so far, which are as they were
+            if (playbackState == PlaybackState.Playing) PublishSequence();
+            else NotifyFrameChanged();
+
             return true;
         }
 
@@ -542,7 +598,9 @@ namespace TemperaMental.Frames
         private bool CanFollowTempera => isFollowingTempera && playbackState != PlaybackState.Playing && temperaRecordState == RecordState.Idle;
 
         // a recording from the Tempera writes the frames; drawing on them meanwhile would be overwritten
-        private bool IsDrawingBlocked => temperaRecordState == RecordState.Recording;
+        private bool IsDrawingBlocked => IsTemperaRecording;
+
+        public bool IsTemperaRecording => temperaRecordState == RecordState.Recording;
 
         public void SetEmitterTypeFromTempera(int emitterId)
         {
@@ -731,6 +789,20 @@ namespace TemperaMental.Frames
 
             isNewStepPending = false;
             AddUndoStep(label, kind);
+        }
+
+        // as BeginEdit, for a slider's move recorded while playing: one step for the whole move, whatever is pressed on the
+        // way, unless something else has been edited or undone since
+        private void BeginMoveEdit(int moveId, string label)
+        {
+            EndLatchedRun();
+
+            if (moveId == lastMoveId && label == lastEditLabel) return;
+
+            lastMoveId = moveId;
+            lastEditLabel = label;
+            lastEditTime = Time.unscaledTime;
+            AddUndoStep(label, UndoKind.Frames);
         }
 
         // as BeginEdit, for a latched transform's result: one step for the whole run, whatever is pressed on the way

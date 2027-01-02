@@ -4,6 +4,7 @@ using Melanchall.DryWetMidi.Multimedia;
 using TemperaMental.Applications.Config;
 using TemperaMental.Core;
 using TemperaMental.Frames;
+using TemperaMental.Midi.Core;
 using TemperaMental.Midi.Devices;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
@@ -42,6 +43,7 @@ namespace TemperaMental.UI.Display.MainView
         TemperaMental.Transforms.TransformManager transformManager;
         TemperaMental.Midi.Playbacks.MetronomeManager metronome;
         DeviceManager devices;
+        SoundParameterManager sound;
 
         readonly string[] readoutTexts = new string[ReadoutNames.Length];
         // never serialized: a script reload restores private fields, and restoring this one wrote the old readout set
@@ -91,12 +93,15 @@ namespace TemperaMental.UI.Display.MainView
 
             devices = UiRoot.Find<DeviceManager>();
             if (devices != null) devices.PortsChanged += RefreshClockStatus;
+            sound = UiRoot.Find<SoundParameterManager>();
+            if (sound != null) sound.RecordingMovesChanged += RefreshRecordStatus;
             RefreshClockStatus();
         }
 
         private void OnDestroy()
         {
             if (devices != null) devices.PortsChanged -= RefreshClockStatus;
+            if (sound != null) sound.RecordingMovesChanged -= RefreshRecordStatus;
         }
 
         // the playing beat and the beats to the next transform change with the clock, so they're read while shown
@@ -462,7 +467,7 @@ namespace TemperaMental.UI.Display.MainView
             {
                 RecordState.Armed => $"Armed: {recordTrigger}",
                 RecordState.Recording => $"Rec {recordMode}",
-                _ => isRecordingTransforms ? "Rec transforms" : ""
+                _ => isRecordingTransforms ? "Rec transforms" : sound != null && sound.IsRecordingMoves ? "Rec moves" : ""
             });
         }
 

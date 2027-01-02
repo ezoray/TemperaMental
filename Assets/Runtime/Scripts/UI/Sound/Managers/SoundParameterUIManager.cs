@@ -1,3 +1,4 @@
+using TemperaMental.Core;
 using TemperaMental.Midi.Core;
 using TemperaMental.UI.Toolkit;
 using UnityEngine;
@@ -8,10 +9,10 @@ namespace TemperaMental.UI.Sound
     // The Sound page: every one of the Tempera's parameters as a slider (the damper as an Off / On switch), in three
     // sections, each with its help at the foot. Emitters shows the four colours side by side; Effects in two columns;
     // Tracks has the track volumes with Arm and the modulator sizes as two columns, and Hold's note and velocity in a
-    // section under them. Built from SoundParameterManager.Parameters. Per frame is a switch at the page's head, Load
+    // section under them. Built from SoundParameterManager.Parameters. Where a change goes (the sequence, a frame, or the frames as they play) is a switch at the page's head, Load
     // sends one in Setup › Settings.
-    // A value set in the current frame (Per frame) is highlighted; an unset one has a hollow knob at 0 and "-" for its
-    // value. Right-click unsets.
+    // A value set in the current frame is highlighted, one being recorded into the frames is red; an unset one has a hollow
+    // knob at 0 and "-" for its value. Right-click unsets, with Shift in every frame.
     public class SoundParameterUIManager : MonoBehaviour
     {
         [SerializeField] SoundParameterManager parameterManager;
@@ -29,7 +30,6 @@ namespace TemperaMental.UI.Sound
         bool isBuilt;
 
         int section;
-        bool isPerFrame;
         int frameNumber = 1;
         int controlChannel = 16;
 
@@ -44,14 +44,15 @@ namespace TemperaMental.UI.Sound
             var sound = UiRoot.Find<SoundEventController>();
             UiRoot.Bind("SendAll", () => sound.OnClickSendAllParameters(), tip: "Send every set value to the Tempera");
             UiRoot.Bind("UnsetAll", () => sound.OnClickUnsetAllParameters());
-            // LoadSends / PerFrame have no elements of their own now (UiRoot.Press can still press them by name); the
-            // controls are the switches, which carry the tooltips
+            // LoadSends has no element of its own now (UiRoot.Press can still press it by name); the control is the
+            // switch, which carries the tooltip
             UiRoot.Bind("LoadSends", () => sound.OnClickToggleLoadSends());
-            UiRoot.Bind("PerFrame", () => sound.OnClickTogglePerFrame());
             UiRoot.BindSeg("LoadSendsSeg", index => { if ((index == 1) != isLoadSends) sound.OnClickToggleLoadSends(); });
-            UiRoot.BindSeg("PerFrameSeg", index => { if ((index == 1) != isPerFrame) sound.OnClickTogglePerFrame(); });
+            UiRoot.BindSeg("SoundTargetSeg", index => sound.OnPickTarget(index));
             UiRoot.Tip("LoadSendsSeg", "Loading a file sends its canvas and Sound values");
-            UiRoot.Tip("PerFrameSeg", "Slider moves go into the current frame");
+            UiRoot.Tip("SoundTargetSeg", "Slider moves are for the whole sequence", option: 0);
+            UiRoot.Tip("SoundTargetSeg", "Slider moves go into the current frame", option: 1);
+            UiRoot.Tip("SoundTargetSeg", "Slider moves go into the frames as they play", option: 2);
             ShowSubtitle();
         }
 
@@ -279,7 +280,7 @@ namespace TemperaMental.UI.Sound
                 var slider = new SliderInt(0, 127) { value = 64, fill = true };
                 slider.AddToClassList("slider");
                 slider.RegisterValueChangedCallback(evt => parameterManager.SetValue(index, evt.newValue));
-                SetToZeroWhenReleased(slider, index);
+                FollowHand(slider, index);
                 sliders[index] = slider;
                 cell.Add(slider);
             }
@@ -292,21 +293,27 @@ namespace TemperaMental.UI.Sound
             cell.RegisterCallback<PointerDownEvent>(evt =>
             {
                 if (evt.button != 1) return;
-                parameterManager.UnsetValue(index);
+                if (evt.shiftKey) parameterManager.UnsetInEveryFrame(index);
+                else parameterManager.UnsetValue(index);
                 evt.StopPropagation();
             }, TrickleDown.TrickleDown);
 
             return cell;
         }
 
-        // an unset slider's knob already sits at 0, so leaving it there changes nothing the slider would report: letting go
-        // of it is what sets it to 0. The part that's dragged captures the pointer, so only it hears of the release
-        private void SetToZeroWhenReleased(SliderInt slider, int index)
+        // when the slider is taken and let go, for a move that's recorded. And an unset slider's knob already sits at 0, so
+        // leaving it there changes nothing the slider would report: letting go of it is what sets it to 0. The part that's
+        // dragged captures the pointer, so only it hears of the release
+        private void FollowHand(SliderInt slider, int index)
         {
             VisualElement track = slider.Q(className: SliderInt.dragContainerUssClassName);
             bool isPressed = false;
 
-            track.RegisterCallback<PointerDownEvent>(evt => isPressed = evt.button == 0, TrickleDown.TrickleDown);
+            track.RegisterCallback<PointerDownEvent>(evt =>
+            {
+                isPressed = evt.button == 0;
+                if (isPressed) parameterManager.Press(index);
+            }, TrickleDown.TrickleDown);
             track.RegisterCallback<PointerUpEvent>(evt =>
             {
                 bool isReleased = isPressed && evt.button == 0;
@@ -314,7 +321,15 @@ namespace TemperaMental.UI.Sound
 
                 if (isReleased && slider.value == 0 && shownValues[index] == SoundParameterManager.Unset)
                     parameterManager.SetValue(index, 0);
+
+                if (isReleased) parameterManager.Release();
             }, TrickleDown.TrickleDown);
+            // let go of without a release, e.g. as the window loses the pointer
+            track.RegisterCallback<PointerCaptureOutEvent>(_ =>
+            {
+                if (isPressed) parameterManager.Release();
+                isPressed = false;
+            });
         }
 
         public void ActionOnParameterShown(int index, int value, int kind)
@@ -338,6 +353,7 @@ namespace TemperaMental.UI.Sound
             string text = !isSet ? "-" : switches[index] != null ? (value >= 64 ? "On" : "Off") : value.ToString();
             values[index].text = text;
             values[index].EnableInClassList("sound-value--this", isThisFrame);
+            values[index].EnableInClassList("sound-value--rec", shownKinds[index] == (int)SoundParameterManager.ValueKind.Moving);
             if (switches[index] != null)
             {
                 int chosen = !isSet ? -1 : value >= 64 ? 1 : 0;
@@ -356,12 +372,12 @@ namespace TemperaMental.UI.Sound
             UiRoot.SetSeg("LoadSendsSeg", isOn ? 1 : 0);
         }
 
-        public void ActionOnPerFrameChanged(bool isOn, int currentFrame)
+        // (changes go into frames, the current frame)
+        public void ActionOnPerFrameChanged(bool isInFrames, int currentFrame)
         {
-            isPerFrame = isOn;
             frameNumber = currentFrame;
-            UiRoot.SetSeg("PerFrameSeg", isOn ? 1 : 0);
-            UiRoot.SetText("UnsetAll", isOn ? "Unset frame" : "Unset all");
+            UiRoot.SetSeg("SoundTargetSeg", (int)parameterManager.Target);
+            UiRoot.SetText("UnsetAll", isInFrames ? "Unset frame" : "Unset all");
             ShowSubtitle();
         }
 
@@ -380,10 +396,15 @@ namespace TemperaMental.UI.Sound
         private void ShowSubtitle()
         {
             string text;
-            if (isPerFrame)
+            if (parameterManager.Target == SoundTarget.Frame)
             {
-                text = $"Per frame: a change goes into frame {frameNumber} and lasts until a later frame changes it. " +
-                       "Highlighted values are set in this frame. Right-click a slider to unset it.";
+                text = $"Frame: a change goes into frame {frameNumber} and lasts until a later frame changes it. Right-click " +
+                       "unsets a highlighted value in this frame, Shift + right-click in every frame.";
+            }
+            else if (parameterManager.Target == SoundTarget.Moves)
+            {
+                text = "Rec moves: while playing, moves go into the frames as they pass; stopped, into the current frame. " +
+                       "Right-click unsets a value in this frame, Shift + right-click in every frame.";
             }
             else if (section == TracksSection)
             {

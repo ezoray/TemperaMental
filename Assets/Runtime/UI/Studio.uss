@@ -379,6 +379,12 @@
     border-bottom-color: #7A4E0C;
 }
 .tab { font-size: 15px; color: #C9CCD1; -unity-font-style: normal; }
+/* an option that records is red when chosen (Sound's Rec moves) */
+.seg-opt--rec.seg-opt--on, .seg-opt--rec.seg-opt--on:hover { background-color: var(--rec); -unity-background-image-tint-color: var(--rec); }
+.seg-opt--rec.seg-opt--on { border-top-color: #F59A9C; border-left-color: #E96266; }
+/* options as wide as their words need, sharing what's left */
+.seg--fit > .seg-opt { flex-basis: auto; }
+
 .tab.seg-opt--on { color: #FFFFFF; -unity-font-style: bold; }
 
 /* ---------- the readout screen: an OLED panel, true black glass sunk in a raised housing; bright white values with a
@@ -609,7 +615,7 @@
 
 /* ---------- Sound: the Emitters table is one section, Effects one per column, Tracks the volumes, the modulators and
    Hold ---------- */
-/* the section switch heads the page (with Send all, Unset all and Per frame on Sound); it doesn't shrink when a section
+/* the section switch heads the page (with Send all, Unset all and where changes go on Sound); it doesn't shrink when a section
    (the Keys list) is taller than the page */
 .sound-head, .setup-head { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 12px; }
 .sound-subtitle { flex-grow: 1; flex-shrink: 1; color: var(--muted); font-size: 13px; white-space: normal; padding: 0; margin-right: 16px; }
@@ -641,6 +647,7 @@
 .seg--mini > .seg-opt { font-size: 11px; }
 .sound-value { width: 34px; -unity-text-align: middle-center; font-size: 11px; -unity-font-style: bold; padding: 1px 0; border-radius: 3px; margin-left: 6px; }
 .sound-value--this { background-color: var(--on); color: var(--on-text); }
+.sound-value--rec { background-color: var(--rec); color: #FFFFFF; }
 .sound-head-cell { flex-grow: 1; flex-basis: 0; align-items: center; margin-left: 18px; }
 .sound-col { flex-grow: 1; flex-basis: 0; margin-right: 32px; }
 .sound-col.is-last { margin-right: 0; }

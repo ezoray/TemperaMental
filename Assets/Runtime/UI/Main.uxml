@@ -365,15 +365,14 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Sound: the section switch, Send all, Unset all and Per frame, then the section; help at each section's foot -->
+                    <!-- Sound: the section switch, Send all, Unset all and where changes go, then the section; help at each section's foot -->
                     <ui:VisualElement name="PageSound" class="page">
                         <ui:VisualElement class="sound-head">
                             <ui:VisualElement name="SoundSectionSeg" class="seg" style="width: 300px;"><ui:Button text="Emitters" class="seg-opt" /><ui:Button text="Effects" class="seg-opt" /><ui:Button text="Tracks" class="seg-opt" /></ui:VisualElement>
                             <ui:VisualElement class="spacer" />
-                            <ui:Button name="SendAll" text="Send all" class="btn" style="width: 104px; padding: 0 8px; margin-right: 8px;" />
-                            <ui:Button name="UnsetAll" text="Unset all" class="btn" style="width: 104px; padding: 0 8px; margin-right: 20px;" />
-                            <ui:Label text="Per frame" class="field-label" style="width: 72px;" />
-                            <ui:VisualElement name="PerFrameSeg" class="seg seg--onoff" style="width: 118px;"><ui:Button text="Off" class="seg-opt" /><ui:Button text="On" class="seg-opt seg-opt--yes" /></ui:VisualElement>
+                            <ui:Button name="SendAll" text="Send all" class="btn" style="width: 78px; padding: 0 4px; margin-right: 8px;" />
+                            <ui:Button name="UnsetAll" text="Unset all" class="btn" style="width: 104px; padding: 0 4px; margin-right: 12px;" />
+                            <ui:VisualElement name="SoundTargetSeg" class="seg seg--fit" style="width: 230px;"><ui:Button text="Sequence" class="seg-opt" /><ui:Button text="Frame" class="seg-opt" /><ui:Button text="Rec moves" class="seg-opt seg-opt--rec" /></ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement name="SoundEmitters" class="sound-section section" />
                         <ui:VisualElement name="SoundEffects" class="sound-section section" />
